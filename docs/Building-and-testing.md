@@ -1,0 +1,54 @@
+# Building and testing
+
+## The game
+
+Python 3 is all you need.
+
+```
+python3 build.py             # writes dist/index.html
+```
+
+Open `dist/index.html` in a browser. Rooms and LAN games work from the file too.
+
+## The Android app
+
+Needs JDK 17 and the Android SDK (platform 35).
+
+```
+python3 build.py
+cd android
+./gradlew assembleDebug      # app/build/outputs/apk/debug/
+```
+
+The version comes from `VERSION` in `src/ui.js`. For signed builds see [Releasing](Releasing.md).
+
+## Tests
+
+These need only Node:
+
+| | |
+|---|---|
+| `node test/sync.js` | four copies on a bad network stay identical |
+| `node test/files.js` | imported files are checked, and scenario events work |
+| `node test/parts.js` | matches without constellations, powers or attuning |
+| `node test/balance.js` | bots play every versus map |
+| `node test/skill.js` | better bots win more often |
+| `node test/campaign.js [matches] [skill] [id]` | bots play every campaign level |
+| `node test/voyage.js` | bots go on whole journeys |
+| `node test/crowd.js` | 10,000 birds: speed, and copying the state |
+
+These drive the built page in Chrome. They need `pip install playwright numpy pillow`:
+
+| | |
+|---|---|
+| `python3 test/controls.py` | dragging, looping, menus, a whole level and part of a journey |
+| `python3 test/workshop.py` | both editors, and files between the browser and the app |
+| `python3 test/contrast.py` | flock colours against every backdrop |
+| `python3 test/saves.py` | progress survives the browser being killed |
+| `python3 test/pace.py` | frame pacing |
+| `python3 test/lan.py` | LAN play, against the app's server |
+| `python3 test/online.py` | four browsers in a room. Also needs `npm i peer`, with `PEER_DIR` pointing at that folder |
+
+The app's own tests are run by `./gradlew testDebugUnitTest`.
+
+GitHub runs the Node tests and builds the app on every push.
