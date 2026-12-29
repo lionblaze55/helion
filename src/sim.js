@@ -62,7 +62,6 @@ class Sim {
    *   { k:'take', suns }          own all of these                { k:'hold', suns, beats }  keep them until time is up
    *   { k:'survive', beats }      still have a sun by then         { k:'comets', n }          be first to catch n
    *   { k:'light', beats }        light every sun in time, with the birds you have
-   * script (single player): things that happen in a scenario, see _script
    */
   constructor(map, players, cfg) {
     this.map = map; this.cfg = cfg || {};
@@ -78,7 +77,7 @@ class Sim {
     this.flares = [];               // flares about to land
     this.pl = players.map(() => ({ charge: 20, gust: 0, out: false, kills: 0, lost: 0, score: 0, units: 0, suns: 0, comets: 0, joined: 0 }));
     if (this.cfg.powers === false) for (const p of this.pl) p.charge = 0;
-    this.wild = players.map(p => !!p.wild); this.mod = players.map(p => ({ ...PLAIN, ...(p.mod || {}) })); this.goal = this.cfg.goal || null; this.script = this.cfg.script || null; this.fired = (this.script || []).map(() => 0);
+    this.wild = players.map(p => !!p.wild); this.mod = players.map(p => ({ ...PLAIN, ...(p.mod || {}) })); this.goal = this.cfg.goal || null;
 
     const f = n => new Float64Array(n);
     const N = MAX_UNITS;
@@ -300,7 +299,7 @@ class Sim {
     this._joiners();
     this._sweep();
     this._recount();
-    if (beat) { this._figures(); if (this.script) this._script(this.tick / BEAT); this._verdict(); }
+    if (beat) { this._figures(); this._verdict(); }
     if (this.cfg.powers === false) for (const p of this.pl) p.charge = 0;      // nothing charges, so nothing can be cast
   }
 
@@ -659,37 +658,6 @@ class Sim {
     if (g.k === 'light') { if (S.every(s => s.kind !== KIND.SUN || mine(s.i))) this.over = me; else if (b >= g.beats || this.n === 0) this.over = NOBODY; }
   }
 
-  /**
-   * Scenario events: { when, do, every }. Each happens once, except beats with `every`.
-   *   when: { k:'beat', n }  { k:'own', sun }  { k:'lost', sun }  { k:'suns', n } you hold n suns
-   *         { k:'birds', n } you have n birds  { k:'out', p } rival p is beaten
-   *   do:   { k:'say', text }  { k:'flock', p, n, x, y } birds arrive and fly to the nearest sun they can use
-   *         { k:'sun', sun, p, l } a sun changes hands (p -1 puts it out)  { k:'charge', p, n }  { k:'win' }  { k:'lose' }
-   */
-  _script(b) {
-    if (this.over >= 0) return; const S = this.suns, mine = s => s.owner >= 0 && this.team[s.owner] === this.team[0];
-    this.script.forEach((e, i) => {
-      const w = e.when, d = e.do; if (w.k === 'beat' ? (e.every ? b < w.n || (b - w.n) % e.every : b !== w.n) : this.fired[i]) return;
-      if (w.k === 'own' && !mine(S[w.sun])) return; if (w.k === 'lost') { if (mine(S[w.sun])) this.pl[0].held = (this.pl[0].held || []).concat(w.sun); if (mine(S[w.sun]) || !(this.pl[0].held || []).includes(w.sun)) return; }
-      if (w.k === 'suns' && S.filter(mine).length < w.n) return; if (w.k === 'birds' && this.pl[0].units < w.n) return; if (w.k === 'out' && !(this.pl[w.p] && this.pl[w.p].out)) return;
-      this.fired[i]++; this.ev.push(['event', i]);
-      if (d.k === 'win') this.over = this.team[0]; else if (d.k === 'lose') this.over = 9; else if (d.k === 'charge') this.pl[d.p].charge = Math.max(0, Math.min(100, this.pl[d.p].charge + d.n));
-      else if (d.k === 'flock') this._arrive(d.p, d.n, d.x, d.y);
-      else if (d.k === 'sun') {
-        const s = S[d.sun], was = s.owner; if (d.p === was) return;
-        if (d.p >= 0) { this._capture(s, d.p, Math.min(s.size, d.l)); s.hp = this.hpOf(s); }
-        else { s.owner = -1; s.level = 0; s.hp = 0; s.claim = 0; s.by = -1; s.acc = 0; s.job = null; s.stream = -1; s.shield = 0; s.fig = false; s.titan = 0; s.size = Math.min(3, s.size); s.need = RULES.need[s.size]; this.ev.push(['snuffed', s.i, was]); }
-      }
-    });
-  }
-  /** Birds of player p turn up at a place and make for its nearest sun, or the nearest one to take. */
-  _arrive(p, n, x, y) {
-    let t = null, bd = 1e18; for (const pass of [0, 1]) if (!t) for (const s of this.suns) if (s.kind === KIND.SUN && (pass || this.ally(s.owner, p))) { const d = (s.x - x) * (s.x - x) + (s.y - y) * (s.y - y); if (d < bd) { bd = d; t = s; } }
-    if (!t) return;
-    for (let i = 0; i < n; i++) { const j = this._spawn(t.i, p); if (j < 0) break; const a = this.rnd(), d = 10 + this.rnd() * 50; this.x[j] = this.px[j] = x + dcos(a) * d; this.y[j] = this.py[j] = y + dsin(a) * d; this.vx[j] = this.vy[j] = 0; this.tgt[j] = t.i; }
-    this.pl[p].out = false; this.ev.push(['arrive', p, x, y]);
-  }
-
   /** The player gives up; their suns go dark and their birds scatter. */
   resign(p) {
     for (const s of this.suns) if (s.owner === p) { s.owner = -1; s.level = 0; s.claim = 0; s.by = -1; s.job = null; s.stream = -1; s.need = RULES.need[s.size]; }
@@ -708,11 +676,11 @@ class Sim {
   save() {
     // Birds travel as packed bytes: a full match is far too long written out as numbers.
     const u = {}; for (const k of Sim.SENT) { const a = this[k], b = new Uint8Array(a.buffer, 0, this.n * a.BYTES_PER_ELEMENT); let s = ''; for (let i = 0; i < b.length; i += 8190) s += btoa(String.fromCharCode.apply(null, b.subarray(i, i + 8190))); u[k] = s; }
-    return { t: this.tick, seed: this.seed, over: this.over, suns: this.suns, figs: this.figs, rings: this.rings, flares: this.flares, pl: this.pl, fired: this.fired, next: this.nextId, n: this.n, u };
+    return { t: this.tick, seed: this.seed, over: this.over, suns: this.suns, figs: this.figs, rings: this.rings, flares: this.flares, pl: this.pl, next: this.nextId, n: this.n, u };
   }
   load(o) {
     this.tick = o.t; this.seed = o.seed; this.over = o.over; this.suns = o.suns; this.figs = o.figs;
-    this.rings = o.rings; this.flares = o.flares; this.pl = o.pl; this.fired = o.fired || []; this.nextId = o.next; this.n = o.n;
+    this.rings = o.rings; this.flares = o.flares; this.pl = o.pl; this.nextId = o.next; this.n = o.n;
     for (const k of Sim.SENT) { const s = atob(o.u[k]), b = new Uint8Array(this[k].buffer); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); }
     this.px.set(this.x); this.py.set(this.y); this.pvx.set(this.vx); this.pvy.set(this.vy);
     this._recount();

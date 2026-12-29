@@ -10,7 +10,6 @@ sun to sun to light the dark ones and take the ones your rivals hold.
 - [Campaign and Migration](Single-player.md): playing alone
 - [Multiplayer](Multiplayer.md): room codes, LAN games and match options
 - [Map editor](Map-editor.md): make your own maps
-- [Scenario editor](Scenario-editor.md): make your own levels
 - [Files and backups](Files.md): moving things between devices
 - [Troubleshooting](Troubleshooting.md)
 
@@ -18,7 +17,7 @@ sun to sun to light the dark ones and take the ones your rivals hold.
 
 - [Architecture](Architecture.md): how it is put together
 - [Changing the game](Modding.md): rules, maps, levels, backdrops, bots
-- [File format](File-format.md): maps and scenarios as JSON
+- [File format](File-format.md): maps as JSON
 - [Music](Music.md): how the soundtrack is made
 - [Building and testing](Building-and-testing.md)
 - [Releasing](Releasing.md)

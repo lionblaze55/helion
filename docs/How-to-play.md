@@ -19,7 +19,7 @@ already flying. Select them and tap another sun to turn them around, or tap one 
 
 Birds always fly to a sun. They can't be parked in empty sky. Birds guarding your titan, and birds being spent on growing a sun, can't be selected.
 
-**Settings** has three shapes to select with: a square, a circle that opens from where you press, and a loop you draw yourself.
+**Settings** has three shapes to select with: a square, a circle that stretches from where you press to where you let go, and a loop you draw yourself.
 
 With a mouse, the right button also sends the selection, and holding Shift adds to it. On a keyboard, Q, W and E are the powers, Space
 selects everything, and Esc lets go of the selection or pauses.

@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.2.0
+
+- **One map editor.** The scenario editor is gone, along with goals, rivals, events, wild flocks and darkness. Maps now have what a regular match has. Scenarios you made are kept as maps.
+- **Mirroring that works.** It has its own button at the top, copies what is already on the map when you turn it on, and keeps orbits, owners and constellations in step.
+- **Easier to start.** The first tap on an empty sky gives two players a home. New maps can start from pictures of the built-in ones.
+- **Better flow.** A pencil leads from a try-out straight back to the editor, and Play sets up a custom match with your map.
+- **Circle select** now stretches from where you press to where your finger is, instead of growing around the first point.
+- Empty maps no longer pile up in your list, and maps that are not finished say so.
+
 ## 3.1.0
 
 - **Select birds, not suns.** Drag across the sky and every bird of yours inside the square is selected, circling or flying. Tap a sun and exactly those birds go there.

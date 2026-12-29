@@ -15,7 +15,7 @@ take your rivals' and hold the sky. It grew out of a love for Auralux: Constella
 - 48 campaign levels in eight chapters, with goals that vary: hold a sun, outlast wild flocks, race for comets, bring down a titan.
 - Migration, an endless journey. Choose a sky at each stop, pick a boon after each win, and see how far three lanterns take you.
 - Matches for up to four people by room code or on the same Wi-Fi, phones and browsers together. Bots fill any free seat, each with its own skill.
-- A map editor and a scenario editor. What you make can be shared as a file or as text, and works everywhere the game does.
+- A map editor. What you make can be shared as a file or as text, and works everywhere the game does.
 - Suns that grow and can be attuned, constellations to hold, and three powers. In your own matches you can switch any of that off.
 - Gates, currents, gravity wells, storm stars, comets, reefs, sleeping suns and fights in the dark.
 - A soundtrack that follows the fighting.

@@ -45,7 +45,6 @@ WIKI = [
     ("Single-player", "Campaign and Migration"),
     ("Multiplayer", "Multiplayer"),
     ("Map-editor", "Map editor"),
-    ("Scenario-editor", "Scenario editor"),
     ("Files", "Files and backups"),
     ("Troubleshooting", "Troubleshooting"),
     ("Architecture", "Architecture"),

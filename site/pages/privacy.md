@@ -2,7 +2,7 @@
 
 Helion doesn't collect anything about you.
 
-- Your progress, maps, scenarios and settings are saved on your phone or in your browser, and nowhere else. If Android's own backup is on, it
+- Your progress, maps and settings are saved on your phone or in your browser, and nowhere else. If Android's own backup is on, it
   may include them.
 - Room codes use PeerJS's free public server (0.peerjs.com) to introduce the devices, and public STUN servers so they can find each other's
   address. They see your network address, as any server you connect to does. The match itself goes directly between the devices or, encrypted,

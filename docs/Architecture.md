@@ -19,8 +19,8 @@ one scope.
 | `src/snd.js` | Plays the music and makes the sound effects |
 | `src/skies.js` | The nine backdrops |
 | `src/gfx.js` | Drawing, in WebGL 2 |
-| `src/workshop.js` | Your own maps and scenarios: library, import and export |
-| `src/editor.js` | The map and scenario editors |
+| `src/workshop.js` | Your own maps: library, import and export |
+| `src/editor.js` | The map editor |
 | `src/updates.js` | The update popup (Android only) |
 | `src/ui.js` | Menus, controls, the in-match display and saving |
 | `tools/music.py` | Composes the soundtrack into `audio/` |

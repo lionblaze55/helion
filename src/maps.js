@@ -9,7 +9,7 @@
  *          storm:beats between rings, off:beat it starts on, reach:how far they go,
  *          tide:{p,o} awake for half of every p beats, starting o beats in,
  *          titan:health, pulse:beats between a titan's own rings }
- * More for single player: reefs:[{x1,y1,x2,y2,loss} or {x,y,r,loss}, each with gaps:[[x,y,size]]],
+ * More, for the campaign and Migration: reefs:[{x1,y1,x2,y2,loss} or {x,y,r,loss}, each with gaps:[[x,y,size]]],
  *   waves:{first,every,n,add,from:[[x,y]],all,last,max}, fog:true, still:true (nothing hatches), sky:backdrop
  */
 const Maps = (() => {

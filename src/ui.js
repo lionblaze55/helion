@@ -1,5 +1,5 @@
 /* ui.js - menus, touch and mouse controls, the in-match display, saved progress. */
-const VERSION = '3.1.0';   // the app and the release take their version from here
+const VERSION = '3.2.0';   // the app and the release take their version from here
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // Line icons, 24 x 24.
@@ -9,6 +9,7 @@ const ICON = {
   flare: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 1v4M12 19v4M1 12h4M19 12h4M4 4l3 3M17 17l3 3M20 4l-3 3M7 17l-3 3', veil: 'M4 18a8 8 0 0 1 16 0M1.500 18a10.500 10.500 0 0 1 21 0M9 18a3 3 0 0 1 6 0', gust: 'M4 6l6 6-6 6M12 6l6 6-6 6',
   titan: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 1v2M12 21v2M1 12h2M21 12h2', tide: 'M19 14.500A8 8 0 1 1 10.500 4a6.500 6.500 0 0 0 8.500 10.500z', reef: 'M4 15l3-4 4 1 1 4-3 3-4-1zM14 8l3-3 3 2-1 4-4 0zM16 16l3-1 2 3-2 2-3-1z',
   zone: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9 10l3 1-2 2zM14 13l3 1-2 2zM13 7l2.500.8-1.700 1.700z', pointer: 'M6 3l12 9-5.500 1.200L16 20l-2.600 1.100-3.300-6.600L6 18z', well: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM4 12a8 8 0 0 1 14-5M20 12a8 8 0 0 1-14 5', gate: 'M6 5a4 7 0 1 0 0 14 4 7 0 0 0 0-14zM18 5a4 7 0 1 0 0 14 4 7 0 0 0 0-14z', ringreef: 'M12 3a9 9 0 0 1 9 9M12 21a9 9 0 0 1-9-9M20 15l-2 3M4 9l2-3M15 20l2-1M9 4L7 5', comet: 'M16 5a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM13 11l-9 8M12 8L5 12M16 12l-5 7', undo: 'M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3', redo: 'M16 5l4 4-4 4M20 9H10a5 5 0 0 0 0 10h3',
+  trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10.500 11v5M13.500 11v5', check: 'M5 12.500l4.500 4.500L19 7', pencil: 'M5 19l1-4L16 5l3 3L9 18zM14 7l3 3',
   pause: 'M8 5v14M16 5v14', back: 'M15 5l-7 7 7 7', x: 'M6 6l12 12M18 6L6 18', stream: 'M3 12h3M9 12h3M15 12h5M17 8l4 4-4 4', drag: 'M5 19a2.500 2.500 0 1 0 0-.1M8 16l8-8M11 7h6v6', figure: 'M4 18l5-10 6 6 5-10M4 18h.01M9 8h.01M15 14h.01M20 4h.01', send: 'M4 12h14M13 6l6 6-6 6',
 };
 const icon = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n]}"/></svg>`;
@@ -18,11 +19,11 @@ const MEDAL_NEED = [0, 4, 12, 24, 40, 64];   // medals that unlock each wing sha
 
 // ---- saved things ------------------------------------------------------------------
 const Save = (() => {
-  const base = { name: '', color: 0, wing: 0, music: .7, sfx: .8, counts: true, select: 'box', ctl: 2, fps: 'max', showFps: false, rung: 1, speed: 1, quality: 'auto', buzz: true, updates: true, checked: 0, maps: [], scenarios: [], done: {}, bonus: 0, run: null, best: 0, token: Math.random().toString(36).slice(2) + Date.now().toString(36), sky: { map: 'compass', bots: [1, null, null], mode: 'conquest', birds: 2500 } };
+  const base = { name: '', color: 0, wing: 0, music: .7, sfx: .8, counts: true, select: 'box', ctl: 2, fps: 'max', showFps: false, rung: 1, speed: 1, quality: 'auto', buzz: true, updates: true, checked: 0, maps: [], done: {}, bonus: 0, run: null, best: 0, token: Math.random().toString(36).slice(2) + Date.now().toString(36), sky: { map: 'compass', bots: [1, null, null], mode: 'conquest', birds: 2500 } };
   const d = { ...base, n: 0 };                       // n counts saves, so the newest copy can be told apart
   function tidy() { for (const k of Object.keys(d.done)) if (/^\d-\d$/.test(k)) { const id = Campaign.OLD[+k[0] * 4 + +k[2]]; if (id) d.done[id] = (d.done[id] || 0) | d.done[k]; delete d.done[k]; } }
   const take = t => { try { const o = JSON.parse(t || 'null'); if (o && (o.n || 0) >= d.n) { if (!o.ctl && o.select === 'free') delete o.select;      // before 3.1 the loop was what everyone started with; now it is the square
-        o.ctl = 2; Object.assign(d, o); for (const k of ['maps', 'scenarios']) if (!Array.isArray(d[k])) d[k] = []; tidy(); } } catch (e) { } };
+        o.ctl = 2; Object.assign(d, o); if (!Array.isArray(d.maps)) d.maps = []; /* 3.0 and 3.1 had scenarios: their maps are kept */ if (Array.isArray(d.scenarios)) for (const s of d.scenarios) try { if (!d.maps.some(m => m.id === s.id)) d.maps.push({ ...Files.fromScenario(s), id: s.id || Files.newId() }); } catch (e) { } delete d.scenarios; tidy(); } } catch (e) { } };
   /* localStorage alone is not enough. Browsers write it to disk when they feel like it, sometimes
    * minutes late, and Android ends apps without warning: a level just won could be gone. So every
    * save also goes to the app's own storage, or in a browser to IndexedDB, which both write at once. */
@@ -94,7 +95,6 @@ function onEvents(ev, s) {
     case 'wave': Snd.play('gust'); if (!waveSeen) { waveSeen = true; toast('Wild flocks are coming in'); } break;
     case 'snuffed': if (mine(e[2])) { lostSun = true; Snd.play('lose'); buzz(50); if (ringSun === e[1]) closeRing(); } break;
     case 'titan': Snd.play('flare'); Snd.play('figure'); toast('The titan has fallen', e[2]); buzz(120); break;
-    case 'event': { const d = s.script[e[1]].do; if (d.k === 'say') toast(d.text); break; } case 'arrive': Snd.play('gust'); break;
     case 'night': Snd.play('night'); toast('The long night: whoever holds the most suns hatches faster'); break;
   }
   if (clashes) Snd.play('clash', clashes);
@@ -106,7 +106,6 @@ function toast(t, p) { const d = document.createElement('div'); d.textContent = 
 function onOver(team) {
   const m = match, won = m.me >= 0 && m.sim.team[m.me] === team; Snd.play(won ? 'win' : 'defeat'); closeRing(); aiming = null; dropFlock(); buzz(won ? 80 : 30);
   let got = 0; if (won && level) { const sec = m.sim.tick / TPS; got = 1 | (sec <= level.par ? 2 : 0) | (lostSun ? 0 : 4); const k = level.id; D.done[k] = (D.done[k] || 0) | got; Save.put(); }
-  if (won && Workshop.playing) got = Workshop.won(m.sim.tick / TPS, !lostSun);
   if (voyage) { const r = D.run; if (won) { r.won++; r.at = 'boon'; r.hand = voyage.boons; if (voyage.goal === 'titan') D.bonus = Math.min(40, D.bonus + 1); } else { r.lanterns--; r.tries++; } D.best = Math.max(D.best, r.won); Save.put(); }
   if (m.role !== 'solo') { D.bonus = Math.min(20, D.bonus + 1); Save.put(); }
   setTimeout(() => { if (match === m) results(won, got, team); }, 1500);
@@ -117,8 +116,8 @@ function results(won, got, team) {
   open(`<div class="screen modal"><div class="panel wide"><h2>${head}</h2>
    <div class="res"><div><canvas id="graph" aria-label="Birds over time"></canvas><p class="note">Birds over time, ${clock} played</p></div>
    <div class="tab"><span>Player</span><span>Beaten</span><span>Lost</span>${s.pl.map((p, i) => `<b style="color:${Gfx.HEX[colors[i]]}">${esc(name(i))}</b><b>${p.kills}</b><b>${p.lost}</b>`).join('')}</div></div>
-   ${L && won ? medalList(got, L.par) : C && got ? medalList(got, C.item.par) : ''}
-   <div class="row">${L ? (won && nxt ? `<button class="btn go" data-do="level" data-k="${nxt}">Next level</button>` : '') + `<button class="btn ${won && nxt ? '' : 'go'}" data-do="level" data-k="${L.id}">Play again</button><button class="btn" data-do="campaign">Campaign</button>` : C ? `<button class="btn go" data-do="cplay">Play again</button><button class="btn" data-do="${C.trying ? 'edback' : 'workshop'}">${C.trying ? 'Back to the editor' : 'Workshop'}</button>` : voyage ? `<button class="btn go" data-do="voyage">${won ? 'Choose a boon' : D.run.lanterns ? 'Travel on' : 'Journey\'s end'}</button>` : lobby || room ? `<button class="btn go" data-do="tolobby">Back to the lobby</button><button class="btn" data-do="leave">Leave</button>` : `<button class="btn go" data-do="again">Play again</button><button class="btn" data-do="home">Main menu</button>`}</div></div></div>`, 'results');
+   ${L && won ? medalList(got, L.par) : ''}
+   <div class="row">${L ? (won && nxt ? `<button class="btn go" data-do="level" data-k="${nxt}">Next level</button>` : '') + `<button class="btn ${won && nxt ? '' : 'go'}" data-do="level" data-k="${L.id}">Play again</button><button class="btn" data-do="campaign">Campaign</button>` : C ? `<button class="btn go" data-do="cplay">Play again</button><button class="btn" data-do="edback">Back to the editor</button>` : voyage ? `<button class="btn go" data-do="voyage">${won ? 'Choose a boon' : D.run.lanterns ? 'Travel on' : 'Journey\'s end'}</button>` : lobby || room ? `<button class="btn go" data-do="tolobby">Back to the lobby</button><button class="btn" data-do="leave">Leave</button>` : `<button class="btn go" data-do="again">Play again</button><button class="btn" data-do="home">Main menu</button>`}</div></div></div>`, 'results');
   const c = $('graph'), W = c.clientWidth, H = c.clientHeight, r = Math.min(3, devicePixelRatio || 1), g = c.getContext('2d'), h = m.hist; c.width = W * r; c.height = H * r; g.scale(r, r); const top = Math.max(20, ...h.flat());
   g.strokeStyle = 'rgba(163,196,182,.22)'; for (let i = 0; i <= 3; i++) { g.beginPath(); g.moveTo(0, 2 + (H - 4) * i / 3); g.lineTo(W, 2 + (H - 4) * i / 3); g.stroke(); }
   for (let p = 0; p < s.np; p++) { g.strokeStyle = Gfx.HEX[colors[p]]; g.lineWidth = 2.4; g.lineJoin = 'round'; g.beginPath(); h.forEach((v, i) => g.lineTo(i / Math.max(1, h.length - 1) * W, H - 2 - v[p] / top * (H - 8))); g.stroke(); }
@@ -145,7 +144,7 @@ function playLevel(k) {
 // The first two levels walk through the controls one step at a time.
 let hintStep = 0;
 const HINTS = {
-  'first-light': [[() => true, 'Press your sun and drag to an unlit one', m => m.sim.n && Array.prototype.some.call(m.sim.tgt.subarray(0, m.sim.n), (t, i) => t >= 0 && m.sim.own[i] === 0)], [() => true, 'When it is full, the sun is yours', m => m.sim.pl[0].suns > 1], [() => true, 'Each sun you light hatches more birds. Light another', m => m.sim.pl[0].suns > 2], [() => true, 'Now drag a square over some of your birds, then tap a sun to send just those', () => zoned], [() => true, 'Birds in flight can be selected and sent elsewhere too. Take the rival sun', m => m.sim.suns[4].hp < 30 || m.sim.suns[4].owner !== 1]],
+  'first-light': [[() => true, 'Press your sun and drag to an unlit one', m => m.sim.n && Array.prototype.some.call(m.sim.tgt.subarray(0, m.sim.n), (t, i) => t >= 0 && m.sim.own[i] === 0)], [() => true, 'When it is full, the sun is yours', m => m.sim.pl[0].suns > 1], [() => true, 'Each sun you light hatches more birds. Light another', m => m.sim.pl[0].suns > 2], [() => true, 'Now drag across the sky over some of your birds, then tap a sun to send just those', () => zoned], [() => true, 'Birds in flight can be selected and sent elsewhere too. Take the rival sun', m => m.sim.suns[4].hp < 30 || m.sim.suns[4].owner !== 1]],
   'taller-flames': [[() => true, 'Tap your sun, then choose Grow', m => m.sim.suns[0].job || m.sim.suns[0].level > 1], [() => true, 'Birds dive in until it is paid for', m => m.sim.suns[0].level > 1], [() => true, 'Bigger suns hatch faster and hold more birds. Now spread out', m => m.sim.pl[0].suns > 3]],
 };
 function tellHint() { const h = level && HINTS[level.id]; let t = ''; if (h && match) { while (h[hintStep] && h[hintStep][2](match)) hintStep++; if (h[hintStep]) t = h[hintStep][1]; } if (aiming) t = aiming === 'veil' ? 'Tap the sun to veil' : 'Tap where the flare should land'; if ($('hint').textContent !== t) $('hint').textContent = t; }
@@ -166,7 +165,7 @@ const SCREENS = {
   home() {
     if (match) leaveMatch(); if (!demo) startDemo();
     open(`<div class="screen shade home"><div><h1>Helion</h1><p class="sub">Send your birds from sun to sun until the whole sky is yours.</p></div>
-    <nav class="menu"><button data-do="campaign">Campaign</button><button data-do="voyage">Migration</button><button data-do="custom">Custom match</button><button data-do="online">Multiplayer</button><button data-do="workshop">Workshop</button><button data-do="help">How to play</button><button data-do="settings">Settings</button></nav></div>`, 'home'); Updates.offer();
+    <nav class="menu"><button data-do="campaign">Campaign</button><button data-do="voyage">Migration</button><button data-do="custom">Custom match</button><button data-do="online">Multiplayer</button><button data-do="workshop">Map editor</button><button data-do="help">How to play</button><button data-do="settings">Settings</button></nav></div>`, 'home'); Updates.offer();
   },
   campaign() {
     if (match) leaveMatch(); if (!demo) startDemo(); const next = LEVELS.findIndex((l, i) => isOpen(i) && !D.done[l.id]), won = LEVELS.filter(l => D.done[l.id]).length; let at = 0;
@@ -208,12 +207,12 @@ const SCREENS = {
     <div class="row"><span class="note" style="flex:1">Bird counts</span><div class="seg"><button data-do="counts" data-v="1" aria-pressed="${D.counts}">On</button><button data-do="counts" data-v="" aria-pressed="${!D.counts}">Off</button></div></div>
     <div class="row"><span class="note" style="flex:1">Vibration</span><div class="seg"><button data-do="vibe" data-v="1" aria-pressed="${D.buzz}">On</button><button data-do="vibe" data-v="" aria-pressed="${!D.buzz}">Off</button></div></div>
     </div></div>
-    ${from === 'pause' ? '' : `<div class="two files"><section class="stack"><h3>Move to another device</h3><p class="note">Settings alone, or everything: settings, medals, journey, maps and scenarios.</p><div class="row"><button class="btn" data-do="export1">Export settings</button><button class="btn" data-do="export2">Export everything</button><button class="btn" data-do="import" data-from="settings">Import</button></div></section>
+    ${from === 'pause' ? '' : `<div class="two files"><section class="stack"><h3>Move to another device</h3><p class="note">Settings alone, or everything: settings, medals, journey and maps.</p><div class="row"><button class="btn" data-do="export1">Export settings</button><button class="btn" data-do="export2">Export everything</button><button class="btn" data-do="import" data-from="settings">Import</button></div></section>
     <section class="stack"><h3>Version ${VERSION}</h3>${Updates.available() ? `<div class="row"><span class="note" style="flex:1">Look for updates when the game opens</span><div class="seg"><button data-do="updauto" data-v="1" aria-pressed="${D.updates}">On</button><button data-do="updauto" data-v="" aria-pressed="${!D.updates}">Off</button></div></div><div class="row"><button class="btn" data-do="updcheck">Check now</button><button class="btn" data-do="wipe" id="wipe">Reset progress</button></div>` : '<div class="row"><button class="btn" data-do="wipe" id="wipe">Reset progress</button></div>'}</section></div>`}</div></div>`, 'settings');
   },
   pause() {
     if (!match) return SCREENS.home(); if (match.role === 'solo') match.paused = true;
-    open(`<div class="screen modal"><div class="panel"><h2>${match.role === 'solo' ? 'Paused' : 'Menu'}</h2>${match.role === 'solo' ? (level ? `<p class="goal">${esc(Campaign.goalText(level))}</p><p class="note">${esc(level.tip)}</p>` : voyage ? `<p class="goal">${Voyage.goalText(voyage)}</p>` : Workshop.playing ? `<p class="goal">${esc(Workshop.about(Workshop.playing.kind, Workshop.playing.item))}</p>${Workshop.playing.item.brief ? `<p class="note">${esc(Workshop.playing.item.brief)}</p>` : ''}` : '') : '<p class="note">The match keeps going while this is open.</p>'}<div class="stack"><button class="btn go" data-do="resume">Keep playing</button>${level ? `<button class="btn" data-do="level" data-k="${level.id}">Restart level</button>` : Workshop.playing ? '<button class="btn" data-do="cplay">Restart</button>' : ''}${match.role === 'solo' ? '<button class="btn" data-do="settings" data-from="pause">Settings</button>' : ''}${voyage ? '<button class="btn" data-do="vquit">Give up this sky (costs a lantern)</button>' : `<button class="btn" data-do="${level ? 'campaign' : room ? 'leave' : Workshop.playing ? Workshop.playing.trying ? 'edback' : 'workshop' : 'home'}">${Workshop.playing && Workshop.playing.trying ? 'Back to the editor' : 'Leave match'}</button>`}</div></div></div>`, 'pause');
+    open(`<div class="screen modal"><div class="panel"><h2>${match.role === 'solo' ? 'Paused' : 'Menu'}</h2>${match.role === 'solo' ? (level ? `<p class="goal">${esc(Campaign.goalText(level))}</p><p class="note">${esc(level.tip)}</p>` : voyage ? `<p class="goal">${Voyage.goalText(voyage)}</p>` : Workshop.playing ? `<p class="note">Trying out ${esc(Workshop.playing.name)}</p>` : '') : '<p class="note">The match keeps going while this is open.</p>'}<div class="stack"><button class="btn go" data-do="resume">Keep playing</button>${level ? `<button class="btn" data-do="level" data-k="${level.id}">Restart level</button>` : Workshop.playing ? '<button class="btn" data-do="cplay">Restart</button>' : ''}${match.role === 'solo' ? '<button class="btn" data-do="settings" data-from="pause">Settings</button>' : ''}${voyage ? '<button class="btn" data-do="vquit">Give up this sky (costs a lantern)</button>' : `<button class="btn" data-do="${level ? 'campaign' : room ? 'leave' : Workshop.playing ? 'edback' : 'home'}">${Workshop.playing ? 'Back to the editor' : 'Leave match'}</button>`}</div></div></div>`, 'pause');
   },
   online(msg) {
     if (match) leaveMatch(); if (!demo) startDemo(); if (stopScan) { stopScan(); stopScan = null; }
@@ -271,7 +270,7 @@ let attempt = 0, lastRoom = null, againT = 0;
 function dropRoom() { attempt++; clearTimeout(againT); lastRoom = null; if (room) { if (lobby) room.all({ k: 'bye' }); room.close(); } room = null; lobby = null; lobbyView = null; }
 /** Host: a built-in map by id, or 'my:<id>' for one from the workshop. */
 function chooseMap(k) { const own = /^my:/.test(k) && D.maps.find(m => 'my:' + m.id === k); lobby.set.custom = own ? Files.map(own) : null; lobby.set.map = own || Maps.VERSUS.some(v => v.id === k) ? k : 'compass'; }
-function customMatch() { dropRoom(); if (match) leaveMatch(); if (!demo) startDemo(); lobby = new Lobby(meCard()); seat = 0; chooseMap(D.sky.map); Object.assign(lobby.set, { mode: D.sky.mode, cap: CAPS.includes(D.sky.birds) ? D.sky.birds : 2500 }); for (const p of PARTS) lobby.set[p[0]] = D.sky[p[0]] !== false; for (const b of D.sky.bots) if (b != null) lobby.addBot(b); pushLobby(); show('lobby'); }
+function customMatch(map) { if (typeof map === 'string') { D.sky.map = map; Save.put(); } dropRoom(); if (match) leaveMatch(); if (!demo) startDemo(); lobby = new Lobby(meCard()); seat = 0; chooseMap(D.sky.map); Object.assign(lobby.set, { mode: D.sky.mode, cap: CAPS.includes(D.sky.birds) ? D.sky.birds : 2500 }); for (const p of PARTS) lobby.set[p[0]] = D.sky[p[0]] !== false; const own = lobby.set.custom, seats = own ? Files.players(own) : 4; for (const b of D.sky.bots.filter(b => b != null).slice(0, seats - 1)) lobby.addBot(b); if (own && !lobby.seats[1]) lobby.addBot(1); pushLobby(); show('lobby'); }
 /** Host: tell everyone who is here and what is chosen. */
 function pushLobby() {
   if (!lobby) return; lobbyView = lobby.view(); if (room) { lobby.seats.forEach((s, i) => { if (s && s.id) room.send(s.id, { k: 'lobby', v: lobbyView, you: i }); }); if (room.info) room.info(lobby.count()); }
@@ -349,7 +348,7 @@ function guestLoses() {
 
 // ---- buttons ----------------------------------------------------------------------------------------------
 const ACT = {
-  home() { dropRoom(); show('home'); }, campaign() { dropRoom(); show('campaign'); }, brief(b) { show('brief', b.k); }, level(b) { playLevel(b.k); }, custom: customMatch, online() { dropRoom(); show('online'); }, help() { show('help'); }, settings(b) { show('settings', b.from); },
+  home() { dropRoom(); show('home'); }, campaign() { dropRoom(); show('campaign'); }, brief(b) { show('brief', b.k); }, level(b) { playLevel(b.k); }, custom() { customMatch(); }, online() { dropRoom(); show('online'); }, help() { show('help'); }, settings(b) { show('settings', b.from); },
   pause() { show('pause'); }, resume() { if (match) match.paused = false; show(''); }, leave() { dropRoom(); if (match) leaveMatch(); show('online'); }, cancel() { dropRoom(); show('online'); }, tolobby: toLobby, again() { startMatch(); },
   hostroom() { host('room'); }, hostlan() { host('lan'); }, joinlan(b) { join('lan', b.v); },
   addbot() { lobby.addBot(1); pushLobby(); }, unseat(b) { const s = lobby.seats[+b.v]; if (s && s.id && room) { room.send(s.id, { k: 'no', why: 'The host removed you from the game.' }); room.kick(s.id); } lobby.seats[+b.v] = null; pushLobby(); },
@@ -374,17 +373,18 @@ function applyQuality() { Gfx.setPace({ only60: D.fps === '60' }); Gfx.fixQualit
 $('ui').addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (!b || b.disabled) return; Snd.play('tap'); ACT[b.dataset.do]({ ...b.dataset, el: b }, b); });
 $('ui').addEventListener('input', e => { const t = e.target; if (t.id === 'name') { D.name = t.value; Save.put(); } if (t.id === 'music' || t.id === 'sfx') { D[t.id] = +t.value; Save.put(); Snd.setVol(D.music, D.sfx); if (t.id === 'sfx') Snd.play('tap'); } });
 $('ui').addEventListener('change', e => { const t = e.target, c = t.dataset.ch; if (!c || !lobby) return; if (c === 'botlevel') lobby.seats[+t.dataset.v].level = +t.value; if (c === 'map') chooseMap(t.value); if (c === 'mode') lobby.set.mode = t.value; if (c === 'cap') lobby.set.cap = +t.value; if (c === 'part') lobby.set[t.dataset.v] = t.checked; pushLobby(); });
-$('ui').addEventListener('submit', e => { e.preventDefault(); if (e.target.dataset.from) return Workshop.from(e.target); if (e.target.id === 'joinform') { const c = Net.cleanCode($('code').value); if (c.length === Net.CODE_LEN) join('room', c); else $('msg').textContent = 'Room codes are five letters long.'; } if (e.target.id === 'lanform' && $('ip').value.trim()) join('lan', $('ip').value); });
+$('ui').addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'joinform') { const c = Net.cleanCode($('code').value); if (c.length === Net.CODE_LEN) join('room', c); else $('msg').textContent = 'Room codes are five letters long.'; } if (e.target.id === 'lanform' && $('ip').value.trim()) join('lan', $('ip').value); });
 
 // ---- in-match display ----------------------------------------------------------------------------------------
 function buildHud() {
   $('score').innerHTML = `<div class="names">${match.slots.map((_, i) => `<span style="--c:${Gfx.HEX[colors[i]]}"><i></i> </span>`).join('')}</div><div class="strip">${match.slots.map((_, i) => `<i style="--c:${Gfx.HEX[colors[i]]}"></i>`).join('')}</div>`;
-  $('pause').innerHTML = icon('pause');
+  $('pause').innerHTML = icon('pause'); $('toedit').innerHTML = icon('pencil');
   $('powers').innerHTML = POWERS.map(p => `<button class="pw" data-p="${p.k}" aria-label="${p.n}">${icon(p.k)}<b>${p.n}</b></button>`).join(''); $('powers').hidden = match.cfg.powers === false; hud();
 }
 /** Change text only when it differs, so the page is not laid out again for nothing. */
 function put(el, t) { if (el.nodeValue !== t) el.nodeValue = t; }
 function hud() {
+  $('toedit').hidden = !Workshop.playing;
   const m = match; if (!m) return; const s = m.sim, dom = m.cfg.mode === 'dominion';
   const N = $('score').firstChild.children, B = $('score').lastChild.children; let all = 0, at = 0; for (const p of s.pl) all += dom ? p.score + .5 : p.units + 1;
   s.pl.forEach((p, i) => {
@@ -408,6 +408,7 @@ function goalLine(m, s) {
   if (el.dataset.t !== t) { el.dataset.t = t; el.firstChild.textContent = t; } el.hidden = !t; el.lastChild.hidden = u < 0; el.lastChild.firstChild.style.transform = `scaleX(${Math.max(0, Math.min(1, u)).toFixed(3)})`;
 }
 $('hud').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !match) return; if (b.id === 'pause') show('pause'); if (b.id === 'flock') { dropFlock(); Snd.play('tap'); } if (b.dataset.a) ringPick(b.dataset.a); });
+$('toedit').addEventListener('click', () => ACT.edback());
 $('powers').addEventListener('pointerdown', e => { const b = e.target.closest('.pw'); if (b) { e.preventDefault(); usePower(b.dataset.p, e); } });
 /* A power never takes the controls over. Drag it from its button, or tap the button and then tap a place. Any drag
  * on the sky is a command as always, and puts an unused power away. So does waiting. */
@@ -464,8 +465,10 @@ function flockLine() { const n = flockSize(), el = $('flock'), t = String(n); if
 function selectAll() { disarm(); flock.clear(); pickBirds(flock, () => true); if (flock.size) Snd.play('select'); flockLine(); }
 /** The birds circling these suns. */
 function selectAt(suns) { flock.clear(); pickBirds(flock, (i, s) => s.tgt[i] < 0 && suns.has(s.home[i])); if (flock.size) Snd.play('select'); flockLine(); }
+/** The circle stretches from where the press began to where the pointer is now: those two are opposite edges. */
+const circleOf = I => { const a = I.path[0], w = Gfx.toWorld(I.x, I.y); return { x: (a.x + w.x) / 2, y: (a.y + w.y) / 2, r: Math.hypot(w.x - a.x, w.y - a.y) / 2 }; };
 const inZone = I => {
-  if (I.zone === 'circle') { const a = I.path[0], w = Gfx.toWorld(I.x, I.y), r = Math.hypot(w.x - a.x, w.y - a.y); return (i, s) => (s.x[i] - a.x) * (s.x[i] - a.x) + (s.y[i] - a.y) * (s.y[i] - a.y) < r * r; }
+  if (I.zone === 'circle') { const a = circleOf(I); return (i, s) => (s.x[i] - a.x) * (s.x[i] - a.x) + (s.y[i] - a.y) * (s.y[i] - a.y) < a.r * a.r; }
   const P = I.path; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of P) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
   return (i, s) => { const x = s.x[i], y = s.y[i]; if (x < x0 || x > x1 || y < y0 || y > y1) return false; if (I.zone === 'box') return true; let inside = false; for (let a = 0, b = P.length - 1; a < P.length; b = a++) if ((P[a].y > y) !== (P[b].y > y) && x < (P[b].x - P[a].x) * (y - P[a].y) / (P[b].y - P[a].y) + P[a].x) inside = !inside; return inside; };
 };
@@ -534,7 +537,7 @@ addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input,select,textarea')) return; Snd.wake(); if (Editor.key(e)) return; const k = e.key.toLowerCase(); if (k === 'escape') return goBack(); if (!match || screen || e.repeat) return;
   if (k === 'q') usePower('gust'); if (k === 'w') usePower('veil'); if (k === 'e') usePower('flare'); if (k === ' ' && document.activeElement.tagName !== 'BUTTON' || k === 'a') { e.preventDefault(); selectAll(); }
 });
-function goBack() { if (aiming) return disarm(); if (match && !screen) { if (ringSun >= 0 || flock.size) { closeRing(); dropFlock(); return; } return show('pause'); } if (screen === 'home') { const N = Net.native(); if (N && N.exit) N.exit(); return; } const b = document.querySelector('#ui [data-do=resume],#ui .back,#ui [data-do=cancel],#ui [data-do=campaign],#ui [data-do=voyage],#ui [data-do=tolobby],#ui [data-do=home]'); if (b) b.click(); }
+function goBack() { if (Editor.on) return Editor.back() ? undefined : Editor.leave(); if (aiming) return disarm(); if (match && !screen) { if (ringSun >= 0 || flock.size) { closeRing(); dropFlock(); return; } return show('pause'); } if (screen === 'home') { const N = Net.native(); if (N && N.exit) N.exit(); return; } const b = document.querySelector('#ui [data-do=resume],#ui .back,#ui [data-do=cancel],#ui [data-do=campaign],#ui [data-do=voyage],#ui [data-do=tolobby],#ui [data-do=home]'); if (b) b.click(); }
 window.HELION_back = goBack; window.HELION_pause = () => { Snd.sleep(); if (match && match.role === 'solo' && !screen) show('pause'); }; window.HELION_resume = () => Snd.wake();
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (Editor.on) Editor.store(); if (match && match.role === 'solo' && !screen) show('pause'); } });
 
@@ -545,7 +548,7 @@ const peeked = new Set(); let peek = 0;
 function overlays() {
   view.drag = view.lasso = view.zone = view.tally = null; view.flock = flock; const I = input, m = match; if (!I || !m || I.arm) return; const now = performance.now();
   if (I.mode === 'lasso') {
-    const w = Gfx.toWorld(I.x, I.y); if (I.zone === 'circle') { if (!I.moved) return; const a = I.path[0]; view.zone = { x: a.x, y: a.y, r: Math.hypot(w.x - a.x, w.y - a.y) }; } else { view.lasso = I.path; if (I.path.length < 4) return; }
+    if (I.zone === 'circle') { if (!I.moved) return; view.zone = circleOf(I); } else { view.lasso = I.path; if (I.path.length < 4) return; }
     if (peek++ % 3 === 0) { peeked.clear(); if (I.add) for (const id of I.add) peeked.add(id); pickBirds(peeked, inZone(I)); } view.flock = peeked; let x = 0, top = 1e9, low = -1e9; if (view.zone) { x = view.zone.x; top = view.zone.y - view.zone.r; low = view.zone.y + view.zone.r; } else { let l = 1e9, r = -1e9; for (const p of I.path) { l = Math.min(l, p.x); r = Math.max(r, p.x); top = Math.min(top, p.y); low = Math.max(low, p.y); } x = (l + r) / 2; }
     const above = Gfx.toScreen(x, top).y > 84; view.tally = { x, y: above ? top : low, up: above ? -20 : 20, n: peeked.size }; return;      // on the edge of the zone, clear of the numbers on the suns
   }

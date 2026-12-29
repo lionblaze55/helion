@@ -46,15 +46,14 @@ async def main():
             g = await page(1000, 500, 1.6); await g.click('[data-do=campaign]'); await asyncio.sleep(1); await keep(g, 'campaign')
         if yes('migration'):
             g = await page(1000, 500, 1.6); await g.evaluate("()=>{HELION.Save.d.run={seed:4242,stop:4,lanterns:2,boons:{nests:1,tail:1,flock:1},won:3,tries:0,at:'choose'}}"); await g.click('[data-do=voyage]'); await asyncio.sleep(1); await keep(g, 'migration')
-        if yes('map-editor') or yes('scenario-editor'):
-            for kind, name in (('maps', 'map-editor'), ('scenarios', 'scenario-editor')):
-                if not yes(name): continue
-                g = await page(1000, 500, 1.6); await g.click('[data-do=workshop]'); await g.click(f'[data-v={kind}]'); await g.click('[data-do=wnew]')
-                if kind == 'maps':
-                    await g.select_option('form[data-from=versus] select >> nth=0', 'reef'); await g.click('form[data-from=versus] button'); await asyncio.sleep(1); await g.fill('#edname', 'Broken belt, wider'); await g.evaluate("()=>{const E=HELION.editor;const s=E.state;const p=HELION.Gfx.toScreen(s.map.suns[0].x,s.map.suns[0].y);window.__p=[p.x,p.y]}"); await g.mouse.click(*(await g.evaluate('window.__p')))
-                else:
-                    await g.select_option('form[data-from=level] select', 'hollow-oak'); await g.click('form[data-from=level] button'); await asyncio.sleep(1); await g.fill('#edname', 'The hollow oak, at night'); await g.click('[data-e=tab][data-v=events]'); await g.click('[data-e="ev+"]'); await g.fill('[data-t="e0.text"]', 'Something moves in the roots')
-                await asyncio.sleep(1); await keep(g, name)
+        if yes('select'):
+            g = await page(1000, 500, 1.6); await g.evaluate("()=>{HELION.Save.d.select='box'}"); await g.evaluate(MATCH, ['compass', 2, 4, 70, 3]); await asyncio.sleep(3)
+            await g.evaluate("()=>{const m=HELION.match,s=m.sim,mine=s.suns.filter(q=>q.owner===0),t=s.suns.filter(q=>q.owner!==0).sort((a,b)=>Math.hypot(a.x-800,a.y-450)-Math.hypot(b.x-800,b.y-450))[0];m.order('go',mine.map(q=>q.i),t.i,.6)}"); await asyncio.sleep(1.5)
+            q = await g.evaluate("()=>{const s=HELION.match.sim,P=[];for(let i=0;i<s.n;i++)if(s.own[i]===0&&s.tgt[i]>=0){const p=HELION.Gfx.toScreen(s.x[i],s.y[i]);P.push([p.x,p.y])}return [Math.min(...P.map(p=>p[0]))-14,Math.min(...P.map(p=>p[1]))-14,Math.max(...P.map(p=>p[0]))+26,Math.max(...P.map(p=>p[1]))+18]}")
+            await g.mouse.move(q[0], q[1]); await g.mouse.down(); await g.mouse.move((q[0] + q[2]) / 2, (q[1] + q[3]) / 2); await g.mouse.move(q[2], q[3]); await asyncio.sleep(.15); await keep(g, 'select')
+        if yes('map-editor'):
+            g = await page(1000, 500, 1.6); await g.click('[data-do=workshop]'); await g.click('[data-do=wnew]'); await g.click('[data-do=wseats][data-v="4"]'); await g.click('[data-do=wfrom][data-k=reef]'); await asyncio.sleep(1); await g.fill('#edname', 'Broken belt, wider')
+            await g.mouse.click(*(await g.evaluate("()=>{const s=HELION.editor.state.map.suns[0],p=HELION.Gfx.toScreen(s.x,s.y);return [p.x,p.y]}"))); await asyncio.sleep(1); await keep(g, 'map-editor')
         if not want or 'icon' in want:
             g = await page(512, 512, 1); await g.set_content(f'<body style="margin:0">{icon()}'); (R / 'site/assets/icon.png').write_bytes(b''); Image.open(io.BytesIO(await g.screenshot())).convert('RGB').resize((192, 192), Image.LANCZOS).save(R / 'site/assets/icon.png')
         await b.close()

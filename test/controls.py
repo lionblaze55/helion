@@ -33,8 +33,8 @@ async def main():
             check('the square is the default',await ev("HELION.Save.d.select")=='box'); await ev("HELION.Save.d.select='circle'")
             sky=await empty(); await m.click(*sky); await asyncio.sleep(.15); check('a tap on the empty sky lets go',await ev("HELION.selected.length")==0 and await g.is_hidden('#flock'))
             a=await at(0); c=await at(4); far=await ev("()=>{const s=HELION.match.sim.suns[0];return s.r*HELION.Gfx.cam.s*3.2}")
-            # the circle opens from where the finger lands, here beside the sun, and takes only what it covers
-            d0=(a[0]+far*1.05,a[1]+far*.2); d1=(a[0]+far*.05,a[1]+far*.2)
+            # the circle stretches from where the finger lands to where it is now, and takes only what it covers
+            d0=(a[0]+far*1.35,a[1]+far*.1); d1=(a[0]-far*.02,a[1]+far*.1)
             await m.move(*d0); await m.down()
             for k in range(1,9): await m.move(d0[0]+(d1[0]-d0[0])*k/8,d0[1]); await asyncio.sleep(.02)
             await asyncio.sleep(.25); await g.screenshot(path=f'/tmp/k_zone{w}.png'); await m.up(); await asyncio.sleep(.2)
@@ -45,12 +45,14 @@ async def main():
                 await ev("()=>{for(let i=0;i<14;i++)HELION.match._hostTick()}"); f=await ev("()=>{const s=HELION.match.sim,o=[];for(let i=0;i<s.n;i++)if(s.own[i]===0&&s.tgt[i]>=0){const p=HELION.Gfx.toScreen(s.x[i],s.y[i]);o.push([p.x,p.y])}return o}")
                 if not f: return 0,0
                 cx=sum(q[0] for q in f)/len(f); cy=sum(q[1] for q in f)/len(f); R=max(((q[0]-cx)**2+(q[1]-cy)**2)**.5 for q in f)+26
+                import math
                 start=None
-                for (ox,oy) in ((0,0),(0,14),(0,-14),(14,0),(-14,0),(0,30),(0,-30),(30,0),(-30,0)):       # a press needs open sky, not one of our suns
-                    if await ev("([x,y])=>HELION.match.sim.suns.every(q=>{const p=HELION.Gfx.toScreen(q.x,q.y);return Math.hypot(p.x-x,p.y-y)>q.r*HELION.Gfx.cam.s+22})",[cx+ox,cy+oy]): start=(cx+ox,cy+oy); break
+                for k in range(24):       # a press needs open sky, not one of our suns
+                    ax,ay=cx+math.cos(k*.2618)*R,cy+math.sin(k*.2618)*R
+                    if 20<ax<w-90 and 60<ay<h-20 and 5<2*cx-ax<w-5 and 5<2*cy-ay<h-5 and await ev("([x,y])=>HELION.match.sim.suns.every(q=>{const p=HELION.Gfx.toScreen(q.x,q.y);return Math.hypot(p.x-x,p.y-y)>q.r*HELION.Gfx.cam.s+22})",[ax,ay]): start=(ax,ay); break
                 if not start: return -1,0
                 await m.move(*start); await m.down()
-                for k in range(1,7): await m.move(start[0]+(R+30)*k/6*(1 if start[0]<w/2 else -1),start[1])
+                for k in range(1,7): await m.move(start[0]+(cx-start[0])*2*k/6,start[1]+(cy-start[1])*2*k/6)
                 await m.up(); await asyncio.sleep(.1); got=await ev("()=>{"+HEAD+"let k=0;for(let i=0;i<s.n;i++)if(s.tgt[i]>=0&&has.has(s.id[i]))k++;return k}"); await g.screenshot(path=f'/tmp/k_fly{w}.png'); await m.click(*(await at(to))); await asyncio.sleep(.35)
                 return got,await ev("t=>{const s=HELION.match.sim;let k=0;for(let i=0;i<s.n;i++)if(s.own[i]===0&&s.tgt[i]===t)k++;return k}",to)
             got,went=await catch(3); check(f'birds in flight can be circled ({got})',got>0); check(f'and sent somewhere else at once ({went})',went>0 and await ev("()=>{const s=HELION.match.sim;let k=0;for(let i=0;i<s.n;i++)if(s.own[i]===0&&s.tgt[i]===4)k++;return k}")<n)
