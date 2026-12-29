@@ -23,7 +23,7 @@ class Match {
     if (this.role === 'client') this.link.send({ k: 'o', o: c }); else this.queue.push(o);
   }
   /** Host: an order from another device. The slot is ours to fill in, not theirs. */
-  orderFrom(slot, c) { if (Array.isArray(c) && c.length < 6 && typeof c[0] === 'string' && this.queue.length < 400) this.queue.push([slot, ...c]); }
+  orderFrom(slot, c) { if (Array.isArray(c) && c.length < 6 && typeof c[0] === 'string' && c.every(v => typeof v !== 'string' || v.length <= 20000) && this.queue.length < 400) this.queue.push([slot, ...c]); }
   setBot(slot, level) { if (level == null) this.bots.delete(slot); else this.bots.set(slot, new Bots.Bot(slot, level)); }
 
   update(dt) {

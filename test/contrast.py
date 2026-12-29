@@ -17,10 +17,12 @@ async def main():
         await g.add_style_tag(content='#hud,#toasts,#ui{display:none!important}'); cols=await g.evaluate('HELION.Gfx.COLORS'); names=await g.evaluate('HELION.Gfx.COLOR_NAMES')
         for k,name in enumerate(await g.evaluate('HELION.Skies.LIST.map(s=>s.name)')):
             await g.evaluate("k=>HELION.begin({role:'solo',me:0,sky:k,speed:1,cfg:{seed:5},slots:[{name:'a',color:0,wing:0,team:0},{name:'b',color:1,wing:0,team:1}],map:{name:'Contrast',w:1600,h:900,still:true,figs:[],suns:[{x:60,y:840,z:1,o:0,n:0},{x:1540,y:60,z:1,o:1,n:0}]}})",k)
-            await asyncio.sleep(2.2); im=np.asarray(Image.open(io.BytesIO(await g.screenshot())).convert('RGB'))/255.
-            (Image.fromarray((im*255).astype('uint8')).save(f'/tmp/c{k}.png') if os.environ.get('SHOTS') else None); field=im[60:580,170:1110]; block=field[:520//8*8,:940//8*8].reshape(65,8,117,8,3).mean((1,3)); L=lum(block); yy,xx=np.mgrid[0:65,0:117]*8+4
+            await asyncio.sleep(2.2); shots=[]
+            for _ in range(7): shots.append(np.asarray(Image.open(io.BytesIO(await g.screenshot())).convert('RGB'))/255.); await asyncio.sleep(.13)
+            im=np.median(shots,axis=0)      # stars twinkle and the sky moves with the beat, so one picture alone is a matter of luck
+            (Image.fromarray((im*255).astype('uint8')).save(f'/tmp/c{k}.png') if os.environ.get('SHOTS') else None); field=im[60:580,170:1110]; block=field[:520//8*8,:940//8*8].reshape(65,8,117,8,3).transpose(0,2,1,3,4).reshape(65,117,64,3); block=np.median(block,axis=2); L=lum(block); yy,xx=np.mgrid[0:65,0:117]*8+4
             for i in (0,1): q=await g.evaluate('i=>{const s=HELION.match.sim.suns[i];return HELION.Gfx.toScreen(s.x,s.y)}',i); L[np.hypot(xx+170-q['x'],yy+60-q['y'])<95]=0      # not the two suns themselves
-            hi=np.percentile(L,99.5)      # 8 px blocks, about a bird's size, so single stars do not count
+            hi=np.percentile(L,99.5)      # 8 px blocks, about a bird's size. The middle pixel of each, so single stars, which are scattered anew every time, do not count
             c={n:(lum(v)+.05)/(hi+.05) for n,v in zip(names,cols)}; worst=min(c,key=c.get); ok=c[worst]>=NEED; bad+=not ok
             print(f"{'ok  ' if ok else 'FAIL'} {name:14} lowest contrast {c[worst]:.1f} ({worst}), brightest patch {hi*100:.2f}%, average {im.mean():.3f}",flush=True)
         await b.close()

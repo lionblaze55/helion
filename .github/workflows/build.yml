@@ -25,6 +25,7 @@ jobs:
       - run: node test/sync.js
       - run: node test/files.js
       - run: node test/parts.js
+      - run: node test/flock.js
 
   app:
     runs-on: ubuntu-latest

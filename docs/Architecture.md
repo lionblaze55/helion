@@ -35,6 +35,9 @@ the game is running.
 the network. It takes orders such as `[0, 'go', [2, 5], 7, 0.5]` (player 0 sends half the birds of suns 2 and 5 to sun 7) and leaves a list
 of what happened in `sim.ev`.
 
+Every bird has a number, `sim.id`, that it keeps for life. The controls send `[0, 'move', birds, 7]`, where `birds` is a list of those numbers
+packed into a short string by `Sim.pack`. Bots use `'go'`, which works on whole suns.
+
 `Match` feeds it. `ui.js` turns touches into orders and events into sounds and messages. `gfx.js` reads the sim every frame and draws it,
 smoothing between ticks. It never changes it.
 

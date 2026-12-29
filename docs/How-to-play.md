@@ -4,17 +4,25 @@
 
 | Do this | To |
 |---|---|
-| Drag from your sun to another | send its birds |
+| Drag a square across the sky | select every bird of yours inside it |
+| Tap a sun | send the selected birds there |
+| Tap empty sky, or the count | let go of them |
+| Drag from your sun to another | send all its birds |
 | Drag through several of your suns | send from all of them |
-| Hold the drag over the target for a moment | set up a stream that keeps sending |
-| Draw a loop on empty sky, then tap a sun | select suns and send from them |
-| Tap your sun | grow or attune it |
-| Double-tap your sun | select everything |
+| Hold on the target for a moment | set up a stream that keeps sending |
+| Tap your sun | select its birds, grow it or attune it |
+| Double-tap your sun, or tap with three fingers | select every bird you have |
 | Pinch or scroll | zoom |
 
-The buttons on the left choose whether all, half or a quarter of the birds go. **Settings** can turn the loop into a square.
+A selection is made of birds, not suns, so its size is up to you: cover half a flock to send half of it. It works the same on birds that are
+already flying. Select them and tap another sun to turn them around, or tap one of your own to bring them back.
 
-On a keyboard, 1, 2 and 3 choose how many to send, Q, W and E are the powers, Space selects everything and Esc pauses.
+Birds always fly to a sun. They can't be parked in empty sky. Birds guarding your titan, and birds being spent on growing a sun, can't be selected.
+
+**Settings** has three shapes to select with: a square, a circle that opens from where you press, and a loop you draw yourself.
+
+With a mouse, the right button also sends the selection, and holding Shift adds to it. On a keyboard, Q, W and E are the powers, Space
+selects everything, and Esc lets go of the selection or pauses.
 
 ## Suns
 
@@ -65,6 +73,9 @@ Powers use charge, which builds up over time and faster when you beat birds.
 | **Gust** | 30 | everything you have in flight speeds up for seven beats |
 | **Veil** | 35 | no rival bird can reach the chosen sun for eight beats |
 | **Flare** | 50 | after one beat of warning, burns every rival bird in a circle |
+
+Gust works as soon as you tap it. Drag the other two from their button to where you want them, or tap the button and then the place. If you start
+dragging on the sky instead, the power is put away unused and you are back to selecting birds.
 
 ## Things you will find in the sky
 

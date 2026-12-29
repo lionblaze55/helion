@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.1.0
+
+- **Select birds, not suns.** Drag across the sky and every bird of yours inside the square is selected, circling or flying. Tap a sun and exactly those birds go there.
+- **Change your mind.** Birds in flight can be sent to another sun or called back home at any time.
+- **Three shapes.** Settings has a square, a circle and a free loop to select with. The square is the default.
+- The All, ½ and ¼ buttons are gone. Cover as many birds as you want to send.
+- **Powers no longer get in the way.** After a veil or flare, or a missed one, your next drag selects birds as usual. A veil dropped close to a sun finds it.
+- A tap with three fingers selects every bird you have.
+- Online and LAN matches need 3.1.0 on every device.
+
 ## 3.0.0
 
 The first public release. The game used to be called Flocklight.

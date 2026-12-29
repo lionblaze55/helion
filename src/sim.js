@@ -85,6 +85,7 @@ class Sim {
     this.n = 0;
     this.x = f(N); this.y = f(N); this.px = f(N); this.py = f(N);
     this.vx = f(N); this.vy = f(N); this.pvx = f(N); this.pvy = f(N);   // p...: last tick's, for smooth drawing
+    this.id = new Int32Array(N); this.nextId = 1;   // every bird's own number, so orders can name exactly which ones
     this.ph = f(N);                        // 0..1, gives each bird its own habits
     this.own = new Uint8Array(N); this.hp = new Uint8Array(N); this.fast = new Uint8Array(N);
     this.home = new Int16Array(N);         // sun it circles, or came from
@@ -156,7 +157,7 @@ class Sim {
     this.x[i] = this.px[i] = s.x + c * s.r * 0.7; this.y[i] = this.py[i] = s.y + d * s.r * 0.7;
     this.vx[i] = this.pvx[i] = c * 120; this.vy[i] = this.pvy[i] = d * 120;
     this.ph[i] = this.rnd(); this.own[i] = p; this.hp[i] = s.att === ATT.ANVIL || (this.mod[p].tough > 0 && this.rnd() < this.mod[p].tough) ? 2 : 1;
-    this.fast[i] = 0; this.home[i] = si; this.tgt[i] = -1; this.way[i] = -1; this.feed[i] = 0;
+    this.id[i] = this.nextId++; this.fast[i] = 0; this.home[i] = si; this.tgt[i] = -1; this.way[i] = -1; this.feed[i] = 0;
     return i;
   }
   _swapRemove(i) {
@@ -216,6 +217,17 @@ class Sim {
           if (k) this.ev.push(['send', p, f, c[3], k]);
           total += k;
         }
+        return;
+      }
+      case 'move': {                     // [p,'move',birds,to]  these very birds, circling or in flight. birds: see Sim.pack
+        const t = sun(c[3]), want = Sim.unpack(c[2]); if (!t || t.kind === KIND.STORM || !want) return; let k = 0;
+        for (let i = 0; i < this.n; i++) {
+          if (this.own[i] !== p || this.feed[i] || !want.has(this.id[i])) continue; const s = S[this.home[i]], rests = this.tgt[i] < 0;
+          if (rests ? s === t || (s.titan && s.owner === p) : this.tgt[i] === t.i) continue;      // already there, or a titan's guard
+          if (rests) { this.cnt[s.i * MAX_PLAYERS + p]--; this.fast[i] = s.att === ATT.GALE && this.ally(s.owner, p) ? 1 : 0; }
+          this.tgt[i] = t.i; this.way[i] = rests ? this._route(s.x, s.y, t) : this._route(this.x[i], this.y[i], t); k++;
+        }
+        if (k) this.ev.push(['send', p, -1, t.i, k]);
         return;
       }
       case 'stream': {                   // [p,'stream',[from...],to]  to = -1 stops it
@@ -688,23 +700,37 @@ class Sim {
   // ---- sync ------------------------------------------------------------------
   hash() {
     let h = this.tick | 0; const mix = v => { h = (Math.imul(h, 31) + (v | 0)) | 0; };
-    mix(this.n); mix(this.seed);
-    for (let i = 0; i < this.n; i++) { mix(this.x[i] * 64); mix(this.y[i] * 64); mix(this.tgt[i] * 8 + this.own[i]); }
+    mix(this.n); mix(this.seed); mix(this.nextId);
+    for (let i = 0; i < this.n; i++) { mix(this.id[i]); mix(this.x[i] * 64); mix(this.y[i] * 64); mix(this.tgt[i] * 8 + this.own[i]); }
     for (const s of this.suns) { mix(s.hp * 8); mix(s.owner * 16 + s.level); mix(s.claim); mix(s.x * 16); }
     return h;
   }
   save() {
     // Birds travel as packed bytes: a full match is far too long written out as numbers.
     const u = {}; for (const k of Sim.SENT) { const a = this[k], b = new Uint8Array(a.buffer, 0, this.n * a.BYTES_PER_ELEMENT); let s = ''; for (let i = 0; i < b.length; i += 8190) s += btoa(String.fromCharCode.apply(null, b.subarray(i, i + 8190))); u[k] = s; }
-    return { t: this.tick, seed: this.seed, over: this.over, suns: this.suns, figs: this.figs, rings: this.rings, flares: this.flares, pl: this.pl, fired: this.fired, n: this.n, u };
+    return { t: this.tick, seed: this.seed, over: this.over, suns: this.suns, figs: this.figs, rings: this.rings, flares: this.flares, pl: this.pl, fired: this.fired, next: this.nextId, n: this.n, u };
   }
   load(o) {
     this.tick = o.t; this.seed = o.seed; this.over = o.over; this.suns = o.suns; this.figs = o.figs;
-    this.rings = o.rings; this.flares = o.flares; this.pl = o.pl; this.fired = o.fired || []; this.n = o.n;
+    this.rings = o.rings; this.flares = o.flares; this.pl = o.pl; this.fired = o.fired || []; this.nextId = o.next; this.n = o.n;
     for (const k of Sim.SENT) { const s = atob(o.u[k]), b = new Uint8Array(this[k].buffer); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); }
     this.px.set(this.x); this.py.set(this.y); this.pvx.set(this.vx); this.pvy.set(this.vy);
     this._recount();
   }
 }
-Sim.FIELDS = ['x', 'y', 'px', 'py', 'pvx', 'pvy', 'vx', 'vy', 'ph', 'own', 'hp', 'fast', 'home', 'tgt', 'way', 'feed'];
+Sim.FIELDS = ['id', 'x', 'y', 'px', 'py', 'pvx', 'pvy', 'vx', 'vy', 'ph', 'own', 'hp', 'fast', 'home', 'tgt', 'way', 'feed'];
 Sim.SENT = Sim.FIELDS.filter(k => k[0] !== 'p' || k === 'ph');   // last tick's places are only for drawing
+
+/* A list of bird numbers as a short string, for orders. Sorted, and each one written as its distance
+ * from the one before, five bits a letter: a flock of 2,500 is a few thousand letters. */
+Sim.LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+Sim.pack = ids => {
+  let out = '', last = 0; for (const id of [...ids].sort((a, b) => a - b)) { let d = id - last; last = id; do { const five = d % 32; d = Math.floor(d / 32); out += Sim.LETTERS[five + (d > 0 ? 32 : 0)]; } while (d > 0); }
+  return out;
+};
+/** Back to a Set, or null if it is not such a list. */
+Sim.unpack = s => {
+  if (typeof s !== 'string' || !s || s.length > 20000) return null; const out = new Set(); let last = 0, d = 0, mul = 1;
+  for (let i = 0; i < s.length; i++) { const v = Sim.LETTERS.indexOf(s[i]); if (v < 0 || mul > 2e9) return null; d += v % 32 * mul; if (v >= 32) mul *= 32; else { last += d; out.add(last); d = 0; mul = 1; } }
+  return out;
+};

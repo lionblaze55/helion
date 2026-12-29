@@ -1,5 +1,5 @@
 /* ui.js - menus, touch and mouse controls, the in-match display, saved progress. */
-const VERSION = '3.0.0';   // the app and the release take their version from here
+const VERSION = '3.1.0';   // the app and the release take their version from here
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // Line icons, 24 x 24.
@@ -8,7 +8,7 @@ const ICON = {
   ward: 'M12 2l2 6 6-3-3 6 5 1-5 2 3 6-6-3-2 5-2-5-6 3 3-6-5-2 5-1-3-6 6 3z', gale: 'M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7a2 2 0 1 1-2 2', anvil: 'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM8 11h8M12 7v9',
   flare: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 1v4M12 19v4M1 12h4M19 12h4M4 4l3 3M17 17l3 3M20 4l-3 3M7 17l-3 3', veil: 'M4 18a8 8 0 0 1 16 0M1.500 18a10.500 10.500 0 0 1 21 0M9 18a3 3 0 0 1 6 0', gust: 'M4 6l6 6-6 6M12 6l6 6-6 6',
   titan: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 1v2M12 21v2M1 12h2M21 12h2', tide: 'M19 14.500A8 8 0 1 1 10.500 4a6.500 6.500 0 0 0 8.500 10.500z', reef: 'M4 15l3-4 4 1 1 4-3 3-4-1zM14 8l3-3 3 2-1 4-4 0zM16 16l3-1 2 3-2 2-3-1z',
-  pointer: 'M6 3l12 9-5.500 1.200L16 20l-2.600 1.100-3.300-6.600L6 18z', well: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM4 12a8 8 0 0 1 14-5M20 12a8 8 0 0 1-14 5', gate: 'M6 5a4 7 0 1 0 0 14 4 7 0 0 0 0-14zM18 5a4 7 0 1 0 0 14 4 7 0 0 0 0-14z', ringreef: 'M12 3a9 9 0 0 1 9 9M12 21a9 9 0 0 1-9-9M20 15l-2 3M4 9l2-3M15 20l2-1M9 4L7 5', comet: 'M16 5a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM13 11l-9 8M12 8L5 12M16 12l-5 7', undo: 'M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3', redo: 'M16 5l4 4-4 4M20 9H10a5 5 0 0 0 0 10h3',
+  zone: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9 10l3 1-2 2zM14 13l3 1-2 2zM13 7l2.500.8-1.700 1.700z', pointer: 'M6 3l12 9-5.500 1.200L16 20l-2.600 1.100-3.300-6.600L6 18z', well: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM4 12a8 8 0 0 1 14-5M20 12a8 8 0 0 1-14 5', gate: 'M6 5a4 7 0 1 0 0 14 4 7 0 0 0 0-14zM18 5a4 7 0 1 0 0 14 4 7 0 0 0 0-14z', ringreef: 'M12 3a9 9 0 0 1 9 9M12 21a9 9 0 0 1-9-9M20 15l-2 3M4 9l2-3M15 20l2-1M9 4L7 5', comet: 'M16 5a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM13 11l-9 8M12 8L5 12M16 12l-5 7', undo: 'M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3', redo: 'M16 5l4 4-4 4M20 9H10a5 5 0 0 0 0 10h3',
   pause: 'M8 5v14M16 5v14', back: 'M15 5l-7 7 7 7', x: 'M6 6l12 12M18 6L6 18', stream: 'M3 12h3M9 12h3M15 12h5M17 8l4 4-4 4', drag: 'M5 19a2.500 2.500 0 1 0 0-.1M8 16l8-8M11 7h6v6', figure: 'M4 18l5-10 6 6 5-10M4 18h.01M9 8h.01M15 14h.01M20 4h.01', send: 'M4 12h14M13 6l6 6-6 6',
 };
 const icon = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n]}"/></svg>`;
@@ -18,10 +18,11 @@ const MEDAL_NEED = [0, 4, 12, 24, 40, 64];   // medals that unlock each wing sha
 
 // ---- saved things ------------------------------------------------------------------
 const Save = (() => {
-  const base = { name: '', color: 0, wing: 0, music: .7, sfx: .8, counts: true, select: 'free', fps: 'max', showFps: false, rung: 1, speed: 1, quality: 'auto', buzz: true, updates: true, checked: 0, maps: [], scenarios: [], done: {}, bonus: 0, run: null, best: 0, token: Math.random().toString(36).slice(2) + Date.now().toString(36), sky: { map: 'compass', bots: [1, null, null], mode: 'conquest', birds: 2500 } };
+  const base = { name: '', color: 0, wing: 0, music: .7, sfx: .8, counts: true, select: 'box', ctl: 2, fps: 'max', showFps: false, rung: 1, speed: 1, quality: 'auto', buzz: true, updates: true, checked: 0, maps: [], scenarios: [], done: {}, bonus: 0, run: null, best: 0, token: Math.random().toString(36).slice(2) + Date.now().toString(36), sky: { map: 'compass', bots: [1, null, null], mode: 'conquest', birds: 2500 } };
   const d = { ...base, n: 0 };                       // n counts saves, so the newest copy can be told apart
   function tidy() { for (const k of Object.keys(d.done)) if (/^\d-\d$/.test(k)) { const id = Campaign.OLD[+k[0] * 4 + +k[2]]; if (id) d.done[id] = (d.done[id] || 0) | d.done[k]; delete d.done[k]; } }
-  const take = t => { try { const o = JSON.parse(t || 'null'); if (o && (o.n || 0) >= d.n) { Object.assign(d, o); for (const k of ['maps', 'scenarios']) if (!Array.isArray(d[k])) d[k] = []; tidy(); } } catch (e) { } };
+  const take = t => { try { const o = JSON.parse(t || 'null'); if (o && (o.n || 0) >= d.n) { if (!o.ctl && o.select === 'free') delete o.select;      // before 3.1 the loop was what everyone started with; now it is the square
+        o.ctl = 2; Object.assign(d, o); for (const k of ['maps', 'scenarios']) if (!Array.isArray(d[k])) d[k] = []; tidy(); } } catch (e) { } };
   /* localStorage alone is not enough. Browsers write it to disk when they feel like it, sometimes
    * minutes late, and Android ends apps without warning: a level just won could be gone. So every
    * save also goes to the app's own storage, or in a browser to IndexedDB, which both write at once. */
@@ -48,8 +49,10 @@ const buzz = ms => { if (!D.buzz) return; const N = Net.native(); if (N && N.buz
 // ---- the running match ----------------------------------------------------------------
 let voyage = null;    // the Migration stop being played
 let match = null, demo = null, colors = [], wings = [], beatAt = 0, beatLen = .8, level = null, screen = '', lobby = null, room = null, seat = 0, lobbyView = null, stopScan = null;
-const sel = new Set(); let frac = 1, input = null, aiming = null, mouse = null, ringSun = -1, press = new Map(), lastTap = { t: 0, i: -1 };
-const view = { alpha: 0, beat: 0, sel, colorOf: o => Gfx.COLORS[colors[o]] || Gfx.COLORS[5], wingOf: o => wings[o] || 0, seeStream: o => demo ? false : match && match.me >= 0 && match.sim.ally(o, match.me), drag: null, lasso: null, aim: null };
+const sel = new Set();          // the sun whose ring of choices is open
+const flock = new Set();        // the selected birds, by number
+let zoned = false, input = null, aiming = null, mouse = null, aimedAt = 0, ringSun = -1, press = new Map(), lastTap = { t: 0, i: -1 };
+const view = { alpha: 0, beat: 0, sel, flock, colorOf: o => Gfx.COLORS[colors[o]] || Gfx.COLORS[5], wingOf: o => wings[o] || 0, seeStream: o => demo ? false : match && match.me >= 0 && match.sim.ally(o, match.me), drag: null, lasso: null, aim: null };
 const cur = () => match || demo;
 
 function startDemo() {
@@ -61,12 +64,12 @@ function startDemo() {
 }
 /** o: { role, me, slots, map, cfg, speed, sky, link } */
 function begin(o) {
-  demo = null; Workshop.stop(); colors = o.slots.map(s => s.color); wings = o.slots.map(s => s.wing); sel.clear(); closeRing(); aiming = null; input = null; press.clear(); $('toasts').textContent = '';
+  demo = null; Workshop.stop(); colors = o.slots.map(s => s.color); wings = o.slots.map(s => s.wing); dropFlock(); closeRing(); aiming = null; input = null; zoned = false; press.clear(); $('toasts').textContent = '';
   view.me = o.me; view.goal = o.cfg.goal && o.cfg.goal.suns; waveSeen = false;
   match = new Match({ ...o, hooks: { events: onEvents, over: onOver } }); beatLen = BEAT / TPS / (o.speed || 1); match.speed = o.speed || 1;
   Snd.setSky(o.sky); Gfx.setMap(o.map, o.sky); lostSun = false; hintStep = 0; show(''); $('hud').hidden = false; buildHud(); layout(); wakeLock(true);
 }
-function leaveMatch() { match = null; Workshop.stop(); level = null; voyage = null; view.goal = null; view.me = -1; $('hud').hidden = true; closeRing(); sel.clear(); view.labels = null; wakeLock(false); }
+function leaveMatch() { match = null; Workshop.stop(); level = null; voyage = null; view.goal = null; view.me = -1; $('hud').hidden = true; closeRing(); dropFlock(); view.labels = null; wakeLock(false); }
 let lock = null; function wakeLock(on) { try { if (on && navigator.wakeLock) navigator.wakeLock.request('screen').then(l => lock = l, () => { }); else if (lock) { lock.release(); lock = null; } } catch (e) { } }
 
 let lostSun = false, waveSeen = false;
@@ -78,7 +81,7 @@ function onEvents(ev, s) {
     case 'send': if (e[1] === me) Snd.play('send', e[4]); break;
     case 'claim': if (e[2] === me) Snd.play('claim', e[3]); break;
     case 'strike': if (mine(e[2]) || mine(s.suns[e[1]].owner)) Snd.play('strike'); break;
-    case 'capture': if (e[2] === me) { Snd.play('capture'); buzz(25); } else if (e[3] === me) { lostSun = true; Snd.play('lose'); buzz(60); sel.delete(e[1]); } else Snd.play('far'); if (ringSun === e[1]) closeRing(); break;
+    case 'capture': if (e[2] === me) { Snd.play('capture'); buzz(25); } else if (e[3] === me) { lostSun = true; Snd.play('lose'); buzz(60); } else Snd.play('far'); if (ringSun === e[1]) closeRing(); break;
     case 'grown': if (mine(e[2])) Snd.play('grown'); if (ringSun === e[1]) closeRing(); break;
     case 'attuned': if (mine(e[2])) Snd.play('attuned'); break;
     case 'aim': Snd.play('aim'); break; case 'flare': Snd.play('flare'); buzz(40); break; case 'veil': Snd.play('veil'); break; case 'gust': Snd.play('gust'); break;
@@ -101,7 +104,7 @@ function toast(t, p) { const d = document.createElement('div'); d.textContent = 
 
 // ---- match over --------------------------------------------------------------------------
 function onOver(team) {
-  const m = match, won = m.me >= 0 && m.sim.team[m.me] === team; Snd.play(won ? 'win' : 'defeat'); closeRing(); aiming = null; sel.clear(); buzz(won ? 80 : 30);
+  const m = match, won = m.me >= 0 && m.sim.team[m.me] === team; Snd.play(won ? 'win' : 'defeat'); closeRing(); aiming = null; dropFlock(); buzz(won ? 80 : 30);
   let got = 0; if (won && level) { const sec = m.sim.tick / TPS; got = 1 | (sec <= level.par ? 2 : 0) | (lostSun ? 0 : 4); const k = level.id; D.done[k] = (D.done[k] || 0) | got; Save.put(); }
   if (won && Workshop.playing) got = Workshop.won(m.sim.tick / TPS, !lostSun);
   if (voyage) { const r = D.run; if (won) { r.won++; r.at = 'boon'; r.hand = voyage.boons; if (voyage.goal === 'titan') D.bonus = Math.min(40, D.bonus + 1); } else { r.lanterns--; r.tries++; } D.best = Math.max(D.best, r.won); Save.put(); }
@@ -142,10 +145,10 @@ function playLevel(k) {
 // The first two levels walk through the controls one step at a time.
 let hintStep = 0;
 const HINTS = {
-  'first-light': [[() => true, 'Press your sun and drag to an unlit one', m => m.sim.n && Array.prototype.some.call(m.sim.tgt.subarray(0, m.sim.n), (t, i) => t >= 0 && m.sim.own[i] === 0)], [() => true, 'When it is full, the sun is yours', m => m.sim.pl[0].suns > 1], [() => true, 'Each sun you light hatches more birds. Light another', m => m.sim.pl[0].suns > 2], [() => true, 'Drag across several suns to send all their birds at once', m => m.sim.suns[4].hp < 30 || m.sim.suns[4].owner !== 1]],
+  'first-light': [[() => true, 'Press your sun and drag to an unlit one', m => m.sim.n && Array.prototype.some.call(m.sim.tgt.subarray(0, m.sim.n), (t, i) => t >= 0 && m.sim.own[i] === 0)], [() => true, 'When it is full, the sun is yours', m => m.sim.pl[0].suns > 1], [() => true, 'Each sun you light hatches more birds. Light another', m => m.sim.pl[0].suns > 2], [() => true, 'Now drag a square over some of your birds, then tap a sun to send just those', () => zoned], [() => true, 'Birds in flight can be selected and sent elsewhere too. Take the rival sun', m => m.sim.suns[4].hp < 30 || m.sim.suns[4].owner !== 1]],
   'taller-flames': [[() => true, 'Tap your sun, then choose Grow', m => m.sim.suns[0].job || m.sim.suns[0].level > 1], [() => true, 'Birds dive in until it is paid for', m => m.sim.suns[0].level > 1], [() => true, 'Bigger suns hatch faster and hold more birds. Now spread out', m => m.sim.pl[0].suns > 3]],
 };
-function tellHint() { const h = level && HINTS[level.id]; let t = ''; if (h && match) { while (h[hintStep] && h[hintStep][2](match)) hintStep++; if (h[hintStep]) t = h[hintStep][1]; } if (aiming) t = aiming === 'veil' ? 'Tap one of your suns to veil it' : 'Tap where the flare should land'; if ($('hint').textContent !== t) $('hint').textContent = t; }
+function tellHint() { const h = level && HINTS[level.id]; let t = ''; if (h && match) { while (h[hintStep] && h[hintStep][2](match)) hintStep++; if (h[hintStep]) t = h[hintStep][1]; } if (aiming) t = aiming === 'veil' ? 'Tap the sun to veil' : 'Tap where the flare should land'; if ($('hint').textContent !== t) $('hint').textContent = t; }
 
 // ---- screens ----------------------------------------------------------------------------------
 function open(html, id) { $('ui').innerHTML = html; screen = id; }
@@ -189,9 +192,9 @@ const SCREENS = {
     O.forEach((o, i) => { const g = Voyage.sky(r, o); preview($('v' + i), g.map, dress(g.seats).map(q => Gfx.HEX[q.color]), g.cfg.goal); });
   },
   help() {
-    const H = [['drag', 'Send', 'Drag from your sun to any other. Drag through several of your suns, or draw a loop around them, to send them together. Settings can turn the loop into a square.'], ['send', 'How many', 'The buttons on the left choose whether all, half or a quarter of the birds go.'], ['stream', 'Streams', 'Hold the drag over its target for a moment. Birds will keep flying there on their own.'], ['grow', 'Grow', 'Tap your sun to grow it. The dots under a sun show how big it can get.'], ['brood', 'Attune', 'From level 2, a sun can become a Brood (hatches faster), Ward (shoots), Gale (fast flocks) or Anvil (birds take two hits).'], ['figure', 'Constellations', 'Dotted lines join suns into constellations. Hold every sun in one and they all hatch 30% faster.'], ['gust', 'Gust', 'Everything you have in flight speeds up for seven beats.'], ['veil', 'Veil', 'No rival bird can reach the chosen sun for eight beats.'], ['flare', 'Flare', 'After a beat of warning, burns every rival bird in a circle.'], ['titan', 'Titans', 'Huge suns whose guard never leaves them. Wear one down with everything you have, and it becomes yours.'], ['tide', 'Sleeping suns', 'Suns with a small moon sleep half the time. Asleep they hatch nothing and take double damage.'], ['reef', 'Reefs', 'Part of any flock that crosses the rocks is lost. The gaps are safe.']];
+    const H = [['zone', 'Select', 'Drag across the sky to open a square. Every bird of yours inside it is selected, whether it is circling a sun or already flying. Settings can turn the square into a circle or a loop.'], ['send', 'Send', 'Tap any sun and the selected birds go there. Tap one of your own to call them back. A flock can change its mind as often as you like.'], ['drag', 'All at once', 'Drag from your sun to another to send everything that circles it. Drag through several of your suns to send from all of them. Tap a sun twice, or the screen with three fingers, to select every bird you have.'], ['stream', 'Streams', 'Hold the drag over its target for a moment. Birds will keep flying there on their own.'], ['grow', 'Grow', 'Tap your sun to grow it. The dots under a sun show how big it can get.'], ['brood', 'Attune', 'From level 2, a sun can become a Brood (hatches faster), Ward (shoots), Gale (fast flocks) or Anvil (birds take two hits).'], ['figure', 'Constellations', 'Dotted lines join suns into constellations. Hold every sun in one and they all hatch 30% faster.'], ['gust', 'Gust', 'Everything you have in flight speeds up for seven beats.'], ['veil', 'Veil', 'No rival bird can reach the chosen sun for eight beats.'], ['flare', 'Flare', 'After a beat of warning, burns every rival bird in a circle.'], ['titan', 'Titans', 'Huge suns whose guard never leaves them. Wear one down with everything you have, and it becomes yours.'], ['tide', 'Sleeping suns', 'Suns with a small moon sleep half the time. Asleep they hatch nothing and take double damage.'], ['reef', 'Reefs', 'Part of any flock that crosses the rocks is lost. The gaps are safe.']];
     open(`<div class="screen solid"><div class="wrap">${bar('How to play')}<div class="help">${H.map(h => `<div>${icon(h[0])}<h3>${h[1]}</h3><p>${h[2]}</p></div>`).join('')}</div>
-    <p class="note" style="margin-top:22px">Birds of rival colours destroy each other one for one. Powers charge with time, victories and constellations. Pinch or scroll to zoom. On a keyboard: 1, 2, 3 choose how many, Q, W, E are the powers, Space selects everything, Esc pauses.</p></div></div>`, 'help');
+    <p class="note" style="margin-top:22px">Birds of rival colours destroy each other one for one. Powers charge with time, victories and constellations. Pinch or scroll to zoom. With a mouse, the right button sends too, and Shift adds to what is selected. On a keyboard: Q, W, E are the powers, Space selects everything, Esc lets go or pauses.</p></div></div>`, 'help');
   },
   settings(from) {
     const back = from === 'pause' ? 'pause' : 'home';
@@ -201,7 +204,7 @@ const SCREENS = {
     <div class="row"><span class="note" style="flex:1">Graphics</span><div class="seg">${[['auto', 'Auto'], ['1', 'High'], ['.6', 'Low']].map(s => `<button data-do="quality" data-v="${s[0]}" aria-pressed="${D.quality === s[0]}">${s[1]}</button>`).join('')}</div></div>
     <div class="row"><span class="note" style="flex:1">Frame rate</span><div class="seg"><button data-do="fps" data-v="max" aria-pressed="${D.fps !== '60'}">Highest</button><button data-do="fps" data-v="60" aria-pressed="${D.fps === '60'}">60</button></div></div>
     <div class="row"><span class="note" style="flex:1">Show frame rate</span><div class="seg"><button data-do="showfps" data-v="1" aria-pressed="${D.showFps}">On</button><button data-do="showfps" data-v="" aria-pressed="${!D.showFps}">Off</button></div></div>
-    <div class="row"><span class="note" style="flex:1">Selecting suns</span><div class="seg"><button data-do="select" data-v="free" aria-pressed="${D.select !== 'box'}">Free loop</button><button data-do="select" data-v="box" aria-pressed="${D.select === 'box'}">Square</button></div></div>
+    <div class="row"><span class="note" style="flex:1">Select with</span><div class="seg">${[['box', 'Square'], ['circle', 'Circle'], ['free', 'Free loop']].map(s => `<button data-do="select" data-v="${s[0]}" aria-pressed="${D.select === s[0]}">${s[1]}</button>`).join('')}</div></div>
     <div class="row"><span class="note" style="flex:1">Bird counts</span><div class="seg"><button data-do="counts" data-v="1" aria-pressed="${D.counts}">On</button><button data-do="counts" data-v="" aria-pressed="${!D.counts}">Off</button></div></div>
     <div class="row"><span class="note" style="flex:1">Vibration</span><div class="seg"><button data-do="vibe" data-v="1" aria-pressed="${D.buzz}">On</button><button data-do="vibe" data-v="" aria-pressed="${!D.buzz}">Off</button></div></div>
     </div></div>
@@ -376,10 +379,9 @@ $('ui').addEventListener('submit', e => { e.preventDefault(); if (e.target.datas
 // ---- in-match display ----------------------------------------------------------------------------------------
 function buildHud() {
   $('score').innerHTML = `<div class="names">${match.slots.map((_, i) => `<span style="--c:${Gfx.HEX[colors[i]]}"><i></i> </span>`).join('')}</div><div class="strip">${match.slots.map((_, i) => `<i style="--c:${Gfx.HEX[colors[i]]}"></i>`).join('')}</div>`;
-  $('pause').innerHTML = icon('pause'); $('share').innerHTML = [[1, 'All'], [.5, '½'], [.25, '¼']].map(f => `<button data-f="${f[0]}" aria-label="${f[0] === 1 ? 'Send all' : f[0] === .5 ? 'Send half' : 'Send a quarter'}" aria-pressed="${f[0] === frac}">${f[1]}</button>`).join('');
+  $('pause').innerHTML = icon('pause');
   $('powers').innerHTML = POWERS.map(p => `<button class="pw" data-p="${p.k}" aria-label="${p.n}">${icon(p.k)}<b>${p.n}</b></button>`).join(''); $('powers').hidden = match.cfg.powers === false; hud();
 }
-function setFrac(f) { frac = f; for (const b of $('share').children) b.setAttribute('aria-pressed', +b.dataset.f === f); Snd.play('tap'); }
 /** Change text only when it differs, so the page is not laid out again for nothing. */
 function put(el, t) { if (el.nodeValue !== t) el.nodeValue = t; }
 function hud() {
@@ -390,8 +392,9 @@ function hud() {
     const w = (dom ? p.score + .5 : p.units + 1) / all; B[i].style.transform = `translateX(${(at * 100).toFixed(2)}%) scaleX(${Math.max(.001, w - .004).toFixed(4)})`; at += w;
   });
   goalLine(m, s);
+  if (aiming && !input && performance.now() - aimedAt > 8000) { aiming = null; view.aim = null; }
   if (m.me >= 0) { const c = s.pl[m.me].charge; for (const b of $('powers').children) { const p = POWERS.find(p => p.k === b.dataset.p), k = p.cost(); const pc = Math.round(Math.min(100, c / k * 100)); if (b.pc !== pc) b.style.setProperty('--p', b.pc = pc); b.classList.toggle('can', c >= k); b.classList.toggle('on', aiming === p.k); } }
-  tellHint();
+  flockLine(); tellHint();
 }
 /** What there is to do, and how far along it is. */
 function goalLine(m, s) {
@@ -404,11 +407,18 @@ function goalLine(m, s) {
   }
   if (el.dataset.t !== t) { el.dataset.t = t; el.firstChild.textContent = t; } el.hidden = !t; el.lastChild.hidden = u < 0; el.lastChild.firstChild.style.transform = `scaleX(${Math.max(0, Math.min(1, u)).toFixed(3)})`;
 }
-$('hud').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !match) return; if (b.id === 'pause') show('pause'); if (b.dataset.f) setFrac(+b.dataset.f); if (b.dataset.a) ringPick(b.dataset.a); });
+$('hud').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !match) return; if (b.id === 'pause') show('pause'); if (b.id === 'flock') { dropFlock(); Snd.play('tap'); } if (b.dataset.a) ringPick(b.dataset.a); });
 $('powers').addEventListener('pointerdown', e => { const b = e.target.closest('.pw'); if (b) { e.preventDefault(); usePower(b.dataset.p, e); } });
+/* A power never takes the controls over. Drag it from its button, or tap the button and then tap a place. Any drag
+ * on the sky is a command as always, and puts an unused power away. So does waiting. */
+function disarm() { if (!aiming) return; aiming = null; view.aim = null; if (match) hud(); }
+/** Your sun, or a friend's, under this point or close to it. */
+function veilAt(x, y) { const s = match.sim, ours = i => i >= 0 && s.suns[i].owner >= 0 && s.ally(s.suns[i].owner, match.me), i = sunAt(x, y); if (i >= 0) return ours(i) ? i : -1; let b = -1, bd = 64; for (const q of s.suns) if (!q.gone && ours(q.i)) { const p = Gfx.toScreen(q.x, q.y), d = Math.hypot(p.x - x, p.y - y) - q.r * Gfx.cam.s; if (d < bd) { bd = d; b = q.i; } } return b; }
+/** Use the armed power here, if it can be used here. It is put away either way. */
+function fire(x, y) { const k = aiming, w = Gfx.toWorld(x, y), i = k === 'veil' ? veilAt(x, y) : -1; disarm(); if (k === 'flare') { match.order('flare', Math.round(w.x), Math.round(w.y)); return true; } if (i < 0) return false; match.order('veil', i); return true; }
 function usePower(k, e) {
   if (!match || match.me < 0 || match.cfg.powers === false) return; closeRing(); const p = POWERS.find(p => p.k === k); if (match.sim.pl[match.me].charge < p.cost()) { Snd.play('tap'); return; }
-  if (k === 'gust') { match.order('gust'); aiming = null; } else if (aiming === k) aiming = null; else { aiming = k; if (e && e.pointerId != null) input = { mode: 'power', id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY }; Snd.play('select'); }
+  if (k === 'gust') { match.order('gust'); aiming = null; } else if (aiming === k) aiming = null; else { aiming = k; aimedAt = performance.now(); if (e && e.pointerId != null) input = { mode: 'power', id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY }; Snd.play('select'); }
   view.aim = null; hud();
 }
 // Numbers on suns: the owner's birds (or what an unlit sun still needs), and visitors above. Drawn by Gfx.
@@ -426,7 +436,7 @@ function setLabels() {
 function openRing(i) {
   closeRing(); const m = match, s = m && m.sim.suns[i]; if (!s || s.owner !== m.me || s.kind !== KIND.SUN) return; const L = [];
   if (s.job) L.push(['stop', 'x', 'Cancel']); else { if (s.level < s.size) L.push(['grow', 'grow', 'Grow ' + m.sim.growCost(m.me, s)]); if (m.sim.canAttune(m.me, s)) for (let a = 1; a < 5; a++) if (s.att !== a) L.push(['att' + a, ATTS[a].i, ATTS[a].n + ' ' + m.sim.attuneCost(m.me)]); }
-  if (s.stream >= 0) L.push(['nostream', 'stream', 'Stop stream']); ringSun = i; if (!L.length) return;
+  if (s.stream >= 0) L.push(['nostream', 'stream', 'Stop stream']); ringSun = i; sel.clear(); sel.add(i); if (!L.length) return;
   const n = L.length, z = Gfx.size, p = Gfx.toScreen(s.x, s.y), sr = s.r * Gfx.cam.s * 2; let R = Math.max(74, sr + 34, n * 74 / 6.283);
   const fits = p.x > R + 40 && p.x < z.W - R - 40 && p.y > R + 34 && p.y < z.H - R - 62; let at;
   if (fits) at = k => -Math.PI / 2 + (n < 3 ? (k - (n - 1) / 2) * 1.35 : k / n * 6.2832);
@@ -435,29 +445,58 @@ function openRing(i) {
   const ys = L.map((l, k) => Math.sin(at(k)) * R), xs = L.map((l, k) => Math.cos(at(k)) * R); $('ring').box = [Math.min(...xs) - 36, Math.max(...xs) + 36, Math.min(...ys) - 32, Math.max(...ys) + 50]; placeRing();
 }
 function placeRing() { if (ringSun < 0 || !match) return; const s = match.sim.suns[ringSun], p = Gfx.toScreen(s.x, s.y); const b = $('ring').box, z = Gfx.size; if (b) $('ring').style.transform = `translate(${Math.max(-b[0], Math.min(z.W - b[1], p.x))}px,${Math.max(-b[2], Math.min(z.H - b[3], p.y))}px)`; }
-function closeRing() { ringSun = -1; $('ring').textContent = ''; }
-function ringPick(a) { const i = ringSun; if (i < 0) return; Snd.play('select'); if (a === 'grow') match.order('grow', i); else if (a === 'stop') match.order('stop', i); else if (a === 'nostream') match.order('stream', [i], -1); else match.order('attune', i, +a.slice(3)); closeRing(); sel.clear(); }
+function closeRing() { ringSun = -1; sel.clear(); $('ring').textContent = ''; }
+function ringPick(a) { const i = ringSun; if (i < 0) return; Snd.play('select'); if (a === 'grow') match.order('grow', i); else if (a === 'stop') match.order('stop', i); else if (a === 'nostream') match.order('stream', [i], -1); else match.order('attune', i, +a.slice(3)); closeRing(); dropFlock(); }
 
 // ---- touch and mouse --------------------------------------------------------------------------------------------
 const mineAt = i => match && match.me >= 0 && i >= 0 && !match.sim.suns[i].gone && (match.sim.suns[i].owner === match.me || match.sim.count(i, match.me) > 0);
 function sunAt(x, y) { const w = Gfx.toWorld(x, y); let b = -1, bd = 1e9; for (const s of match.sim.suns) { if (s.gone || s.kind === KIND.STORM) continue; const d = Math.hypot(s.x - w.x, s.y - w.y), r = Math.max(s.r * 1.5, 30 / Gfx.cam.s); if (d < r && d / r < bd) { bd = d / r; b = s.i; } } return b; }
+/* Selecting is about birds, not suns. A zone drawn on the sky picks up every one of your birds inside it,
+ * circling or in flight, and the next sun you tap is where exactly those birds go. Dragging from a sun is
+ * the quick way to send everything that circles it. */
+const pickable = (s, i) => s.own[i] === match.me && !s.feed[i] && !(s.tgt[i] < 0 && s.suns[s.home[i]].titan && s.suns[s.home[i]].owner === match.me);
+/** Fill `into` with the numbers of the birds a test picks out. */
+function pickBirds(into, test) { const s = match.sim; for (let i = 0; i < s.n; i++) if (pickable(s, i) && test(i, s)) into.add(s.id[i]); return into; }
+/** Forget birds that are gone, and say how many are left. `not`: do not count those circling this sun. */
+function flockSize(not = -1) { if (!flock.size || !match) return 0; const s = match.sim, live = new Set(); let n = 0; for (let i = 0; i < s.n; i++) if (flock.has(s.id[i]) && pickable(s, i)) { live.add(s.id[i]); if (!(s.tgt[i] < 0 && s.home[i] === not)) n++; } if (live.size !== flock.size) { flock.clear(); for (const id of live) flock.add(id); } return n; }
+function dropFlock() { flock.clear(); flockLine(); }
+function flockLine() { const n = flockSize(), el = $('flock'), t = String(n); if (el.dataset.t !== t) { el.dataset.t = t; el.firstChild.innerHTML = `${n}<b> ${n === 1 ? 'bird' : 'birds'}</b>`; el.setAttribute('aria-label', n + ' selected. Let go'); el.hidden = !n; } }
+function selectAll() { disarm(); flock.clear(); pickBirds(flock, () => true); if (flock.size) Snd.play('select'); flockLine(); }
+/** The birds circling these suns. */
+function selectAt(suns) { flock.clear(); pickBirds(flock, (i, s) => s.tgt[i] < 0 && suns.has(s.home[i])); if (flock.size) Snd.play('select'); flockLine(); }
+const inZone = I => {
+  if (I.zone === 'circle') { const a = I.path[0], w = Gfx.toWorld(I.x, I.y), r = Math.hypot(w.x - a.x, w.y - a.y); return (i, s) => (s.x[i] - a.x) * (s.x[i] - a.x) + (s.y[i] - a.y) * (s.y[i] - a.y) < r * r; }
+  const P = I.path; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of P) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+  return (i, s) => { const x = s.x[i], y = s.y[i]; if (x < x0 || x > x1 || y < y0 || y > y1) return false; if (I.zone === 'box') return true; let inside = false; for (let a = 0, b = P.length - 1; a < P.length; b = a++) if ((P[a].y > y) !== (P[b].y > y) && x < (P[b].x - P[a].x) * (y - P[a].y) / (P[b].y - P[a].y) + P[a].x) inside = !inside; return inside; };
+};
+/** Send the selected birds. Holding also makes a stream from the suns they were circling. */
+function sendFlock(to, stream) {
+  if (to < 0 || !flockSize()) return dropFlock(); const s = match.sim, from = new Set(); for (let i = 0; i < s.n; i++) if (s.tgt[i] < 0 && flock.has(s.id[i]) && s.suns[s.home[i]].owner === match.me && s.home[i] !== to) from.add(s.home[i]);
+  match.order('move', Sim.pack(flock), to); if (stream && from.size) { match.order('stream', [...from], to); toast('Stream set'); } zoned = true; buzz(8); closeRing(); dropFlock();
+}
+/** Send everything that circles these suns. */
 function give(from, to, stream) {
-  const f = [...from].filter(i => i !== to && mineAt(i)); if (!f.length || to < 0) return; match.order('go', f, to, frac);
+  const f = [...from].filter(i => i !== to && mineAt(i)); if (!f.length || to < 0) return; match.order('go', f, to, 1);
   if (stream) { match.order('stream', f, to); toast('Stream set'); } else { const cut = f.filter(i => match.sim.suns[i].stream >= 0 && match.sim.suns[i].stream !== to); if (cut.length) match.order('stream', cut, -1); }
-  buzz(8); sel.clear(); closeRing();
+  buzz(8); dropFlock(); closeRing();
 }
 const cv = $('sky');
 cv.addEventListener('pointerdown', e => {
   Snd.wake(); if (!match || screen) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) { } press.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (press.size === 2) { input = { mode: 'pinch' }; view.drag = view.lasso = view.aim = null; return; } if (press.size > 2) return;
-  if (e.button === 1 || (e.button === 2 && !sel.size)) { input = { mode: 'pan', id: e.pointerId, x: e.clientX, y: e.clientY }; return; }
+  if (press.size === 2) { input = { mode: 'pinch', at: performance.now() }; view.drag = view.lasso = view.aim = null; return; } if (press.size > 2) { if (press.size === 3 && input && input.mode === 'pinch' && performance.now() - input.at < 260) { closeRing(); selectAll(); } return; }      // three fingers: everything
+  if (e.button === 1 || (e.button === 2 && !flock.size)) { input = { mode: 'pan', id: e.pointerId, x: e.clientX, y: e.clientY }; return; }
   const x = e.clientX, y = e.clientY, i = sunAt(x, y);
-  if (e.button === 2) { if (i >= 0) give(sel, i, false); return; }
-  if (aiming) { input = { mode: 'power', id: e.pointerId, x, y, sx: x, sy: y, on: true }; aimAt(x, y); return; }
+  if (e.button === 2) { if (i >= 0) sendFlock(i, false); return; }
   if (match.me < 0) return; const base = { id: e.pointerId, x, y, sx: x, sy: y, at: performance.now(), hov: i, hovAt: performance.now(), path: [] };
-  if (mineAt(i)) { input = { ...base, mode: 'order', start: i, src: new Set(sel.has(i) ? sel : [i]), sendTo: sel.size && !sel.has(i) ? i : -1 }; } else if (i >= 0 && sel.size) input = { ...base, mode: 'target', src: new Set(sel) }; else input = { ...base, mode: 'lasso', path: [Gfx.toWorld(x, y)] };
+  // On one of your suns: a tap picks its birds (or brings the selected ones here), a drag sends. On another sun: the selected birds go there.
+  if (mineAt(i)) input = { ...base, mode: 'order', start: i, src: new Set([i]), come: flockSize(i) > 0, part: flock.size > 0 && partOf(i) };
+  else if (i >= 0 && flockSize()) input = { ...base, mode: 'target' };
+  else input = { ...base, mode: 'lasso', zone: D.select, add: e.shiftKey ? new Set(flock) : null, path: [Gfx.toWorld(x, y)] };
+  if (aiming) { input.arm = true; aimAt(x, y); }       // a tap will place the power, a drag will not
 });
-function aimAt(x, y) { const w = Gfx.toWorld(x, y), c = view.colorOf(match.me); if (aiming === 'flare') view.aim = { x: w.x, y: w.y, r: RULES.flareRadius * match.sim.mod[match.me].flare, col: c }; else { const i = sunAt(x, y), s = match.sim.suns[i]; view.aim = s && s.owner >= 0 && match.sim.ally(s.owner, match.me) ? { x: s.x, y: s.y, r: s.r + RULES.veilRadius, col: c } : { x: w.x, y: w.y, r: 26, col: [.8, .9, .9] }; } }
+/** Are some of the birds circling this sun selected? Then a drag from it takes only the selected ones. */
+function partOf(i) { const s = match.sim; for (let k = 0; k < s.n; k++) if (s.tgt[k] < 0 && s.home[k] === i && flock.has(s.id[k])) return true; return false; }
+function aimAt(x, y) { const w = Gfx.toWorld(x, y), c = view.colorOf(match.me); if (aiming === 'flare') view.aim = { x: w.x, y: w.y, r: RULES.flareRadius * match.sim.mod[match.me].flare, col: c }; else { const s = match.sim.suns[veilAt(x, y)]; view.aim = s ? { x: s.x, y: s.y, r: s.r + RULES.veilRadius, col: c } : { x: w.x, y: w.y, r: 26, col: [.8, .9, .9] }; } }
 addEventListener('pointermove', e => {
   if (e.pointerType === 'mouse') mouse = { x: e.clientX, y: e.clientY }; if (!match) return;
   if (press.has(e.pointerId)) {
@@ -465,49 +504,57 @@ addEventListener('pointermove', e => {
   }
   const I = input; if (!I || (I.id !== e.pointerId)) { if (aiming && !I && e.pointerType === 'mouse') aimAt(e.clientX, e.clientY); return; }
   if (I.mode === 'pan') { Gfx.pan(e.clientX - I.x, e.clientY - I.y); I.x = e.clientX; I.y = e.clientY; return; }
-  I.x = e.clientX; I.y = e.clientY; if (I.mode === 'power') { if (Math.hypot(I.x - I.sx, I.y - I.sy) > 24) I.on = true; if (I.on) aimAt(I.x, I.y); return; }
-  if (I.mode === 'lasso' && D.select === 'box') { I.path = Math.hypot(I.x - I.sx, I.y - I.sy) > 8 ? [[I.sx, I.sy], [I.x, I.sy], [I.x, I.y], [I.sx, I.y], [I.sx, I.sy]].map(c => Gfx.toWorld(c[0], c[1])) : []; return; }
+  I.x = e.clientX; I.y = e.clientY; if (I.mode === 'power') { if (Math.hypot(I.x - I.sx, I.y - I.sy) > 24) I.on = true; if (I.on && aiming) aimAt(I.x, I.y); return; }
+  if (I.arm) { if (Math.hypot(I.x - I.sx, I.y - I.sy) <= 12) return; I.arm = false; disarm(); }
+  if (I.mode === 'lasso' && I.zone === 'circle') { I.moved = Math.hypot(I.x - I.sx, I.y - I.sy) > 8; return; }
+  if (I.mode === 'lasso' && I.zone === 'box') { I.path = Math.hypot(I.x - I.sx, I.y - I.sy) > 8 ? [[I.sx, I.sy], [I.x, I.sy], [I.x, I.y], [I.sx, I.y], [I.sx, I.sy]].map(c => Gfx.toWorld(c[0], c[1])) : []; return; }
   if (I.mode === 'lasso') { const w = Gfx.toWorld(I.x, I.y), l = I.path[I.path.length - 1]; if (Math.hypot(w.x - l.x, w.y - l.y) > 9 / Gfx.cam.s) I.path.push(w); return; }
-  const h = sunAt(I.x, I.y); if (h !== I.hov) { if (I.mode === 'order') { if (I.hov >= 0 && mineAt(I.hov)) { if (I.sendTo >= 0) { I.src = new Set([I.start]); I.sendTo = -1; } I.src.add(I.hov); } if (h >= 0) { Snd.play('select'); buzz(4); } } I.hov = h; I.hovAt = performance.now(); I.moved = true; }
+  const h = sunAt(I.x, I.y); if (h !== I.hov) { if (I.mode === 'order') { if (I.hov >= 0 && mineAt(I.hov)) I.src.add(I.hov); if (h >= 0) { Snd.play('select'); buzz(4); } } I.hov = h; I.hovAt = performance.now(); I.moved = true; }
 });
 function lift(e) {
-  press.delete(e.pointerId); const I = input; if (!I || !match) return; if (I.mode === 'pinch') { if (!press.size) input = null; return; } if (I.id !== e.pointerId) return; input = null; view.drag = view.lasso = null;
+  press.delete(e.pointerId); const I = input; if (!I || !match) return; if (I.mode === 'pinch') { if (!press.size) input = null; return; } if (I.id !== e.pointerId) return; input = null; view.drag = view.lasso = view.zone = view.tally = null; view.flock = flock;
   if (e.type === 'pointercancel' || screen) { view.aim = null; return; } const hold = performance.now() - I.hovAt > 520;
-  if (I.mode === 'power') { if (!I.on) return; const w = Gfx.toWorld(I.x, I.y), i = sunAt(I.x, I.y); view.aim = null; const over = document.elementFromPoint(I.x, I.y); if (over && over.closest('.pw')) { aiming = null; return hud(); } if (aiming === 'flare') match.order('flare', Math.round(w.x), Math.round(w.y)); else if (aiming === 'veil') { const s = match.sim.suns[i]; if (!s || s.owner < 0 || !match.sim.ally(s.owner, match.me)) return; match.order('veil', i); } aiming = null; return hud(); }
-  if (I.mode === 'target') { if (I.hov >= 0) give(I.src, I.hov, hold); return; }
+  if (I.mode === 'power') { if (!I.on || !aiming) return; const over = document.elementFromPoint(I.x, I.y); if (over && over.closest('#powers')) return disarm(); fire(I.x, I.y); return; }
+  if (I.arm && aiming) { if (fire(I.x, I.y) || I.hov < 0) return; }      // a rival's sun can't be veiled: then the tap means what it always does
+  if (I.mode === 'target') { if (I.hov >= 0) sendFlock(I.hov, hold); return; }
   if (I.mode === 'order') {
-    if (I.moved && I.hov >= 0) { const f = new Set(I.src); f.delete(I.hov); if (f.size) return give(f, I.hov, hold); }
-    if (I.moved && I.hov < 0) { sel.clear(); for (const i of I.src) sel.add(i); closeRing(); return; }
-    if (I.sendTo >= 0) return give(sel, I.sendTo, hold);
-    const now = performance.now(); if (lastTap.i === I.start && now - lastTap.t < 320) { closeRing(); selectAll(); lastTap.t = 0; return; } lastTap = { i: I.start, t: now }; if (ringSun === I.start || (sel.has(I.start) && sel.size === 1)) { sel.clear(); closeRing(); return; } sel.clear(); sel.add(I.start); Snd.play('select'); openRing(I.start); return;
+    if (I.moved && I.hov >= 0) { const f = new Set(I.src); f.delete(I.hov); if (I.part && I.hov !== I.start) { f.delete(I.start); const to = I.hov; sendFlock(to, hold); if (f.size) give(f, to, hold); return; } if (f.size) return give(f, I.hov, hold); }
+    if (I.moved && I.hov < 0) { closeRing(); return selectAt(I.src); }
+    const now = performance.now(), again = lastTap.i === I.start && now - lastTap.t < 320; if (again) { closeRing(); lastTap.t = 0; return selectAll(); } if (I.come) return sendFlock(I.start, hold);
+    lastTap = { i: I.start, t: now }; if (ringSun === I.start) { closeRing(); return dropFlock(); } selectAt(new Set([I.start])); openRing(I.start); return;
   }
   if (I.mode === 'lasso') {
-    closeRing(); const P = I.path; if (P.length < 4) { sel.clear(); return; } sel.clear();
-    if (D.select === 'box') {     // a square takes every sun it touches
-      const x0 = Math.min(I.x, I.sx), x1 = Math.max(I.x, I.sx), y0 = Math.min(I.y, I.sy), y1 = Math.max(I.y, I.sy);
-      for (const s of match.sim.suns) if (mineAt(s.i)) { const p = Gfx.toScreen(s.x, s.y), r = s.r * Gfx.cam.s; if (p.x > x0 - r && p.x < x1 + r && p.y > y0 - r && p.y < y1 + r) sel.add(s.i); }
-    } else for (const s of match.sim.suns) if (mineAt(s.i)) { let inside = false, near = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { if ((P[i].y > s.y) !== (P[j].y > s.y) && s.x < (P[j].x - P[i].x) * (s.y - P[i].y) / (P[j].y - P[i].y) + P[i].x) inside = !inside; if (Math.hypot(P[i].x - s.x, P[i].y - s.y) < s.r * 1.5) near = true; } if (inside || near) sel.add(s.i); } if (sel.size) Snd.play('select');
+    closeRing(); const drawn = I.zone === 'circle' ? I.moved : I.path.length > 3; if (!drawn) return dropFlock(); flock.clear(); if (I.add) for (const id of I.add) flock.add(id); pickBirds(flock, inZone(I)); if (flock.size) { Snd.play('select'); buzz(6); } flockLine();
   }
 }
 addEventListener('pointerup', lift); addEventListener('pointercancel', lift); cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('wheel', e => { if (!match || screen) return; e.preventDefault(); Gfx.zoomAt(Math.exp(-e.deltaY * .0013), e.clientX, e.clientY); }, { passive: false });
-function selectAll() { sel.clear(); for (const s of match.sim.suns) if (mineAt(s.i)) sel.add(s.i); Snd.play('select'); }
 addEventListener('pointerdown', () => Snd.wake(), true);
 addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input,select,textarea')) return; Snd.wake(); if (Editor.key(e)) return; const k = e.key.toLowerCase(); if (k === 'escape') return goBack(); if (!match || screen || e.repeat) return;
-  if (k === '1') setFrac(1); if (k === '2') setFrac(.5); if (k === '3') setFrac(.25); if (k === 'q') usePower('gust'); if (k === 'w') usePower('veil'); if (k === 'e') usePower('flare'); if (k === ' ' && document.activeElement.tagName !== 'BUTTON' || k === 'a') { e.preventDefault(); selectAll(); }
+  if (k === 'q') usePower('gust'); if (k === 'w') usePower('veil'); if (k === 'e') usePower('flare'); if (k === ' ' && document.activeElement.tagName !== 'BUTTON' || k === 'a') { e.preventDefault(); selectAll(); }
 });
-function goBack() { if (aiming) { aiming = null; view.aim = null; return hud(); } if (match && !screen) { if (ringSun >= 0 || sel.size) { closeRing(); sel.clear(); return; } return show('pause'); } if (screen === 'home') { const N = Net.native(); if (N && N.exit) N.exit(); return; } const b = document.querySelector('#ui [data-do=resume],#ui .back,#ui [data-do=cancel],#ui [data-do=campaign],#ui [data-do=voyage],#ui [data-do=tolobby],#ui [data-do=home]'); if (b) b.click(); }
+function goBack() { if (aiming) return disarm(); if (match && !screen) { if (ringSun >= 0 || flock.size) { closeRing(); dropFlock(); return; } return show('pause'); } if (screen === 'home') { const N = Net.native(); if (N && N.exit) N.exit(); return; } const b = document.querySelector('#ui [data-do=resume],#ui .back,#ui [data-do=cancel],#ui [data-do=campaign],#ui [data-do=voyage],#ui [data-do=tolobby],#ui [data-do=home]'); if (b) b.click(); }
 window.HELION_back = goBack; window.HELION_pause = () => { Snd.sleep(); if (match && match.role === 'solo' && !screen) show('pause'); }; window.HELION_resume = () => Snd.wake();
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (Editor.on) Editor.store(); if (match && match.role === 'solo' && !screen) show('pause'); } });
 
 // ---- every frame ---------------------------------------------------------------------------------------------------
-function layout() { if (Editor.on) return Editor.layout(); const p = innerHeight > innerWidth, side = innerWidth > innerHeight * 1.2; Gfx.setPad(demo && !match ? (p ? { t: 0, b: innerHeight * .45, l: 0, r: 0 } : { t: 0, b: 0, l: innerWidth * .28, r: 0 }) : p ? { t: 78, b: 92, l: 6, r: 6 } : { t: 50, b: 8, l: side ? 74 : 60, r: side ? 80 : 70 }); }
+function layout() { if (Editor.on) return Editor.layout(); const p = innerHeight > innerWidth, side = innerWidth > innerHeight * 1.2; Gfx.setPad(demo && !match ? (p ? { t: 0, b: innerHeight * .45, l: 0, r: 0 } : { t: 0, b: 0, l: innerWidth * .28, r: 0 }) : p ? { t: 78, b: 92, l: 6, r: 6 } : { t: 50, b: 8, l: 14, r: side ? 80 : 70 }); }
+const peeked = new Set(); let peek = 0;
+/** What is being drawn or dragged right now, for the renderer. */
 function overlays() {
-  view.drag = null; view.lasso = null; const I = input, m = match; if (!I || !m) return; const now = performance.now();
-  if (I.mode === 'lasso') { view.lasso = I.path; return; } if (I.mode !== 'order' && I.mode !== 'target') return; if (I.mode === 'order' && !I.moved && I.sendTo < 0) return;
-  const s = m.sim.suns, w = Gfx.toWorld(I.x, I.y), to = I.hov >= 0 && !(I.src.size === 1 && I.src.has(I.hov)) ? s[I.hov] : null, end = to || { x: w.x, y: w.y, r: 0 }, col = view.colorOf(m.me); const from = I.sendTo >= 0 ? sel : I.src;
-  view.drag = { col, lines: [...from].filter(i => !to || i !== to.i).map(i => { const a = s[i], L = Math.hypot(end.x - a.x, end.y - a.y) || 1, u = Math.min(1, a.r * 1.4 / L), v = Math.max(u, 1 - (end.r ? end.r * 1.7 : 4) / L); return { x1: a.x + (end.x - a.x) * u, y1: a.y + (end.y - a.y) * u, x2: a.x + (end.x - a.x) * v, y2: a.y + (end.y - a.y) * v }; }), tip: to ? { x: to.x, y: to.y, r: to.r * 2 + 6, hold: Math.max(0, Math.min(1, (now - I.hovAt - 140) / 380)) } : null };
+  view.drag = view.lasso = view.zone = view.tally = null; view.flock = flock; const I = input, m = match; if (!I || !m || I.arm) return; const now = performance.now();
+  if (I.mode === 'lasso') {
+    const w = Gfx.toWorld(I.x, I.y); if (I.zone === 'circle') { if (!I.moved) return; const a = I.path[0]; view.zone = { x: a.x, y: a.y, r: Math.hypot(w.x - a.x, w.y - a.y) }; } else { view.lasso = I.path; if (I.path.length < 4) return; }
+    if (peek++ % 3 === 0) { peeked.clear(); if (I.add) for (const id of I.add) peeked.add(id); pickBirds(peeked, inZone(I)); } view.flock = peeked; let x = 0, top = 1e9, low = -1e9; if (view.zone) { x = view.zone.x; top = view.zone.y - view.zone.r; low = view.zone.y + view.zone.r; } else { let l = 1e9, r = -1e9; for (const p of I.path) { l = Math.min(l, p.x); r = Math.max(r, p.x); top = Math.min(top, p.y); low = Math.max(low, p.y); } x = (l + r) / 2; }
+    const above = Gfx.toScreen(x, top).y > 84; view.tally = { x, y: above ? top : low, up: above ? -20 : 20, n: peeked.size }; return;      // on the edge of the zone, clear of the numbers on the suns
+  }
+  if (I.mode !== 'order' && I.mode !== 'target') return; const some = I.mode === 'target' || (I.come && !I.moved) || (I.part && I.moved); if (!some && !I.moved) return;
+  const s = m.sim, w = Gfx.toWorld(I.x, I.y), to = I.hov >= 0 && !(I.moved && I.src && I.src.size === 1 && I.src.has(I.hov)) ? s.suns[I.hov] : null, end = to || { x: w.x, y: w.y, r: 0 }, col = view.colorOf(m.me), from = [];
+  // one line from every group of selected birds, wherever it is, and one from every sun dragged through
+  if (some) { const G = new Map(); for (let i = 0; i < s.n; i++) if (flock.has(s.id[i])) { const k = s.tgt[i] < 0 ? s.home[i] : 1000 + s.home[i] * 100 + s.tgt[i], g = G.get(k) || { x: 0, y: 0, n: 0, sun: s.tgt[i] < 0 ? s.suns[s.home[i]] : null }; g.x += s.x[i]; g.y += s.y[i]; g.n++; G.set(k, g); } for (const g of [...G.values()].sort((a, b) => b.n - a.n).slice(0, 16)) if (g.sun !== to) from.push(g.sun || { x: g.x / g.n, y: g.y / g.n, r: 12 }); }
+  if (I.src && I.moved) for (const i of I.src) if ((!to || i !== to.i) && !(some && i === I.start)) from.push(s.suns[i]);
+  view.drag = { col, lines: from.map(a => { const L = Math.hypot(end.x - a.x, end.y - a.y) || 1, u = Math.min(1, a.r * 1.4 / L), v = Math.max(u, 1 - (end.r ? end.r * 1.7 : 4) / L); return { x1: a.x + (end.x - a.x) * u, y1: a.y + (end.y - a.y) * u, x2: a.x + (end.x - a.x) * v, y2: a.y + (end.y - a.y) * v }; }), tip: to ? { x: to.x, y: to.y, r: to.r * 2 + 6, hold: Math.max(0, Math.min(1, (now - I.hovAt - 140) / 380)) } : null };
 }
 let lastT = 0, hudT = 0, drift = 0, skip = 0;
 function frame(t) {
@@ -535,4 +582,4 @@ else {
   Save.ready.then(() => measure(hz => { Gfx.setPace({ hz, only60: D.fps === '60', rung: D.rung, onRung: r => { D.rung = r; Save.put(); } }); applyQuality(); requestAnimationFrame(frame); }));
   Save.ready.then(() => { const code = Net.cleanCode(location.hash.slice(1)); if (Net.canRooms() && code.length === Net.CODE_LEN && location.hash.length === Net.CODE_LEN + 1) join('room', code); else if (Net.onLanPage()) join('lan', location.host); });
 }
-window.HELION = { get match() { return match; }, get lobby() { return lobby; }, get room() { return room; }, get demo() { return demo; }, get screen() { return screen; }, get selected() { return [...sel]; }, get editor() { return Editor; }, Gfx, Snd, Files, Skies, Workshop, show, Maps, Campaign, sunAt, Save, begin };
+window.HELION = { get match() { return match; }, get lobby() { return lobby; }, get room() { return room; }, get demo() { return demo; }, get screen() { return screen; }, get selected() { return [...flock]; }, pack: Sim.pack, get editor() { return Editor; }, Gfx, Snd, Files, Skies, Workshop, show, Maps, Campaign, sunAt, Save, begin };

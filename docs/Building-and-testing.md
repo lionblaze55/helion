@@ -35,13 +35,15 @@ These need only Node:
 | `node test/skill.js` | better bots win more often |
 | `node test/campaign.js [matches] [skill] [id]` | bots play every campaign level |
 | `node test/voyage.js` | bots go on whole journeys |
+| `node test/flock.js` | sending and turning around chosen birds |
 | `node test/crowd.js` | 10,000 birds: speed, and copying the state |
 
 These drive the built page in Chrome. They need `pip install playwright numpy pillow`:
 
 | | |
 |---|---|
-| `python3 test/controls.py` | dragging, looping, menus, a whole level and part of a journey |
+| `python3 test/controls.py` | selecting, sending, turning birds around, menus, a whole level and part of a journey |
+| `python3 test/touch.py` | the controls with real touches, powers and commands mixed |
 | `python3 test/workshop.py` | both editors, and files between the browser and the app |
 | `python3 test/contrast.py` | flock colours against every backdrop |
 | `python3 test/saves.py` | progress survives the browser being killed |

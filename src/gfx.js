@@ -221,7 +221,7 @@ void main(){ float d=length(p), o1=max(0.,d-1.), ang=atan(p.y,p.x)/6.28318; vec3
 ${WORLD} out vec2 p; flat out vec4 K; flat out vec3 S; void main(){p=vec2(q.x<0.?-1.-2.6*c.w:1.,q.y);K=b;S=c.yzw; vec2 v=p*c.x; gl_Position=vec4(uM*(a.xy+vec2(a.z*v.x-a.w*v.y,a.w*v.x+a.z*v.y)-uC),0.,1.);}`;
   const FS_BIRD = HEAD + `in vec2 p; flat in vec4 K; flat in vec3 S; out vec4 o; uniform float t,calm;
 float seg(vec2 p,vec2 a,vec2 b,float r0,float r1){vec2 v=b-a,w=p-a;float h=clamp(dot(w,v)/dot(v,v),0.,1.);return length(w-v*h)-mix(r0,r1,h);}
-void main(){ float ph=K.w, f=sin(t*(11.+ph*5.)+ph*40.); vec2 q=vec2(p.x,abs(p.y)); float d; int s=int(S.x+.5);
+void main(){ float armour=mod(S.y,2.), picked=step(1.5,S.y); float ph=K.w, f=sin(t*(11.+ph*5.)+ph*40.); vec2 q=vec2(p.x,abs(p.y)); float d; int s=int(S.x+.5);
   if(s==0){ vec2 el=vec2(.02-.05*f,.30), tp=vec2(-.34-.12*f,.62+.16*f); d=min(seg(q,vec2(.12,0.),el,.12,.09),seg(q,el,tp,.09,.015)); d=min(d,seg(q,vec2(.34,0.),vec2(-.42,0.),.075,.03)); }
   else if(s==1){ float w=.62+.12*f; float e1=max(q.x-(.34-q.y*.25),-(q.x+.10+sin(min(q.y/w,1.)*3.14)*.22)); d=max(e1,q.y-w); d=min(d,length(q-vec2(-.30,.24))-.17); d=max(d,-(length(q-vec2(.05,.36))-.09)); }
   else if(s==2){ d=max((q.x*.9+q.y*(.85-.1*f)-.36),-(q.x+.16-q.y*.42)); d=min(d,seg(vec2(p.x,p.y+.05*sin(p.x*8.+t*6.)),vec2(-.1,0.),vec2(-.78,0.),.035,.008)); }
@@ -229,8 +229,8 @@ void main(){ float ph=K.w, f=sin(t*(11.+ph*5.)+ph*40.); vec2 q=vec2(p.x,abs(p.y)
   else if(s==4){ float y=p.y+.10*sin(p.x*5.5-t*9.-ph*9.)*(.55-p.x); d=length(vec2((p.x-.12)*.5,y))-.17-.02*p.x; d=min(d,max(abs(y)-(-p.x-.28)*.75,max(-p.x-.72,p.x+.28))); }
   else { float r=length(p); d=(abs(p.x)*abs(p.y)*9.+r*.9)-.52-.08*f; d*=.6; }
   float aa=fwidth(p.x)*1.1; float m=smoothstep(aa,-aa*.6,d); vec3 col=K.rgb; float r=length(p);
-  vec3 c=mix(col,vec3(1.),.16+.42*smoothstep(.42,0.,r)+S.y*.1)*m; c+=col*exp(-r*r*4.6)*.20*calm*smoothstep(1.,.75,r);
-  if(S.y>.5) c+=mix(col,vec3(1.),.6)*smoothstep(aa,0.,abs(length(p-vec2(-.55,0.))-1.02)-.035)*step(.18,p.x)*.9;
+  vec3 c=mix(col,vec3(1.),.16+.42*smoothstep(.42,0.,r)+armour*.1)*m; c=mix(c,vec3(.80,.86,.92)*m,picked*.86); c+=col*exp(-r*r*4.6)*.20*calm*(1.-picked*.5)*smoothstep(1.,.75,r);
+  if(armour>.5) c+=mix(col,vec3(1.),.6)*smoothstep(aa,0.,abs(length(p-vec2(-.55,0.))-1.02)-.035)*step(.18,p.x)*.9;
   if(S.z>0.){ float L=2.6*S.z+.8, x=clamp(-(p.x+.15)/L,0.,1.); float w=.17*(1.-x)+.02; float tl=smoothstep(w,0.,abs(p.y+sin(p.x*3.+t*7.+ph*20.)*.05*x))*pow(1.-x,1.8)*step(p.x,-.15); c+=mix(col,vec3(1.),.35*(1.-x))*tl*(.40+.45*step(1.2,S.z)); }
   o=vec4(c,m*.55);}`;
   const VS_POINT = HEAD + `layout(location=0) in vec4 a; layout(location=1) in vec4 b; uniform vec2 lo,sz; uniform float k; out vec4 c; void main(){c=b;gl_Position=vec4((a.xy-lo)/sz*2.-1.,0.,1.);gl_PointSize=a.z*k;}`;
@@ -444,7 +444,7 @@ gl.bindFramebuffer(gl.FRAMEBUFFER, sky.f); paint(skyId, { px: sky.w, map: sw }, 
   let dark = null;
 
   // ---- the frame -----------------------------------------------------------------
-  /** view: { alpha: 0..1 between ticks, colorOf, wingOf, sel:Set, drag, hover, aim, beat } */
+  /** view: { alpha: 0..1 between ticks, colorOf, wingOf, sel: Set of suns, flock: Set of bird numbers, zone, lasso, tally, drag, aim, beat } */
   function draw(sim, view, dt) {
     if (!ok || !map || !sky) return;
     if (stale) { stale = false; resize(); }     // here, not after drawing, or the picture would blink
@@ -503,18 +503,19 @@ gl.bindFramebuffer(gl.FRAMEBUFFER, sky.f); paint(skyId, { px: sky.w, map: sw }, 
     for (let i = halo.length - 1; i >= 0; i--) { const q = halo[i]; q.t += dt * 1.6; if (q.t >= 1 || q.s.owner < 0) { halo.splice(i, 1); continue; } const r = q.s.r * (1.25 + 1.5 * (1 - Math.pow(1 - q.t, 2))); shape(low, q.s.x, q.s.y, r + 14, r + 14, 1, 0, T.SHOCK, 0, colorOf(q.s.owner), .24 * (1 - q.t) * (1 - q.t), r, 5); }
     for (let i = shapesNow.length - 1; i >= 0; i--) { const q = shapesNow[i]; q.t -= dt; if (q.t <= 0) { shapesNow.splice(i, 1); continue; } shape(high, q.x, q.y, q.r, q.r, 1, 0, T.GLOW, 0, mix(q.col, [1.3, 1.3, 1.3], q.t * 1.4), q.t * 1.9); }
     // birds
-    const calm = Math.min(1, Math.sqrt(1800 / Math.max(1, sim.n))), thin = sim.n > 4000 ? 2 : 1, turn = (odd ^= 1); const ud = B.birds.d, arc = al * (1 - al) / TPS / 2; let ui = 0; const seen = map.fog && view.me >= 0 ? sight(sim, view.me) : null; const size = Math.max(9.5, Math.min(14, 7.2 / cam.s));
+    const flock = view.flock && view.flock.size ? view.flock : null; const calm = Math.min(1, Math.sqrt(1800 / Math.max(1, sim.n))), thin = sim.n > 4000 ? 2 : 1, turn = (odd ^= 1); const ud = B.birds.d, arc = al * (1 - al) / TPS / 2; let ui = 0; const seen = map.fog && view.me >= 0 ? sight(sim, view.me) : null; const size = Math.max(9.5, Math.min(14, 7.2 / cam.s));
     for (let i = 0; i < sim.n; i++) {
       const wx = sim.vx[i] - sim.pvx[i], wy = sim.vy[i] - sim.pvy[i], x = sim.px[i] + (sim.x[i] - sim.px[i]) * al - wx * arc, y = sim.py[i] + (sim.y[i] - sim.py[i]) * al - wy * arc, vx = sim.pvx[i] + wx * al, vy = sim.pvy[i] + wy * al, L = Math.hypot(vx, vy) || 1, o = sim.own[i], c = colorOf(o); let see = 1;
       if (seen && !sim.ally(o, view.me)) { see = seen(x, y); if (see <= 0) continue; }
       const fast = sim.tgt[i] >= 0 && (sim.fast[i] || sim.pl[o].gust);
-      ud[ui++] = x; ud[ui++] = y; ud[ui++] = vx / L; ud[ui++] = vy / L; ud[ui++] = c[0]; ud[ui++] = c[1]; ud[ui++] = c[2]; ud[ui++] = sim.ph[i]; ud[ui++] = size * (sim.hp[i] > 1 ? 1.15 : 1) * see; ud[ui++] = view.wingOf(o); ud[ui++] = sim.hp[i] > 1 ? 1 : 0; ud[ui++] = sim.tgt[i] < 0 ? 0 : fast ? 1.7 : .75;
+      ud[ui++] = x; ud[ui++] = y; ud[ui++] = vx / L; ud[ui++] = vy / L; ud[ui++] = c[0]; ud[ui++] = c[1]; ud[ui++] = c[2]; ud[ui++] = sim.ph[i]; const picked = flock && o === view.me && flock.has(sim.id[i]); ud[ui++] = size * (sim.hp[i] > 1 ? 1.15 : 1) * see * (picked ? 1.1 : 1); ud[ui++] = view.wingOf(o); ud[ui++] = (sim.hp[i] > 1 ? 1 : 0) + (picked ? 2 : 0); ud[ui++] = sim.tgt[i] < 0 ? 0 : fast ? 1.7 : .75;
       if (thin === 1 || (i & 1) === turn) pt(x, y, sim.tgt[i] >= 0 ? 11 : 8, c, (sim.tgt[i] >= 0 ? .060 : .020) * step * calm * thin);
     }
     B.birds.n = ui / 12;
     // orders being given
     if (view.drag) for (const l of view.drag.lines) { line(high, l.x1, l.y1, l.x2, l.y2, 12, T.LINE, view.drag.col, .8, 1.5, 16, 60, 0); }
     if (view.drag && view.drag.tip) { const q = view.drag.tip; shape(high, q.x, q.y, q.r + 30, q.r + 30, 1, 0, T.RING, 0, [1, 1, 1], .95, q.r, 1.8, q.hold > 0 ? 0 : 24, .3); if (q.hold > 0) shape(high, q.x, q.y, q.r + 60, q.r + 60, 1, 0, T.RING, 0, view.drag.col, .9 * q.hold, q.r + 26 * (1 - q.hold) + 8, 2.4, 0, 0); }
+    if (view.zone) { const z = view.zone; shape(high, z.x, z.y, z.r + 14, z.r + 14, 1, 0, T.RING, 0, [1, 1, 1], .75, z.r, 1.2, Math.max(12, Math.round(z.r / 7)), .02); shape(low, z.x, z.y, z.r, z.r, 1, 0, T.GLOW, 0, view.colorOf(view.me), .16); }
     if (view.lasso) for (let i = 1; i < view.lasso.length; i++) line(high, view.lasso[i - 1].x, view.lasso[i - 1].y, view.lasso[i].x, view.lasso[i].y, 8, T.LINE, [1, 1, 1], .6, 1.1, 0, 0, 0);
     if (view.aim) shape(high, view.aim.x, view.aim.y, view.aim.r * 1.3, view.aim.r * 1.3, 1, 0, T.AIM, 0, view.aim.col, .95, view.aim.r, .5, 0);
     for (const f of sim.flares) shape(high, f.x, f.y, f.r * 1.3, f.r * 1.3, 1, 0, T.AIM, 0, colorOf(f.p), 1, f.r, 1 - Math.max(0, f.t - al) / RULES.flareDelay, 1);
@@ -546,8 +547,8 @@ gl.bindFramebuffer(gl.FRAMEBUFFER, sky.f); paint(skyId, { px: sky.w, map: sw }, 
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     use(P.star); gl.uniform1f(P.star.u.k, cam.s * dpr); bindTex(1, sky.t, P.star.u.S); gl.uniform2f(P.star.u.lo, -MX, -MY); gl.uniform2f(P.star.u.sz, sw, sh); gl.bindVertexArray(B.stars.vao); gl.drawArrays(gl.POINTS, 0, B.stars.n); const layer = q => { if (q.heavy.n) { use(P.heavy); q.heavy.draw(); } if (q.ring.n) { use(P.ring); q.ring.draw(); } if (q.thin.n) { use(P.thin); q.thin.draw(); } }; layer(low); use(P.sun); gl.uniform2f(P.sun.u.dn, cam.rot ? -1 : 0, cam.rot ? 0 : 1); B.suns.draw(); use(P.bird); gl.uniform1f(P.bird.u.calm, calm); B.birds.draw(); layer(high); gl.bindVertexArray(null);
     if (post) finish();
-    if (view.labels) { // numbers stay out of the glow, so they are always crisp
-      B.text.n = 0; for (const s of S) { const l = view.labels[s.i]; if (!l || !l.t) continue; const p = ip(s); text(p.x, p.y, 0, 0, l.t, 17, [1, 1, 1]); if (l.up.length) { let x = -(l.up.length - 1) * 15; for (const v of l.up) { text(p.x, p.y, x, -s.r * cam.s * 1.9 - 12, v[0], 15, colorOf(v[1])); x += 30; } } }
+    if (view.labels || view.tally) { // numbers stay out of the glow, so they are always crisp
+      B.text.n = 0; if (view.tally) text(view.tally.x, view.tally.y, 0, view.tally.up, String(view.tally.n), 24, [1, 1, 1]); if (view.labels) for (const s of S) { const l = view.labels[s.i]; if (!l || !l.t) continue; const p = ip(s); text(p.x, p.y, 0, 0, l.t, 17, [1, 1, 1]); if (l.up.length) { let x = -(l.up.length - 1) * 15; for (const v of l.up) { text(p.x, p.y, x, -s.r * cam.s * 1.9 - 12, v[0], 15, colorOf(v[1])); x += 30; } } }
       if (B.text.n) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(P.text.p); u = P.text.u; gl.uniformMatrix2fv(u.uM, false, M); gl.uniform2f(u.uC, cam.x, cam.y); gl.uniform2f(u.scr, W, H); bindTex(0, digits, u.S); B.text.draw(); gl.bindVertexArray(null); }
     }
     pace(view.raw);

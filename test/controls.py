@@ -26,12 +26,63 @@ async def main():
             await drag([await at(0),await at(2)],.8); check('holding makes a stream',await ev("HELION.match.sim.suns[0].stream")==2)
             x,y=await at(0); await m.click(x,y); await asyncio.sleep(.3); check('tap opens the ring, inside the screen',await ev("()=>{const b=[...document.querySelectorAll('#ring button,#ring span')];return b.length>0&&b.every(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight})}"))
             await g.click('#ring [data-a=grow]'); await asyncio.sleep(.3); check('grow starts',await ev("!!HELION.match.sim.suns[0].job")); 
-            a=await at(1); c=await at(2); z=26; loop=[(a[0]-z,a[1]-z),(a[0]+z,a[1]-z),(a[0]+z,a[1]+z),(a[0]-z,a[1]+z),(a[0]-z,a[1]-z)]; await drag(loop); await m.click(*(await at(3))); await asyncio.sleep(.3); check('loop selects, then a tap sends',await ev("()=>{const s=HELION.match.sim;for(let i=0;i<s.n;i++)if(s.home[i]===1&&s.tgt[i]===3)return true;return s.count(1,0)===0}"))
-            await ev("HELION.Save.d.select='box'"); p0=await at(0); p1=await at(1); p2=await at(2); await m.click(w/2,h*.2); await asyncio.sleep(.1)
-            x0=min(p0[0],p1[0],p2[0])-34; y0=min(p0[1],p1[1],p2[1])-34; x1=max(p0[0],p1[0],p2[0])+34; y1=max(p0[1],p1[1],p2[1])+34; await ev("()=>{const s=HELION.match.sim;s.suns[2].owner=0;s.suns[2].level=1;s.suns[2].hp=30}"); await drag([(x0,y0),(x1,y1)]); check('a square selects every sun it covers',sorted(await ev("HELION.selected"))==[0,1,2])
-            await m.click(w/2,h*.2); await drag([(p1[0]-30,p1[1]-30),(p1[0]+30,p1[1]+30)]); check('and only those',await ev("HELION.selected")==[1]); await m.click(w/2,h*.2); await ev("HELION.Save.d.select='free'")
+            HEAD="const s=HELION.match.sim,me=HELION.match.me,has=new Set(HELION.selected);"
+            # a quiet board: suns 0 and 1 are ours with 40 birds each, the clock runs only when the test says so
+            await ev("()=>{const m=HELION.match,s=m.sim;for(const q of s.suns)q.stream=-1;s.suns[0].job=null;for(let i=0;i<s.n;i++)s.feed[i]=0;for(let i=0;i<1500&&s.count(0,0)<40;i++)m._hostTick()}")
+            empty=lambda: ev("()=>{const s=HELION.match.sim;let best=null;for(let x=90;x<innerWidth-90;x+=12)for(let y=80;y<innerHeight-120;y+=12){let d=1e9;for(const q of s.suns){const p=HELION.Gfx.toScreen(q.x,q.y);d=Math.min(d,Math.hypot(p.x-x,p.y-y)-q.r*HELION.Gfx.cam.s)}if(!best||d>best[2])best=[x,y,d]}return best.slice(0,2)}")
+            check('the square is the default',await ev("HELION.Save.d.select")=='box'); await ev("HELION.Save.d.select='circle'")
+            sky=await empty(); await m.click(*sky); await asyncio.sleep(.15); check('a tap on the empty sky lets go',await ev("HELION.selected.length")==0 and await g.is_hidden('#flock'))
+            a=await at(0); c=await at(4); far=await ev("()=>{const s=HELION.match.sim.suns[0];return s.r*HELION.Gfx.cam.s*3.2}")
+            # the circle opens from where the finger lands, here beside the sun, and takes only what it covers
+            d0=(a[0]+far*1.05,a[1]+far*.2); d1=(a[0]+far*.05,a[1]+far*.2)
+            await m.move(*d0); await m.down()
+            for k in range(1,9): await m.move(d0[0]+(d1[0]-d0[0])*k/8,d0[1]); await asyncio.sleep(.02)
+            await asyncio.sleep(.25); await g.screenshot(path=f'/tmp/k_zone{w}.png'); await m.up(); await asyncio.sleep(.2)
+            r=await ev("()=>{"+HEAD+"let k=0,all=0;for(let i=0;i<s.n;i++)if(s.own[i]===me&&s.home[i]===0&&s.tgt[i]<0){all++;if(has.has(s.id[i]))k++}return [k,all]}"); check(f'a circle takes some of the birds at a sun ({r[0]} of {r[1]})',0<r[0]<r[1]); check('the count is shown',str(await ev('HELION.selected.length')) in await g.inner_text('#flock') and await ev("()=>{const a=document.querySelector('#flock').getBoundingClientRect(),b=document.querySelector('#score').lastElementChild.getBoundingClientRect(),o=HELION.match.sim.suns.some(q=>{const p=HELION.Gfx.toScreen(q.x,q.y);return p.x>a.left&&p.x<a.right&&p.y>a.top&&p.y<a.bottom});return !o&&(a.right<=b.left||a.top>=b.bottom)}")); await g.screenshot(path=f'/tmp/k_sel{w}.png')
+            await m.click(*c); await asyncio.sleep(.35); n=await ev("()=>{const s=HELION.match.sim;let n=0;for(let i=0;i<s.n;i++)if(s.own[i]===0&&s.tgt[i]===4)n++;return n}"); check(f'a tap sends just those ({n})',0<n<r[1]); check('and lets go of them',await ev("HELION.selected.length")==0)
+            # catch them on the way, turn them around, then call them home
+            async def catch(to):
+                await ev("()=>{for(let i=0;i<14;i++)HELION.match._hostTick()}"); f=await ev("()=>{const s=HELION.match.sim,o=[];for(let i=0;i<s.n;i++)if(s.own[i]===0&&s.tgt[i]>=0){const p=HELION.Gfx.toScreen(s.x[i],s.y[i]);o.push([p.x,p.y])}return o}")
+                if not f: return 0,0
+                cx=sum(q[0] for q in f)/len(f); cy=sum(q[1] for q in f)/len(f); R=max(((q[0]-cx)**2+(q[1]-cy)**2)**.5 for q in f)+26
+                start=None
+                for (ox,oy) in ((0,0),(0,14),(0,-14),(14,0),(-14,0),(0,30),(0,-30),(30,0),(-30,0)):       # a press needs open sky, not one of our suns
+                    if await ev("([x,y])=>HELION.match.sim.suns.every(q=>{const p=HELION.Gfx.toScreen(q.x,q.y);return Math.hypot(p.x-x,p.y-y)>q.r*HELION.Gfx.cam.s+22})",[cx+ox,cy+oy]): start=(cx+ox,cy+oy); break
+                if not start: return -1,0
+                await m.move(*start); await m.down()
+                for k in range(1,7): await m.move(start[0]+(R+30)*k/6*(1 if start[0]<w/2 else -1),start[1])
+                await m.up(); await asyncio.sleep(.1); got=await ev("()=>{"+HEAD+"let k=0;for(let i=0;i<s.n;i++)if(s.tgt[i]>=0&&has.has(s.id[i]))k++;return k}"); await g.screenshot(path=f'/tmp/k_fly{w}.png'); await m.click(*(await at(to))); await asyncio.sleep(.35)
+                return got,await ev("t=>{const s=HELION.match.sim;let k=0;for(let i=0;i<s.n;i++)if(s.own[i]===0&&s.tgt[i]===t)k++;return k}",to)
+            got,went=await catch(3); check(f'birds in flight can be circled ({got})',got>0); check(f'and sent somewhere else at once ({went})',went>0 and await ev("()=>{const s=HELION.match.sim;let k=0;for(let i=0;i<s.n;i++)if(s.own[i]===0&&s.tgt[i]===4)k++;return k}")<n)
+            got,went=await catch(0); check(f'or called back to their own sun ({went})',got>0 and went>0)
+            # the other two shapes, over the birds of one sun
+            ring=lambda o,z:[(o[0]-z,o[1]-z),(o[0]+z,o[1]-z),(o[0]+z,o[1]+z),(o[0]-z,o[1]+z),(o[0]-z,o[1]-z)]; z=await ev("()=>{const s=HELION.match.sim.suns[1];return s.r*HELION.Gfx.cam.s+24}")
+            only="()=>{"+HEAD+"let k=0,o=0;for(let i=0;i<s.n;i++)if(has.has(s.id[i])){if(s.tgt[i]<0&&s.home[i]===1)k++;else o++}return k>0&&o<=2}"
+            for shape,name in (('free','a loop'),('box','a square')):
+                await m.click(*(await empty())); await ev("s=>{HELION.Save.d.select=s}",shape); a=await at(1); await drag(ring(a,z) if shape=='free' else [(a[0]-z,a[1]-z),(a[0]+z,a[1]+z)]); check(name+' picks what it goes around',await ev(only))
+            await ev("HELION.Save.d.select='circle'"); await m.click(*(await empty())); await asyncio.sleep(.4)
+            a=await at(0); await m.click(*a); await asyncio.sleep(.15); check('a tap on a sun picks the birds around it',await ev("()=>{"+HEAD+"let k=0,all=0;for(let i=0;i<s.n;i++)if(s.own[i]===0&&s.home[i]===0&&s.tgt[i]<0){all++;if(has.has(s.id[i]))k++}return k>0&&k>=all*.9}"))
+            await asyncio.sleep(.5); await m.click(*a); await asyncio.sleep(.15); check('a second tap lets go',await ev("HELION.selected.length")==0 and await g.locator('#ring button').count()==0)
+            await asyncio.sleep(.5); await m.dblclick(*a); await asyncio.sleep(.2); every="()=>{"+HEAD+"let all=0;for(let i=0;i<s.n;i++)if(s.own[i]===0&&!s.feed[i])all++;return Math.abs(has.size-all)<=3&&all>0}"; check('a double tap picks every bird',await ev(every))
+            await g.click('#flock'); check('the count lets go when pressed',await ev("HELION.selected.length")==0)
+            t=await b.new_cdp_session(g); P=[{'x':w*.3,'y':h*.45,'id':1},{'x':w*.5,'y':h*.42,'id':2},{'x':w*.7,'y':h*.47,'id':3}]
+            for k in (1,2,3): await t.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':P[:k]})
+            await t.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]}); await asyncio.sleep(.2); check('three fingers pick every bird',await ev(every)); await g.keyboard.press('Escape'); check('Esc lets go',await ev("HELION.selected.length")==0)
+            await ev("()=>{for(let i=0;i<400;i++)HELION.match._hostTick()}")
             await ev("HELION.match.sim.pl[0].charge=100"); await asyncio.sleep(.4); q=await g.locator('.pw[data-p=flare]').bounding_box(); await drag([(q['x']+30,q['y']+30),await at(4)]); check('flare can be dragged onto the map',await ev("HELION.match.sim.flares.length+(HELION.match.sim.pl[0].charge<60?1:0)")>0)
             await g.click('.pw[data-p=veil]'); await m.click(*(await at(0))); await asyncio.sleep(.3); check('veil lands on a tapped sun',await ev("HELION.match.sim.suns[0].shield")>0)
+            # a power must never hold on to the controls
+            lit=lambda: ev("[...document.querySelectorAll('.pw.on')].map(b=>b.dataset.p)"); full=lambda: ev("()=>{HELION.match.sim.pl[0].charge=100}"); shields=lambda: ev("HELION.match.sim.suns.filter(s=>s.shield>0).length"); ev0="()=>{for(const s of HELION.match.sim.suns)s.shield=0}"
+            async def zone0(): a=await at(0); z=await ev("()=>{const s=HELION.match.sim.suns[0];return s.r*HELION.Gfx.cam.s+24}"); await ev("HELION.Save.d.select='box'"); await drag([(a[0]-z,a[1]-z),(a[0]+z,a[1]+z)]); return await ev("HELION.selected.length")
+            async def button(k): q=await g.locator(f'.pw[data-p={k}]').bounding_box(); return (q['x']+30,q['y']+30)
+            await full(); await asyncio.sleep(.3); n=await zone0(); check(f'straight after a veil a drag selects ({n})',n>0 and await lit()==[]); await g.keyboard.press('Escape')
+            await ev(ev0); await full(); await asyncio.sleep(.3); sky=await empty(); await drag([await button('veil'),sky]); near=await shields(); await ev(ev0); await full(); await asyncio.sleep(.3)
+            check('a veil dropped on open sky is put away',near==0 and await lit()==[]); n=await zone0(); check(f'and the next drag selects ({n})',n>0 and await shields()==0); await g.keyboard.press('Escape')
+            await g.click('.pw[data-p=veil]'); check('tapping the button arms it',await lit()==['veil']); n=await zone0(); check(f'a drag while armed still selects ({n})',n>0 and await shields()==0 and await lit()==[])
+            await full(); await asyncio.sleep(.3); await g.click('.pw[data-p=veil]'); await m.click(*(await at(0))); await asyncio.sleep(.35); check('a tap places it, and the selection is kept',await shields()==1 and await ev("HELION.selected.length")>0); await g.keyboard.press('Escape')
+            await ev(ev0); await full(); await asyncio.sleep(.3); a=await at(0); r0=await ev("HELION.match.sim.suns[0].r*HELION.Gfx.cam.s"); await drag([await button('veil'),(a[0]-r0-38,a[1])]); check('a near miss still finds the sun',await ev("HELION.match.sim.suns[0].shield")>0)
+            await full(); await asyncio.sleep(.3); await g.click('.pw[data-p=flare]'); await drag([await at(0),await at(3)]); check('an armed flare does not stop a drag from a sun',await ev("()=>{const s=HELION.match.sim;let n=0;for(let i=0;i<s.n;i++)if(s.own[i]===0&&s.tgt[i]===3)n++;return n}")>0 and await lit()==[] and await ev("HELION.match.sim.pl[0].charge")>50)
+            await ev("HELION.Save.d.select='circle'"); await ev(ev0)
             await g.click('#pause'); t=await ev("HELION.match.sim.tick"); await asyncio.sleep(.5); check('pause stops time',await ev("HELION.match.sim.tick")==t); await g.click('[data-do=resume]')
             await ev("()=>{const m=HELION.match;m.setBot(0,3);for(let i=0;i<9000&&m.sim.over<0;i++)m._hostTick()}"); await g.wait_for_selector('.panel h2',timeout=15000); check('win is recorded with medals',await ev("HELION.Save.d.done['first-light']")>0); check('next level is offered',await g.locator('[data-do=level]').first.inner_text()=='Next level'); await g.screenshot(path=f'/tmp/k_res{w}.png'); await g.click('[data-do=campaign]'); await asyncio.sleep(.4); await g.screenshot(path=f'/tmp/k_camp{w}.png')
             wide=lambda: ev("()=>{const s=document.querySelector('.screen');return s.scrollWidth<=s.clientWidth+1}"); check('campaign fits the width',await wide())
