@@ -66,18 +66,19 @@ powers charge quicker.
 
 ## Powers
 
-All three powers share one glass of charge at the side of the screen. It fills over time, and faster when you beat birds, hold constellations or catch
-comets. As the level rises it lights up Gust, then Veil, then Flare. Anything lit is ready to use. What is left over collects in the cap at the top, and
-a small ×2 or ×3 means you have enough to use that power more than once.
+Your powers share one glass of charge at the side of the screen. It fills in three equal steps, and a power lights up when the glass is full up to its part.
 
-Using a power drains the glass, so the others may go dark again. While you aim a Veil or a Flare, stripes show what it will take. If you tap a power that is
-not lit yet, Helion tells you roughly how long it still needs. After you use Gust, a bar across its part shows how long it still blows.
-
-| | Price | |
+| | Takes | |
 |---|---|---|
-| **Gust** | 30 | everything you have in flight speeds up for seven beats |
-| **Veil** | 35 | no rival bird can reach the chosen sun for eight beats |
-| **Flare** | 50 | after one beat of warning, burns every rival bird in a circle |
+| **Gust** | one step | everything you have in flight goes twice as fast for eight beats |
+| **Veil** | two steps | no rival bird can reach the chosen sun for twelve beats |
+| **Flare** | the whole glass | after one beat of warning, burns every rival bird in a circle |
+
+A step takes about 20 seconds at normal speed. Each constellation you hold makes it a third faster, and catching a comet gives you a whole step at once. Beating
+birds gives no charge, so you can always tell when the next power comes. The choice is yours: a quick Gust now, or wait and save up for a Flare.
+
+While you aim a Veil or a Flare, stripes show what it will take. Tap a power that is not lit yet and Helion tells you how many seconds it still needs. After
+you use Gust, a bar across its part shows how long it still blows.
 
 Gust works as soon as you tap it. Drag the other two from their button to where you want them, or tap the button and then the place. If you start
 dragging on the sky instead, the power is put away unused and you are back to selecting birds.
@@ -88,7 +89,7 @@ dragging on the sky instead, the power is put away unused and you are back to se
 - **Currents** hurry birds along, and slow the ones going the other way.
 - **Gravity wells** bend flight, and swallow birds that touch the middle.
 - **Storm stars** throw out rings that burn birds in flight. Birds circling a sun are safe.
-- **Comets** cross now and then. Whoever brings 24 birds first gets 30 birds and some charge.
+- **Comets** cross now and then. Whoever brings 24 birds first gets 30 birds and one step of charge.
 - **Reefs** take part of every flock that crosses, except through the gaps.
 - **Sleeping suns** have a small moon. Asleep, they hatch nothing and take double damage.
 - **Titans** are huge suns with a guard that never leaves. Some throw rings of their own.

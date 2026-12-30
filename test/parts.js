@@ -5,7 +5,7 @@ function play(cfg, beats = 260) {
   for (let t = 0; t < beats * 24 && a.over < 0; t++) { a.step(q); b.step(q); for (const e of a.ev) seen.add(e[0]); q = []; for (const x of bots) q.push(...x.think(a)); if (t % 200 === 0) twin = twin && a.hash() === b.hash(); top = Math.max(top, ...a.pl.map(p => p.charge)); }
   return { seen, twin, top, a };
 }
-const all = play({}); ok('normally everything happens', all.seen.has('figure') && all.seen.has('attuned') && ['flare', 'veil', 'gust'].some(k => all.seen.has(k)));
+const all = play({}, 600); ok('normally everything happens', all.seen.has('figure') && all.seen.has('attuned') && ['flare', 'veil', 'gust'].some(k => all.seen.has(k)));
 const f = play({ figures: false }); ok('no constellations', !f.seen.has('figure') && !f.a.figs.length && f.a.suns.every(s => !s.fig));
 const p = play({ powers: false }); ok('no powers', !['flare', 'veil', 'gust', 'aim'].some(k => p.seen.has(k)) && p.top === 0); { const s = new Sim(Maps.make('compass', 2, 1), [{}, {}], { powers: false }); s.step([[0, 'gust'], [0, 'veil', 0], [0, 'flare', 5, 5]]); ok('and orders to use them are ignored', !s.pl[0].gust && !s.suns[0].shield && !s.flares.length); }
 const t = play({ attune: false }); ok('no attuning', !t.seen.has('attuned') && t.a.suns.every(s => !s.att)); const r = new Sim(Maps.make('rivers', 2, 1), [{}, {}], { attune: false }); ok('not even on suns the map attunes', r.suns.every(s => !s.att));

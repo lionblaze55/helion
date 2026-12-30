@@ -17,7 +17,9 @@ const Bots = (() => {
   const PLENTY = [0, 100, 190, 300];
 
   class Bot {
-    constructor(p, level) { this.p = p; this.L = LEVELS[Math.max(0, Math.min(3, level))]; this.next = 20 + p * 7 + Math.random() * 20; this.last = 0; }
+    constructor(p, level) { this.p = p; this.L = LEVELS[Math.max(0, Math.min(3, level))]; this.next = 20 + p * 7 + Math.random() * 20; this.last = 0; this.plans = ['gust', 'veil', 'flare']; this.plan = ''; this.choose(); }
+    /** Bots save up for one power at a time, as people do. With a full glass they use whatever helps now. */
+    choose() { this.plan = this.plans[Math.floor(Math.random() * this.plans.length)] || ''; }
 
     /** Returns a list of orders, usually empty. */
     think(sim) {
@@ -50,7 +52,7 @@ const Bots = (() => {
       for (const s of S) if (sim.ally(s.owner, p) && inFoe[s.i] > 0) {
         let lack = inFoe[s.i] * 1.1 - (sim.count(s.i, s.owner) + inMine[s.i] + s.hp * .6);
         if (lack <= 0) continue;
-        if (L.powers && !s.shield && lack > 14 && sim.pl[p].charge >= RULES.veilCost && Math.random() < .5) { out.push([p, 'veil', s.i]); continue; }
+        if (L.powers && !s.shield && lack > 14 && sim.pl[p].charge >= RULES.veilCost && this.plans.includes('veil') && (this.plan === 'veil' || lack > 40 || sim.pl[p].charge >= RULES.chargeMax) && Math.random() < .5) { out.push([p, 'veil', s.i]); this.choose(); return out; }
         for (const b of bases.filter(b => b !== s && spare[b.i] > 4).sort((a, b) => D(a, s) - D(b, s))) {
           if (lack <= 0 || D(b, s) > 620) break;
           const k = Math.min(spare[b.i], lack * 1.2); out.push([p, 'go', [b.i], s.i, k / own[b.i]]); spare[b.i] -= k; lack -= k;
@@ -120,7 +122,7 @@ const Bots = (() => {
         if (got >= need || (ripe && got > all * .55 && Math.random() < L.push * .6)) {
           this.last = sim.tick;
           for (const [b, k] of use) out.push([p, 'go', [b.i], best.t.i, Math.min(1, k / own[b.i])]);
-          if (L.powers && got > 60 && best.t.owner >= 0 && sim.pl[p].charge > 70) out.push([p, 'gust']);
+          if (L.powers && (this.plan === 'gust' || (sim.pl[p].charge >= RULES.chargeMax && this.plans.includes('gust'))) && got > 40 && best.t.owner >= 0 && sim.pl[p].charge >= RULES.gustCost) { out.push([p, 'gust']); this.choose(); }
           return out;
         }
       }
@@ -152,16 +154,16 @@ const Bots = (() => {
       const b = sim.tick / BEAT;
       return sim.suns.some(s => s.kind === KIND.STORM && s.reach > 300 && s.every - ((b - s.off + s.every) % s.every) < 3) || sim.rings.some(r => r.max > 300 && r.r < 250 && !sim.ally(r.own, this.p));
     }
-    /** Drop a flare where rival birds are thickest. */
+    /** Drop a flare where rival birds are thickest, if there are enough of them to be worth the whole glass. */
     flare(sim, out) {
-      if (sim.pl[this.p].charge < RULES.flareCost + 5) return;
+      if (sim.pl[this.p].charge < RULES.flareCost || !this.plans.includes('flare')) return;
       const bins = new Map();
       for (let i = 0; i < sim.n; i++) if (!sim.ally(sim.own[i], this.p)) {
         const x = sim.x[i] + sim.vx[i] * .8, y = sim.y[i] + sim.vy[i] * .8, k = Math.floor(x / 110) * 1000 + Math.floor(y / 110);
         const b = bins.get(k) || { n: 0, x: 0, y: 0 }; b.n++; b.x += x; b.y += y; bins.set(k, b);
       }
       let m = null; for (const b of bins.values()) if (!m || b.n > m.n) m = b;
-      if (m && m.n >= 26) out.push([this.p, 'flare', Math.round(m.x / m.n), Math.round(m.y / m.n)]);
+      if (m && m.n >= 40) { out.push([this.p, 'flare', Math.round(m.x / m.n), Math.round(m.y / m.n)]); this.choose(); }
     }
   }
   return { Bot, LEVELS };

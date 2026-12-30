@@ -1,9 +1,12 @@
 # Changelog
 
-## 3.5.0
+## 3.6.0
 
-- **Powers you can read at a glance.** Gust, Veil and Flare now share one glass that fills with charge from the bottom. Each lights up when the level reaches it, and using one drains it for all three. Stripes show what a power will take while you aim it.
-- Tapping a power too early tells you how long it still needs.
+- **Powers that make sense.** Gust, Veil and Flare share one glass that fills in three equal steps of about 20 seconds. Gust takes one step, Veil takes two, Flare takes the whole glass. Each lights up when the glass is full up to its part.
+- **Rebalanced to match their price.** Gust now doubles your speed for eight beats, a Veil lasts twelve beats, and a Flare reaches a little further. Beating birds no longer gives charge, so you can tell when the next power comes. Constellations fill the glass a third faster, and a comet gives a whole step.
+- While you aim, stripes show what a power will take. Tapping one too early tells you how many seconds it still needs.
+- Bots save up for one power at a time, as people do.
+- Online matches need 3.6.0 on every device.
 - **Runs lighter, looks the same.** Busy battles need about 40% less script work per picture, and the graphics chip has less to do for birds in flight, suns and the sky.
 - **Saves battery.** A paused match no longer redraws itself all the time, and the sky behind full menus runs at 30 pictures a second.
 

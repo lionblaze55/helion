@@ -27,12 +27,14 @@ const RULES = {
   attuneCost: 35,
   figureBonus: 1.3,               // hatching, when you hold a whole figure
   broodRate: 1.5, anvilRate: 0.72,
-  orbitSpeed: 78, speed: 104, galeSpeed: 165, gustMul: 1.7,
+  orbitSpeed: 78, speed: 104, galeSpeed: 165, gustMul: 2,
   wardRange: 185, wardWait: [0, 40, 34, 26, 26], wardKills: [0, 2, 3, 4, 5],
-  flareCost: 50, flareRadius: 100, flareDelay: BEAT,
-  veilCost: 35, veilBeats: 8, veilRadius: 46,
-  gustCost: 30, gustBeats: 7,
-  chargePerBeat: 0.9, chargePerFigure: 0.45, chargePerKill: 0.09,
+  // Charge fills three equal steps. Gust takes one, veil two, flare all three. It comes with time alone, about 20 seconds
+  // a step, so it can be planned with; a constellation adds a third and a comet is worth one step.
+  step: 30, chargeMax: 90, chargePerBeat: 1.2, chargePerFigure: 0.4,
+  gustCost: 30, gustBeats: 8,
+  veilCost: 60, veilBeats: 12, veilRadius: 46,
+  flareCost: 90, flareRadius: 110, flareDelay: BEAT,
   cometNeed: 24, cometGift: 30, cometCharge: 30,
   stormReach: 330, stormSpeed: 5.2,   // px per tick
   wellReach: 200, wellMouth: 24,
@@ -75,7 +77,7 @@ class Sim {
     this.figs = (this.cfg.figures === false ? [] : map.figs || []).map(f => ({ n: f.n, s: f.s, own: -1 }));
     this.rings = [];                // storm rings in flight
     this.flares = [];               // flares about to land
-    this.pl = players.map(() => ({ charge: 20, gust: 0, out: false, kills: 0, lost: 0, score: 0, units: 0, suns: 0, comets: 0, joined: 0 }));
+    this.pl = players.map(() => ({ charge: 0, gust: 0, out: false, kills: 0, lost: 0, score: 0, units: 0, suns: 0, comets: 0, joined: 0 }));
     if (this.cfg.powers === false) for (const p of this.pl) p.charge = 0;
     this.wild = players.map(p => !!p.wild); this.mod = players.map(p => ({ ...PLAIN, ...(p.mod || {}) })); this.goal = this.cfg.goal || null;
 
@@ -346,7 +348,7 @@ class Sim {
         if (extra >= 2) this._send(p, s.i, s.stream, extra, false);
       }
     }
-    this.pl.forEach((p, i) => { if (!p.out) p.charge = Math.min(100, p.charge + RULES.chargePerBeat * this.mod[i].charge); });
+    this.pl.forEach((p, i) => { if (!p.out) p.charge = Math.min(RULES.chargeMax, p.charge + RULES.chargePerBeat * this.mod[i].charge); });
   }
 
   /** Wild flocks come in from the edge of the map, more each time, and go for the nearest lit sun. */
@@ -487,7 +489,7 @@ class Sim {
     const was = s.owner;
     if (s.kind === KIND.COMET) {
       // Comets are a prize, not a home: birds and charge, then it burns out.
-      s.gone = true; this.pl[p].comets++; this.pl[p].charge = Math.min(100, this.pl[p].charge + RULES.cometCharge);
+      s.gone = true; this.pl[p].comets++; this.pl[p].charge = Math.min(RULES.chargeMax, this.pl[p].charge + RULES.cometCharge);
       for (let k = 0; k < RULES.cometGift; k++) { const j = this._spawn(s.i, p); if (j >= 0) this._goHome(j); }
       this.ev.push(['comet', s.i, p]); return;
     }
@@ -554,7 +556,6 @@ class Sim {
   }
   _killed(i, by) {
     this.pl[this.own[i]].lost++; const k = this.pl[by]; k.kills++;
-    k.charge = Math.min(100, k.charge + RULES.chargePerKill * this.mod[by].charge);
     if (this.mod[by].recruit > 0 && this.rnd() < this.mod[by].recruit) k.joined++;
   }
 
@@ -628,7 +629,7 @@ class Sim {
       const own = ok ? t : -1;
       if (own !== g.own) { this.ev.push([ok ? 'figure' : 'unfigure', f, ok ? who : g.own]); g.own = own; }
       for (const i of g.s) this.suns[i].fig = ok;
-      if (ok) for (let p = 0; p < this.np; p++) if (this.team[p] === t) this.pl[p].charge = Math.min(100, this.pl[p].charge + RULES.chargePerFigure);
+      if (ok) for (let p = 0; p < this.np; p++) if (this.team[p] === t) this.pl[p].charge = Math.min(RULES.chargeMax, this.pl[p].charge + RULES.chargePerFigure);
     }
   }
   _verdict() {

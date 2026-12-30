@@ -1,5 +1,5 @@
 /* ui.js - menus, touch and mouse controls, the in-match display, saved progress. */
-const VERSION = '3.5.0';   // the app and the release take their version from here
+const VERSION = '3.6.0';   // the app and the release take their version from here
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // Line icons, 24 x 24.
@@ -148,7 +148,13 @@ const HINTS = {
   'first-light': [[() => true, 'Press your sun and drag to an unlit one', m => m.sim.n && Array.prototype.some.call(m.sim.tgt.subarray(0, m.sim.n), (t, i) => t >= 0 && m.sim.own[i] === 0)], [() => true, 'When it is full, the sun is yours', m => m.sim.pl[0].suns > 1], [() => true, 'Each sun you light hatches more birds. Light another', m => m.sim.pl[0].suns > 2], [() => true, 'Now drag across the sky over some of your birds, then tap a sun to send just those', () => zoned], [() => true, 'Birds in flight can be selected and sent elsewhere too. Take the rival sun', m => m.sim.suns[4].hp < 30 || m.sim.suns[4].owner !== 1]],
   'taller-flames': [[() => true, 'Tap your sun, then choose Grow', m => m.sim.suns[0].job || m.sim.suns[0].level > 1], [() => true, 'Birds dive in until it is paid for', m => m.sim.suns[0].level > 1], [() => true, 'Bigger suns hatch faster and hold more birds. Now spread out', m => m.sim.pl[0].suns > 3]],
 };
-function tellHint() { const h = level && HINTS[level.id]; let t = ''; if (h && match) { while (h[hintStep] && h[hintStep][2](match)) hintStep++; if (h[hintStep]) t = h[hintStep][1]; } if (aiming) t = aiming === 'veil' ? 'Tap the sun to veil' : 'Tap where the flare should land'; else if (lacking && performance.now() - lackAt < 2200) t = lackSay; if ($('hint').textContent !== t) $('hint').textContent = t; }
+function tellHint() { const h = level && HINTS[level.id]; let t = ''; if (h && match) { while (h[hintStep] && h[hintStep][2](match)) hintStep++; if (h[hintStep]) t = h[hintStep][1]; } if (aiming) t = aiming === 'veil' ? 'Tap the sun to veil' : 'Tap where the flare should land'; else if (lacking && performance.now() - lackAt < 2200) t = lackSay; if (!t) t = firstGlass(); if ($('hint').textContent !== t) $('hint').textContent = t; }
+/** The first time Gust lights up, on the first few matches, one line explains the glass. */
+let glassAt = 0;
+function firstGlass() {
+  if (!match || match.me < 0 || match.cfg.powers === false || (D.glass || 0) >= 2) return ''; const c = match.sim.pl[match.me].charge; if (glassAt && glassAt.m === match) return performance.now() - glassAt.t < 7000 ? glassAt.say : '';
+  if (c < RULES.gustCost) return ''; glassAt = { m: match, t: performance.now(), say: 'Gust is ready. Wait for the next step and it is Veil, then Flare.' }; D.glass = (D.glass || 0) + 1; Save.put(); return glassAt.say;
+}
 
 // ---- screens ----------------------------------------------------------------------------------
 let openedAt = 0, covered = false;       // covered: a full menu hides all but a hint of the sky behind it
@@ -193,9 +199,9 @@ const SCREENS = {
     O.forEach((o, i) => { const g = Voyage.sky(r, o); preview($('v' + i), g.map, dress(g.seats).map(q => Gfx.HEX[q.color]), g.cfg.goal); });
   },
   help() {
-    const H = [['zone', 'Select', 'Drag across the sky to open a square. Every bird of yours inside it is selected, whether it is circling a sun or already flying. Settings can turn the square into a circle or a loop.'], ['send', 'Send', 'Tap any sun and the selected birds go there. Tap one of your own to call them back. A flock can change its mind as often as you like.'], ['drag', 'All at once', 'Drag from your sun to another to send everything that circles it. Drag through several of your suns to send from all of them. Tap a sun twice, or the screen with three fingers, to select every bird you have.'], ['stream', 'Streams', 'Hold the drag over its target for a moment. Birds will keep flying there on their own.'], ['grow', 'Grow', 'Tap your sun to grow it. The dots under a sun show how big it can get.'], ['brood', 'Attune', 'From level 2, a sun can become a Brood (hatches faster), Ward (shoots), Gale (fast flocks) or Anvil (birds take two hits).'], ['figure', 'Constellations', 'Dotted lines join suns into constellations. Hold every sun in one and they all hatch 30% faster.'], ['gust', 'Gust', 'Everything you have in flight speeds up for seven beats.'], ['veil', 'Veil', 'No rival bird can reach the chosen sun for eight beats.'], ['flare', 'Flare', 'After a beat of warning, burns every rival bird in a circle.'], ['titan', 'Titans', 'Huge suns whose guard never leaves them. Wear one down with everything you have, and it becomes yours.'], ['tide', 'Sleeping suns', 'Suns with a small moon sleep half the time. Asleep they hatch nothing and take double damage.'], ['reef', 'Reefs', 'Part of any flock that crosses the rocks is lost. The gaps are safe.']];
+    const H = [['zone', 'Select', 'Drag across the sky to open a square. Every bird of yours inside it is selected, whether it is circling a sun or already flying. Settings can turn the square into a circle or a loop.'], ['send', 'Send', 'Tap any sun and the selected birds go there. Tap one of your own to call them back. A flock can change its mind as often as you like.'], ['drag', 'All at once', 'Drag from your sun to another to send everything that circles it. Drag through several of your suns to send from all of them. Tap a sun twice, or the screen with three fingers, to select every bird you have.'], ['stream', 'Streams', 'Hold the drag over its target for a moment. Birds will keep flying there on their own.'], ['grow', 'Grow', 'Tap your sun to grow it. The dots under a sun show how big it can get.'], ['brood', 'Attune', 'From level 2, a sun can become a Brood (hatches faster), Ward (shoots), Gale (fast flocks) or Anvil (birds take two hits).'], ['figure', 'Constellations', 'Dotted lines join suns into constellations. Hold every sun in one and they all hatch 30% faster.'], ['gust', 'Gust', 'One step of charge. Everything you have in flight goes twice as fast for eight beats.'], ['veil', 'Veil', 'Two steps of charge. No rival bird can reach the chosen sun for twelve beats.'], ['flare', 'Flare', 'The whole glass. After a beat of warning, it burns every rival bird in a circle.'], ['titan', 'Titans', 'Huge suns whose guard never leaves them. Wear one down with everything you have, and it becomes yours.'], ['tide', 'Sleeping suns', 'Suns with a small moon sleep half the time. Asleep they hatch nothing and take double damage.'], ['reef', 'Reefs', 'Part of any flock that crosses the rocks is lost. The gaps are safe.']];
     open(`<div class="screen solid"><div class="wrap">${bar('How to play')}<div class="help">${H.map(h => `<div>${icon(h[0])}<h3>${h[1]}</h3><p>${h[2]}</p></div>`).join('')}</div>
-    <p class="note" style="margin-top:22px">Birds of rival colours destroy each other one for one. All three powers share one glass of charge. As it fills, it lights up Gust, then Veil, then Flare. Using one drains the glass again. Charge comes with time, and faster with birds beaten, constellations and comets. Pinch or scroll to zoom. With a mouse, the right button sends too, and Shift adds to what is selected. On a keyboard: Q, W, E are the powers, Space selects everything, Esc lets go or pauses.</p></div></div>`, 'help');
+    <p class="note" style="margin-top:22px">Birds of rival colours destroy each other one for one. Powers share one glass that fills in three equal steps, about 20 seconds each. Gust takes one step, Veil takes two, and Flare takes the whole glass. Holding a constellation fills it a third faster, and a comet gives a whole step. Pinch or scroll to zoom. With a mouse, the right button sends too, and Shift adds to what is selected. On a keyboard: Q, W, E are the powers, Space selects everything, Esc lets go or pauses.</p></div></div>`, 'help');
   },
   settings(from) {
     const back = from === 'pause' ? 'pause' : 'home';
@@ -382,27 +388,18 @@ $('ui').addEventListener('submit', e => { e.preventDefault(); if (e.target.id ==
 function buildHud() {
   $('score').innerHTML = `<div class="names">${match.slots.map((_, i) => `<span style="--c:${Gfx.HEX[colors[i]]}"><i></i> </span>`).join('')}</div><div class="strip">${match.slots.map((_, i) => `<i style="--c:${Gfx.HEX[colors[i]]}"></i>`).join('')}</div>`;
   $('pause').innerHTML = icon('pause'); $('toedit').innerHTML = icon('pencil');
-  // One pool pays for all three powers. They are the parts of one glass, cheapest at the bottom: the charge rises, and a power lights up when its part is full.
-  $('powers').innerHTML = `<div class="charge" role="meter" aria-label="Charge" aria-valuemin="0" aria-valuemax="100"><i></i><i class="lit"></i><u></u>${icon('bolt')}</div><div class="pws">${POWERS.map(p => `<button class="pw" data-p="${p.k}">${icon(p.k)}<b>${p.n}</b><em hidden></em></button>`).join('')}</div>`; $('powers').hidden = match.cfg.powers === false; hud();
+  // One glass of charge in three equal steps. A power needs the glass filled up to and including its own part, and uses that much.
+  $('powers').innerHTML = `<div class="charge" role="meter" aria-label="Charge" aria-valuemin="0" aria-valuemax="${RULES.chargeMax}"><i></i><i class="lit"></i><u></u></div><div class="pws">${POWERS.map(p => `<button class="pw" data-p="${p.k}">${icon(p.k)}<b>${p.n}</b></button>`).join('')}</div>`; $('powers').hidden = match.cfg.powers === false; hud();
 }
-/** How high this much charge stands in the glass, 0 to 1. A power's price is exactly the top of its part; the cap above holds the rest, up to 100. */
-function along(c) {
-  const part = 64 / 218; let c0 = 0, y0 = 0;
-  for (let i = 0; i <= POWERS.length; i++) { const c1 = i < POWERS.length ? POWERS[i].cost() : 100, y1 = i < POWERS.length ? part * (i + 1) : 1; if (c <= c1) return y0 + (y1 - y0) * Math.max(0, c - c0) / (c1 - c0); c0 = c1; y0 = y1; }
-  return 1;
-}
-/** The level, and which powers it has reached. */
+/** The level in the glass, and which powers it has reached. */
 function charge(me) {
   const c = me.charge, box = $('powers').firstChild, arm = aiming && POWERS.find(p => p.k === aiming), lack = !arm && lacking && performance.now() - lackAt < 2200 ? lacking : null; if (!box) return;
-  // What an armed power will take, down to the last power still in reach, so whatever goes dark is striped all over.
-  const reach = v => POWERS.reduce((r, p) => v >= p.cost() ? p.cost() : r, 0), left = arm ? c - arm.cost() : c, from = arm && left < POWERS[2].cost() ? reach(left) : left, to = lack ? Math.max(c, lack.cost()) : c, say = [along(c), along(from), along(to), c >= POWERS[2].cost() ? along(c) : along(reach(c))].map(v => v.toFixed(3)).join();
-  if (box.say !== say) { box.say = say; const v = say.split(','); box.style.setProperty('--c', v[0]); box.style.setProperty('--from', v[1]); box.style.setProperty('--to', v[2]); box.style.setProperty('--lit', v[3]); box.setAttribute('aria-valuenow', Math.floor(c)); box.classList.toggle('full', c >= 100); box.classList.toggle('lack', !!lack); }
+  // Bright: whole steps, which can be spent. Dull: the step that is filling. Striped: what an armed power will take, or what one tapped too early still needs.
+  const say = [c, arm ? c - arm.cost() : c, lack ? Math.max(c, lack.cost()) : c, Math.floor(c / RULES.step + 1e-6) * RULES.step].map(v => (Math.max(0, v) / RULES.chargeMax).toFixed(3)).join();
+  if (box.say !== say) { box.say = say; const v = say.split(','); ['--c', '--from', '--to', '--lit'].forEach((k, i) => box.style.setProperty(k, v[i])); box.setAttribute('aria-valuenow', Math.floor(c)); } box.classList.toggle('lack', !!lack);
   POWERS.forEach((p, i) => {
-    const b = $('powers').lastChild.children[i], times = Math.floor(c / p.cost()), can = times > 0, live = p.k === 'gust' && me.gust > 0 ? Math.ceil(me.gust / (RULES.gustBeats * BEAT) * 100) : 0;
-    if (b.times !== times) {
-      if (can && b.times === 0) { b.classList.remove('ready'); void b.offsetWidth; b.classList.add('ready'); } b.times = times; b.classList.toggle('can', can);
-      const e = b.lastChild; e.hidden = times < 2; e.textContent = '\u00d7' + times; b.setAttribute('aria-label', `${p.n}, ${can ? `ready, enough charge for ${times}` : 'not enough charge yet'}`);
-    }
+    const b = $('powers').lastChild.children[i], can = c >= p.cost(), live = p.k === 'gust' && me.gust > 0 ? Math.ceil(me.gust / (RULES.gustBeats * BEAT) * 100) : 0;
+    if (b.can !== can) { if (can && b.can === false) { b.classList.remove('ready'); void b.offsetWidth; b.classList.add('ready'); } b.can = can; b.classList.toggle('can', can); b.setAttribute('aria-label', `${p.n}, takes ${i + 1} of 3 steps of charge, ${can ? 'ready' : 'not ready yet'}`); }
     if (b.live !== live) { b.live = live; b.classList.toggle('live', live > 0); b.style.setProperty('--g', live); } b.classList.toggle('on', aiming === p.k);
   });
 }
@@ -410,7 +407,7 @@ function charge(me) {
 let lacking = null, lackAt = 0, lackSay = '';
 function tooLittle(p) {
   const s = match.sim, me = match.me, held = s.figs.filter(f => f.own >= 0 && f.own === s.team[me]).length, rate = (RULES.chargePerBeat * s.mod[me].charge + RULES.chargePerFigure * held) * TPS / BEAT * (match.speed || 1), n = Math.max(1, Math.ceil((p.cost() - s.pl[me].charge) / rate));
-  lacking = p; lackAt = performance.now(); lackSay = `${p.n} is ready in about ${n} second${n === 1 ? '' : 's'}`; const b = $('powers').querySelector(`[data-p=${p.k}]`); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); Snd.play('tap'); hud();
+  lacking = p; lackAt = performance.now(); lackSay = `${p.n} is ready in ${n} second${n === 1 ? '' : 's'}`; const b = $('powers').querySelector(`[data-p=${p.k}]`); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); Snd.play('tap'); hud();
 }
 /** Change text only when it differs, so the page is not laid out again for nothing. */
 function put(el, t) { if (el.nodeValue !== t) el.nodeValue = t; }

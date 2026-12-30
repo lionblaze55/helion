@@ -18,7 +18,7 @@ async def main():
         await ev("()=>HELION.begin({role:'solo',me:0,sky:0,speed:1,cfg:{seed:5},slots:[{name:'a',color:0,wing:0,team:0},{name:'b',color:1,wing:0,team:1}],map:{name:'T',w:1600,h:800,still:true,figs:[],suns:[{x:400,y:300,z:3,o:0,n:50},{x:400,y:600,z:2,o:0,n:30},{x:1200,y:300,z:3,o:1,n:20},{x:900,y:600,z:2}]}})"); await asyncio.sleep(1)
         at=lambda i: ev("i=>{const s=HELION.match.sim.suns[i],p=HELION.Gfx.toScreen(s.x,s.y);return [p.x,p.y]}",i); shield=lambda i: ev("i=>HELION.match.sim.suns[i].shield>0",i); n=lambda: ev("HELION.selected.length"); lit=lambda: ev("document.querySelectorAll('.pw.on').length")
         async def button(k): q=await g.locator(f'.pw[data-p={k}]').bounding_box(); return (q['x']+30,q['y']+30)
-        async def fresh(): await ev("()=>{const s=HELION.match.sim;s.pl[0].charge=100;for(const q of s.suns)q.shield=0}"); await asyncio.sleep(.25)
+        async def fresh(): await ev("()=>{const s=HELION.match.sim;s.pl[0].charge=90;for(const q of s.suns)q.shield=0}"); await asyncio.sleep(.25)
         a=await at(0); z0=(a[0]-55,a[1]-55); z1=(a[0]+50,a[1]+50); await fresh()
         await drag(await button('veil'),a); check('veil dragged onto a sun',await shield(0)); await drag(z0,z1); k=await n(); check(f'the next drag selects ({k})',k>20 and await lit()==0)
         e=await at(3); await drag((e[0],e[1]),(e[0],e[1])); await asyncio.sleep(.2); check('and a tap sends them',await ev("()=>{const s=HELION.match.sim;let k=0;for(let i=0;i<s.n;i++)if(s.tgt[i]===3)k++;return k}")>=k-3)
