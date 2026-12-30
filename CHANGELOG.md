@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.5.0
+
+- **Powers you can read at a glance.** Gust, Veil and Flare now share one glass that fills with charge from the bottom. Each lights up when the level reaches it, and using one drains it for all three. Stripes show what a power will take while you aim it.
+- Tapping a power too early tells you how long it still needs.
+- **Runs lighter, looks the same.** Busy battles need about 40% less script work per picture, and the graphics chip has less to do for birds in flight, suns and the sky.
+- **Saves battery.** A paused match no longer redraws itself all the time, and the sky behind full menus runs at 30 pictures a second.
+
 ## 3.4.0
 
 - **Play any colour.** "Play as", next to "Try it" in the map editor, chooses which player you are. In a custom match on your own map you can choose your place on it.

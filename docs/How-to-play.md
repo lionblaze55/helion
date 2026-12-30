@@ -66,9 +66,14 @@ powers charge quicker.
 
 ## Powers
 
-Powers use charge, which builds up over time and faster when you beat birds.
+All three powers share one glass of charge at the side of the screen. It fills over time, and faster when you beat birds, hold constellations or catch
+comets. As the level rises it lights up Gust, then Veil, then Flare. Anything lit is ready to use. What is left over collects in the cap at the top, and
+a small ×2 or ×3 means you have enough to use that power more than once.
 
-| | Charge | |
+Using a power drains the glass, so the others may go dark again. While you aim a Veil or a Flare, stripes show what it will take. If you tap a power that is
+not lit yet, Helion tells you roughly how long it still needs. After you use Gust, a bar across its part shows how long it still blows.
+
+| | Price | |
 |---|---|---|
 | **Gust** | 30 | everything you have in flight speeds up for seven beats |
 | **Veil** | 35 | no rival bird can reach the chosen sun for eight beats |

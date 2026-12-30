@@ -511,11 +511,11 @@ class Sim {
   _fight() {
     const C = 24, gw = Math.ceil((this.map.w + 400) / C), gh = Math.ceil((this.map.h + 400) / C), G = gw * gh;
     if (!this._head || this._head.length !== G) {
-      this._head = new Int32Array(G); this._mask = new Uint8Array(G); this._next = new Int32Array(MAX_UNITS); this._cell = new Int32Array(MAX_UNITS);
+      this._head = new Int32Array(G); this._mask = new Uint8Array(G); this._next = new Int32Array(MAX_UNITS); this._cell = new Int32Array(MAX_UNITS); this._near = new Int16Array(G * 2);
     }
     const head = this._head, mask = this._mask, next = this._next, cell = this._cell;
     const { x, y, vx, vy, own, hp, tgt, feed } = this;
-    head.fill(-1); mask.fill(0);
+    const near = this._near, team = this.team; head.fill(-1); mask.fill(0); near.fill(-1);
     for (let i = 0; i < this.n; i++) {
       if (!hp[i]) { cell[i] = -1; continue; }
       const cx = Math.max(0, Math.min(gw - 1, Math.floor((x[i] + 200) / C))), cy = Math.max(0, Math.min(gh - 1, Math.floor((y[i] + 200) / C)));
@@ -524,14 +524,18 @@ class Sim {
     const slot = this.tick & 3;
     for (let i = 0; i < this.n; i++) {
       if (cell[i] < 0 || !hp[i]) continue;
-      const mine = 1 << this.team[own[i]], cx = cell[i] % gw, cy = (cell[i] - cx) / gw;
       const look = (i & 3) === slot && !feed[i] ? 2 : 1;   // looking for rivals to chase is spread over 4 ticks
+      const mine = 1 << team[own[i]], cx = cell[i] % gw, cy = (cell[i] - cx) / gw;
+      // Which teams are around is the same for every bird in a cell. With no rival there, there is nothing to do.
+      const at = cell[i] * 2 + look - 1; let who = near[at];
+      if (who < 0) { who = 0; for (let gy = Math.max(0, cy - look); gy <= Math.min(gh - 1, cy + look); gy++) for (let gx = Math.max(0, cx - look); gx <= Math.min(gw - 1, cx + look); gx++) who |= mask[gy * gw + gx]; near[at] = who; }
+      if (!(who & ~mine)) continue;
       let bd = 1e9, bj = -1;
       for (let gy = Math.max(0, cy - look); gy <= Math.min(gh - 1, cy + look); gy++)
         for (let gx = Math.max(0, cx - look); gx <= Math.min(gw - 1, cx + look); gx++) {
           const c = gy * gw + gx; if (!(mask[c] & ~mine)) continue;
           for (let j = head[c]; j >= 0; j = next[j]) {
-            if (!hp[j] || this.team[own[j]] === this.team[own[i]]) continue;
+            if (!hp[j] || team[own[j]] === team[own[i]]) continue;
             const dx = x[j] - x[i], dy = y[j] - y[i], d = dx * dx + dy * dy;
             if (d < bd) { bd = d; bj = j; }
           }

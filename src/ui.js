@@ -1,12 +1,12 @@
 /* ui.js - menus, touch and mouse controls, the in-match display, saved progress. */
-const VERSION = '3.4.0';   // the app and the release take their version from here
+const VERSION = '3.5.0';   // the app and the release take their version from here
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // Line icons, 24 x 24.
 const ICON = {
   grow: 'M12 3c1 4 5 5.500 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 .3 1.500 1 2 1.800 2C10.500 8 11 5.500 12 3z', brood: 'M12 12c-3-4-3-7 0-9 3 2 3 5 0 9zM12 12c4-3 7-3 9 0-2 3-5 3-9 0zM12 12c3 4 3 7 0 9-3-2-3-5 0-9zM12 12c-4 3-7 3-9 0 2-3 5-3 9 0z',
   ward: 'M12 2l2 6 6-3-3 6 5 1-5 2 3 6-6-3-2 5-2-5-6 3 3-6-5-2 5-1-3-6 6 3z', gale: 'M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7a2 2 0 1 1-2 2', anvil: 'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM8 11h8M12 7v9',
-  flare: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 1v4M12 19v4M1 12h4M19 12h4M4 4l3 3M17 17l3 3M20 4l-3 3M7 17l-3 3', veil: 'M4 18a8 8 0 0 1 16 0M1.500 18a10.500 10.500 0 0 1 21 0M9 18a3 3 0 0 1 6 0', gust: 'M4 6l6 6-6 6M12 6l6 6-6 6',
+  flare: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 1v4M12 19v4M1 12h4M19 12h4M4 4l3 3M17 17l3 3M20 4l-3 3M7 17l-3 3', veil: 'M4 18a8 8 0 0 1 16 0M1.500 18a10.500 10.500 0 0 1 21 0M9 18a3 3 0 0 1 6 0', gust: 'M4 6l6 6-6 6M12 6l6 6-6 6', bolt: 'M13 2L5 14h6l-1 8 8-12h-6z',
   titan: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 1v2M12 21v2M1 12h2M21 12h2', tide: 'M19 14.500A8 8 0 1 1 10.500 4a6.500 6.500 0 0 0 8.500 10.500z', reef: 'M4 15l3-4 4 1 1 4-3 3-4-1zM14 8l3-3 3 2-1 4-4 0zM16 16l3-1 2 3-2 2-3-1z',
   zone: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9 10l3 1-2 2zM14 13l3 1-2 2zM13 7l2.500.8-1.700 1.700z', pointer: 'M6 3l12 9-5.500 1.200L16 20l-2.600 1.100-3.300-6.600L6 18z', well: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM4 12a8 8 0 0 1 14-5M20 12a8 8 0 0 1-14 5', gate: 'M6 5a4 7 0 1 0 0 14 4 7 0 0 0 0-14zM18 5a4 7 0 1 0 0 14 4 7 0 0 0 0-14z', ringreef: 'M12 3a9 9 0 0 1 9 9M12 21a9 9 0 0 1-9-9M20 15l-2 3M4 9l2-3M15 20l2-1M9 4L7 5', comet: 'M16 5a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM13 11l-9 8M12 8L5 12M16 12l-5 7', undo: 'M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3', redo: 'M16 5l4 4-4 4M20 9H10a5 5 0 0 0 0 10h3',
   sun: 'M12 7.500a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9zM12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2', down: 'M7 10l5 5 5-5',
@@ -50,7 +50,7 @@ const buzz = ms => { if (!D.buzz) return; const N = Net.native(); if (N && N.buz
 
 // ---- the running match ----------------------------------------------------------------
 let voyage = null;    // the Migration stop being played
-let match = null, demo = null, colors = [], wings = [], beatAt = 0, beatLen = .8, level = null, screen = '', lobby = null, room = null, seat = 0, lobbyView = null, stopScan = null;
+let match = null, demo = null, colors = [], wings = [], beatAt = 0, wokeAt = 0, beatLen = .8, level = null, screen = '', lobby = null, room = null, seat = 0, lobbyView = null, stopScan = null;
 const sel = new Set();          // the sun whose ring of choices is open
 const flock = new Set();        // the selected birds, by number
 let zoned = false, input = null, aiming = null, mouse = null, aimedAt = 0, ringSun = -1, press = new Map(), lastTap = { t: 0, i: -1 };
@@ -148,10 +148,11 @@ const HINTS = {
   'first-light': [[() => true, 'Press your sun and drag to an unlit one', m => m.sim.n && Array.prototype.some.call(m.sim.tgt.subarray(0, m.sim.n), (t, i) => t >= 0 && m.sim.own[i] === 0)], [() => true, 'When it is full, the sun is yours', m => m.sim.pl[0].suns > 1], [() => true, 'Each sun you light hatches more birds. Light another', m => m.sim.pl[0].suns > 2], [() => true, 'Now drag across the sky over some of your birds, then tap a sun to send just those', () => zoned], [() => true, 'Birds in flight can be selected and sent elsewhere too. Take the rival sun', m => m.sim.suns[4].hp < 30 || m.sim.suns[4].owner !== 1]],
   'taller-flames': [[() => true, 'Tap your sun, then choose Grow', m => m.sim.suns[0].job || m.sim.suns[0].level > 1], [() => true, 'Birds dive in until it is paid for', m => m.sim.suns[0].level > 1], [() => true, 'Bigger suns hatch faster and hold more birds. Now spread out', m => m.sim.pl[0].suns > 3]],
 };
-function tellHint() { const h = level && HINTS[level.id]; let t = ''; if (h && match) { while (h[hintStep] && h[hintStep][2](match)) hintStep++; if (h[hintStep]) t = h[hintStep][1]; } if (aiming) t = aiming === 'veil' ? 'Tap the sun to veil' : 'Tap where the flare should land'; if ($('hint').textContent !== t) $('hint').textContent = t; }
+function tellHint() { const h = level && HINTS[level.id]; let t = ''; if (h && match) { while (h[hintStep] && h[hintStep][2](match)) hintStep++; if (h[hintStep]) t = h[hintStep][1]; } if (aiming) t = aiming === 'veil' ? 'Tap the sun to veil' : 'Tap where the flare should land'; else if (lacking && performance.now() - lackAt < 2200) t = lackSay; if ($('hint').textContent !== t) $('hint').textContent = t; }
 
 // ---- screens ----------------------------------------------------------------------------------
-function open(html, id) { $('ui').innerHTML = html; screen = id; }
+let openedAt = 0, covered = false;       // covered: a full menu hides all but a hint of the sky behind it
+function open(html, id) { $('ui').innerHTML = html; screen = id; openedAt = wokeAt = performance.now(); covered = html.startsWith('<div class="screen solid"'); }
 const bar = (t, to = 'home') => `<div class="bar"><button class="back" data-do="${to}" aria-label="Back">${icon('back')}</button><h2>${t}</h2></div>`;
 const swatches = (attr, val, used) => `<div class="sw">${Gfx.HEX.map((h, i) => `<button data-do="${attr}" data-v="${i}" aria-pressed="${i === val}" aria-label="${Gfx.COLOR_NAMES[i]}" style="--c:${h}" ${used && used.has(i) ? 'disabled' : ''}><i></i></button>`).join('')}</div>`;
 const wingRow = () => { const m = Save.medals(); return `<div class="wg">${Gfx.WINGS.map((w, i) => `<button data-do="wing" data-v="${i}" aria-pressed="${D.wing === i}" ${m < MEDAL_NEED[i] ? 'disabled' : ''}>${w}${m < MEDAL_NEED[i] ? ', ' + MEDAL_NEED[i] + ' medals' : ''}</button>`).join('')}</div>`; };
@@ -194,7 +195,7 @@ const SCREENS = {
   help() {
     const H = [['zone', 'Select', 'Drag across the sky to open a square. Every bird of yours inside it is selected, whether it is circling a sun or already flying. Settings can turn the square into a circle or a loop.'], ['send', 'Send', 'Tap any sun and the selected birds go there. Tap one of your own to call them back. A flock can change its mind as often as you like.'], ['drag', 'All at once', 'Drag from your sun to another to send everything that circles it. Drag through several of your suns to send from all of them. Tap a sun twice, or the screen with three fingers, to select every bird you have.'], ['stream', 'Streams', 'Hold the drag over its target for a moment. Birds will keep flying there on their own.'], ['grow', 'Grow', 'Tap your sun to grow it. The dots under a sun show how big it can get.'], ['brood', 'Attune', 'From level 2, a sun can become a Brood (hatches faster), Ward (shoots), Gale (fast flocks) or Anvil (birds take two hits).'], ['figure', 'Constellations', 'Dotted lines join suns into constellations. Hold every sun in one and they all hatch 30% faster.'], ['gust', 'Gust', 'Everything you have in flight speeds up for seven beats.'], ['veil', 'Veil', 'No rival bird can reach the chosen sun for eight beats.'], ['flare', 'Flare', 'After a beat of warning, burns every rival bird in a circle.'], ['titan', 'Titans', 'Huge suns whose guard never leaves them. Wear one down with everything you have, and it becomes yours.'], ['tide', 'Sleeping suns', 'Suns with a small moon sleep half the time. Asleep they hatch nothing and take double damage.'], ['reef', 'Reefs', 'Part of any flock that crosses the rocks is lost. The gaps are safe.']];
     open(`<div class="screen solid"><div class="wrap">${bar('How to play')}<div class="help">${H.map(h => `<div>${icon(h[0])}<h3>${h[1]}</h3><p>${h[2]}</p></div>`).join('')}</div>
-    <p class="note" style="margin-top:22px">Birds of rival colours destroy each other one for one. Powers charge with time, victories and constellations. Pinch or scroll to zoom. With a mouse, the right button sends too, and Shift adds to what is selected. On a keyboard: Q, W, E are the powers, Space selects everything, Esc lets go or pauses.</p></div></div>`, 'help');
+    <p class="note" style="margin-top:22px">Birds of rival colours destroy each other one for one. All three powers share one glass of charge. As it fills, it lights up Gust, then Veil, then Flare. Using one drains the glass again. Charge comes with time, and faster with birds beaten, constellations and comets. Pinch or scroll to zoom. With a mouse, the right button sends too, and Shift adds to what is selected. On a keyboard: Q, W, E are the powers, Space selects everything, Esc lets go or pauses.</p></div></div>`, 'help');
   },
   settings(from) {
     const back = from === 'pause' ? 'pause' : 'home';
@@ -381,7 +382,35 @@ $('ui').addEventListener('submit', e => { e.preventDefault(); if (e.target.id ==
 function buildHud() {
   $('score').innerHTML = `<div class="names">${match.slots.map((_, i) => `<span style="--c:${Gfx.HEX[colors[i]]}"><i></i> </span>`).join('')}</div><div class="strip">${match.slots.map((_, i) => `<i style="--c:${Gfx.HEX[colors[i]]}"></i>`).join('')}</div>`;
   $('pause').innerHTML = icon('pause'); $('toedit').innerHTML = icon('pencil');
-  $('powers').innerHTML = POWERS.map(p => `<button class="pw" data-p="${p.k}" aria-label="${p.n}">${icon(p.k)}<b>${p.n}</b></button>`).join(''); $('powers').hidden = match.cfg.powers === false; hud();
+  // One pool pays for all three powers. They are the parts of one glass, cheapest at the bottom: the charge rises, and a power lights up when its part is full.
+  $('powers').innerHTML = `<div class="charge" role="meter" aria-label="Charge" aria-valuemin="0" aria-valuemax="100"><i></i><i class="lit"></i><u></u>${icon('bolt')}</div><div class="pws">${POWERS.map(p => `<button class="pw" data-p="${p.k}">${icon(p.k)}<b>${p.n}</b><em hidden></em></button>`).join('')}</div>`; $('powers').hidden = match.cfg.powers === false; hud();
+}
+/** How high this much charge stands in the glass, 0 to 1. A power's price is exactly the top of its part; the cap above holds the rest, up to 100. */
+function along(c) {
+  const part = 64 / 218; let c0 = 0, y0 = 0;
+  for (let i = 0; i <= POWERS.length; i++) { const c1 = i < POWERS.length ? POWERS[i].cost() : 100, y1 = i < POWERS.length ? part * (i + 1) : 1; if (c <= c1) return y0 + (y1 - y0) * Math.max(0, c - c0) / (c1 - c0); c0 = c1; y0 = y1; }
+  return 1;
+}
+/** The level, and which powers it has reached. */
+function charge(me) {
+  const c = me.charge, box = $('powers').firstChild, arm = aiming && POWERS.find(p => p.k === aiming), lack = !arm && lacking && performance.now() - lackAt < 2200 ? lacking : null; if (!box) return;
+  // What an armed power will take, down to the last power still in reach, so whatever goes dark is striped all over.
+  const reach = v => POWERS.reduce((r, p) => v >= p.cost() ? p.cost() : r, 0), left = arm ? c - arm.cost() : c, from = arm && left < POWERS[2].cost() ? reach(left) : left, to = lack ? Math.max(c, lack.cost()) : c, say = [along(c), along(from), along(to), c >= POWERS[2].cost() ? along(c) : along(reach(c))].map(v => v.toFixed(3)).join();
+  if (box.say !== say) { box.say = say; const v = say.split(','); box.style.setProperty('--c', v[0]); box.style.setProperty('--from', v[1]); box.style.setProperty('--to', v[2]); box.style.setProperty('--lit', v[3]); box.setAttribute('aria-valuenow', Math.floor(c)); box.classList.toggle('full', c >= 100); box.classList.toggle('lack', !!lack); }
+  POWERS.forEach((p, i) => {
+    const b = $('powers').lastChild.children[i], times = Math.floor(c / p.cost()), can = times > 0, live = p.k === 'gust' && me.gust > 0 ? Math.ceil(me.gust / (RULES.gustBeats * BEAT) * 100) : 0;
+    if (b.times !== times) {
+      if (can && b.times === 0) { b.classList.remove('ready'); void b.offsetWidth; b.classList.add('ready'); } b.times = times; b.classList.toggle('can', can);
+      const e = b.lastChild; e.hidden = times < 2; e.textContent = '\u00d7' + times; b.setAttribute('aria-label', `${p.n}, ${can ? `ready, enough charge for ${times}` : 'not enough charge yet'}`);
+    }
+    if (b.live !== live) { b.live = live; b.classList.toggle('live', live > 0); b.style.setProperty('--g', live); } b.classList.toggle('on', aiming === p.k);
+  });
+}
+/** Tapped too early: show the stretch that is missing and how long it will take, instead of doing nothing. */
+let lacking = null, lackAt = 0, lackSay = '';
+function tooLittle(p) {
+  const s = match.sim, me = match.me, held = s.figs.filter(f => f.own >= 0 && f.own === s.team[me]).length, rate = (RULES.chargePerBeat * s.mod[me].charge + RULES.chargePerFigure * held) * TPS / BEAT * (match.speed || 1), n = Math.max(1, Math.ceil((p.cost() - s.pl[me].charge) / rate));
+  lacking = p; lackAt = performance.now(); lackSay = `${p.n} is ready in about ${n} second${n === 1 ? '' : 's'}`; const b = $('powers').querySelector(`[data-p=${p.k}]`); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); Snd.play('tap'); hud();
 }
 /** Change text only when it differs, so the page is not laid out again for nothing. */
 function put(el, t) { if (el.nodeValue !== t) el.nodeValue = t; }
@@ -395,7 +424,7 @@ function hud() {
   });
   goalLine(m, s);
   if (aiming && !input && performance.now() - aimedAt > 8000) { aiming = null; view.aim = null; }
-  if (m.me >= 0) { const c = s.pl[m.me].charge; for (const b of $('powers').children) { const p = POWERS.find(p => p.k === b.dataset.p), k = p.cost(); const pc = Math.round(Math.min(100, c / k * 100)); if (b.pc !== pc) b.style.setProperty('--p', b.pc = pc); b.classList.toggle('can', c >= k); b.classList.toggle('on', aiming === p.k); } }
+  if (m.me >= 0) charge(s.pl[m.me]);
   flockLine(); tellHint();
 }
 /** What there is to do, and how far along it is. */
@@ -420,7 +449,7 @@ function veilAt(x, y) { const s = match.sim, ours = i => i >= 0 && s.suns[i].own
 /** Use the armed power here, if it can be used here. It is put away either way. */
 function fire(x, y) { const k = aiming, w = Gfx.toWorld(x, y), i = k === 'veil' ? veilAt(x, y) : -1; disarm(); if (k === 'flare') { match.order('flare', Math.round(w.x), Math.round(w.y)); return true; } if (i < 0) return false; match.order('veil', i); return true; }
 function usePower(k, e) {
-  if (!match || match.me < 0 || match.cfg.powers === false) return; closeRing(); const p = POWERS.find(p => p.k === k); if (match.sim.pl[match.me].charge < p.cost()) { Snd.play('tap'); return; }
+  if (!match || match.me < 0 || match.cfg.powers === false) return; closeRing(); const p = POWERS.find(p => p.k === k); if (match.sim.pl[match.me].charge < p.cost()) return tooLittle(p);
   if (k === 'gust') { match.order('gust'); aiming = null; } else if (aiming === k) aiming = null; else { aiming = k; aimedAt = performance.now(); if (e && e.pointerId != null) input = { mode: 'power', id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY }; Snd.play('select'); }
   view.aim = null; hud();
 }
@@ -544,7 +573,7 @@ window.HELION_back = goBack; window.HELION_pause = () => { Snd.sleep(); if (matc
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (Editor.on) Editor.store(); if (match && match.role === 'solo' && !screen) show('pause'); } });
 
 // ---- every frame ---------------------------------------------------------------------------------------------------
-function layout() { if (Editor.on) return Editor.layout(); const p = innerHeight > innerWidth, side = innerWidth > innerHeight * 1.2; Gfx.setPad(demo && !match ? (p ? { t: 0, b: innerHeight * .45, l: 0, r: 0 } : { t: 0, b: 0, l: innerWidth * .28, r: 0 }) : p ? { t: 78, b: 92, l: 6, r: 6 } : { t: 50, b: 8, l: 14, r: side ? 80 : 70 }); }
+function layout() { if (Editor.on) return Editor.layout(); const p = innerHeight > innerWidth, side = innerWidth > innerHeight * 1.2, bare = !!match && match.cfg.powers === false; Gfx.setPad(demo && !match ? (p ? { t: 0, b: innerHeight * .45, l: 0, r: 0 } : { t: 0, b: 0, l: innerWidth * .28, r: 0 }) : p ? { t: 78, b: bare ? 12 : 92, l: 6, r: 6 } : { t: 50, b: 8, l: 14, r: bare ? 14 : side ? 80 : 76 }); }
 const peeked = new Set(); let peek = 0;
 /** What is being drawn or dragged right now, for the renderer. */
 function overlays() {
@@ -561,7 +590,11 @@ function overlays() {
   if (I.src && I.moved) for (const i of I.src) if ((!to || i !== to.i) && !(some && i === I.start)) from.push(s.suns[i]);
   view.drag = { col, lines: from.map(a => { const L = Math.hypot(end.x - a.x, end.y - a.y) || 1, u = Math.min(1, a.r * 1.4 / L), v = Math.max(u, 1 - (end.r ? end.r * 1.7 : 4) / L); return { x1: a.x + (end.x - a.x) * u, y1: a.y + (end.y - a.y) * u, x2: a.x + (end.x - a.x) * v, y2: a.y + (end.y - a.y) * v }; }), tip: to ? { x: to.x, y: to.y, r: to.r * 2 + 6, hold: Math.max(0, Math.min(1, (now - I.hovAt - 140) / 380)) } : null };
 }
-let lastT = 0, hudT = 0, drift = 0, skip = 0;
+let lastT = 0, hudT = 0, drift = 0, skip = 0, owed = 0, drawnAt = 0;
+/** How long this picture may stand, in ms. A paused match does not move, and a full menu lets only a hint of
+  * the sky through, so most of those frames would cost battery and show nothing new. */
+function restFor(m, t) { return m.paused && t - wokeAt > 1200 ? 500 : covered && t - openedAt > 400 ? 30 : 0; }
+for (const e of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'resize', 'visibilitychange']) addEventListener(e, () => { wokeAt = performance.now(); }, { capture: true, passive: true });
 function frame(t) {
   requestAnimationFrame(frame); if (Gfx.every > 1 && (skip ^= 1)) return;
   const raw = (t - lastT) / 1000; lastT = t; if (Editor.on) return raw > 0 && Editor.draw(Math.min(.1, raw), raw); const m = cur(); if (!m || raw <= 0) return;
@@ -569,8 +602,11 @@ function frame(t) {
   // screen refreshes and pay the difference back slowly, so movement is as even as the screen.
   const beat = Gfx.every / Gfx.hz, n = Math.max(1, Math.round(raw / beat)); let dt = Math.min(.25, raw);
   if (raw < .1 && Math.abs(raw - n * beat) < beat * .35) { drift += raw - n * beat; const pay = drift * .1; drift -= pay; dt = n * beat + pay; } else drift = 0;
-  if (!ticker || !document.hidden) m.update(dt); view.alpha = m.paused ? 1 : m.alpha; view.beat = Math.exp(-(performance.now() - beatAt) / 190); view.raw = raw; overlays(); setLabels();
-  Gfx.draw(m.sim, view, m.paused ? 0 : dt); if (ringSun >= 0) placeRing();
+  if (!ticker || !document.hidden) m.update(dt); owed = m.paused ? 0 : Math.min(.25, owed + dt); const rest = restFor(m, t);
+  if (t - drawnAt >= rest) {
+    view.alpha = m.paused ? 1 : m.alpha; view.beat = Math.exp(-(performance.now() - beatAt) / 190); view.raw = rest ? 0 : raw; overlays(); setLabels();
+    Gfx.draw(m.sim, view, owed); owed = 0; drawnAt = t; if (ringSun >= 0) placeRing();
+  }
   if (t - hudT > 250) { hudT = t; if (match) hud(); if (D.showFps) $('fps').textContent = Gfx.stats; }
 }
 /** Time the screen before anything is drawn, then start. The app knows its screen's rate already. */
