@@ -106,6 +106,8 @@ const Snd = (() => {
     grown() { const t = ac.currentTime, c = chord(); tone(c[0] + 12, t, { type: 'sawtooth', v: .06, a: .22, d: .8, cut: 300, cut2: 3200, send: .5 }); [2, 4].forEach((i, k) => bell(c[i] + 36, t + .2 + k * .08, .06, { d: 1.2, send: .7 })); },
     attuned() { const t = ac.currentTime, c = chord(); [4, 2, 3, 1, 4].forEach((i, k) => bell(c[i] + 24 + (k > 2 ? 12 : 0), t + k * .07, .055, { d: .9, send: .7, pan: k * .3 - .6 })); },
     bolt() { if (!every('bolt', .1)) return; const t = ac.currentTime; tone(chord()[3] + 36, t, { type: 'sawtooth', v: .035, d: .12, slide: chord()[0] + 12, cut: 4200, send: .3 }); hiss(t, { f: 4200, q: 1.4, a: .001, d: .08, v: .05 }); },
+    // a sun caving in: everything is drawn inward until it bursts
+    fall() { const t = ac.currentTime, c = chord(); hiss(t, { f: 180, f2: 3600, q: .9, a: .92, d: .06, v: .16, send: .4 }); tone(c[0] + 12, t, { type: 'triangle', v: .13, a: .85, d: .12, slide: c[0] - 14, st: .95, cut: 1200, send: .3 }); [4, 3, 2, 1, 0].forEach((i, k) => bell(c[i] + 24, t + k * .16, .035, { d: .3, send: .5 })); },
     aim() { const t = ac.currentTime; tone(chord()[1] + 12, t, { type: 'triangle', v: .05, a: .5, d: .3, slide: chord()[1] + 36, st: .75, cut: 2400, send: .4 }); },
     flare() { const t = ac.currentTime; tone(-2, t, { v: .5, d: .9, slide: -22, st: .5, send: .4 }); hiss(t, { type: 'lowpass', f: 5200, f2: 180, q: .5, a: .004, d: .9, v: .26, send: .5 }); chord().forEach((n, i) => bell(n + 36, t + .03 * i, .035, { d: 1.4, send: .9 })); },
     veil() { const t = ac.currentTime; chord().forEach((n, i) => tone(n + 24, t + i * .04, { v: .035, a: .15, d: 1.4, send: .9, pan: i * .4 - .8 })); hiss(t, { f: 6500, f2: 2600, q: 3, a: .1, d: .7, v: .035, send: .6 }); },

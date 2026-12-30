@@ -37,13 +37,13 @@ Esc lets go.
 
 ## Suns
 
-Tap a sun to choose who it belongs to, its size, level and attunement, and how many birds it starts with. It can also sleep half the
+Tap a sun to choose who it belongs to, its size, level and path, and how many birds it starts with. It can also sleep half the
 time, or circle a point.
 
 ## Titans
 
 A titan is a huge sun whose birds guard it and never leave. Whoever beats it gets a large sun. You can set who holds it, its health, how many
-guards it starts with, what it is attuned to, and whether it throws out rings that burn birds in flight. One that belongs to no one has to be
+guards it starts with, which path it is on, and whether it throws out rings that burn birds in flight. One that belongs to no one has to be
 lit first, and you choose how many birds that takes. Because its birds stay with it, whoever holds a titan needs an ordinary sun too.
 
 ## Playing it

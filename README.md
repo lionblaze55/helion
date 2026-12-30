@@ -16,10 +16,10 @@ take your rivals' and hold the sky. It grew out of a love for Auralux: Constella
 - Migration, an endless journey. Choose a sky at each stop, pick a boon after each win, and see how far three lanterns take you.
 - Matches for up to four people by room code or on the same Wi-Fi, phones and browsers together. Bots fill any free seat, each with its own skill.
 - A map editor. What you make can be shared as a file or as text, and works everywhere the game does.
-- Suns that grow and can be attuned, constellations to hold, and three powers. In your own matches you can switch any of that off.
+- Four paths to upgrade a sun along, constellations to hold, and three powers. In your own matches you can switch any of that off.
 - Gates, currents, gravity wells, storm stars, comets, reefs, sleeping suns and fights in the dark.
 - A soundtrack that follows the fighting.
-- Runs at your screen's full refresh rate, with up to 10,000 birds.
+- Runs at your screen's full refresh rate, with up to 20,000 birds.
 - The app updates itself from GitHub releases, if you want it to.
 - No ads, accounts or tracking.
 

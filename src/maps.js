@@ -4,7 +4,7 @@
  *   { name, w, h, suns:[...], figs:[{n,s:[sun numbers]}],
  *     gates:[[x1,y1,x2,y2]], wells:[{x,y}], currents:[{x1,y1,x2,y2,w}],
  *     comets:[{x1,y1,x2,y2,first,every,last,bow}] }   (times in beats)
- * A sun: { x, y, z:size 1-3, o:owner, n:starting birds, l:level, a:attunement,
+ * A sun: { x, y, z:size 1-3, o:owner, n:starting birds, l:level, a:path it starts on,
  *          orb:{x,y,r,a,w} to circle a point (a in turns, w in turns/second),
  *          storm:beats between rings, off:beat it starts on, reach:how far they go,
  *          tide:{p,o} awake for half of every p beats, starting o beats in,

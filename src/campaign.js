@@ -26,7 +26,7 @@ const Campaign = (() => {
     { name: 'The Wren', about: 'Lighting suns and growing them', sky: 0, levels: [
       L('first-light', 'First light', 'Drag from your sun to another to send its flock. Fill the unlit suns, then take the rival sun.', 130, [0],
         [[280, 450, 2, me(26)], [600, 260, 1], [600, 640, 1], [900, 450, 2], [1300, 450, 1, foe(1, 12)]]),
-      L('taller-flames', 'Taller flames', 'Tap your sun and choose Grow. Bigger suns hatch more birds.', 200, [0],
+      L('taller-flames', 'Taller flames', 'Tap your sun and pick a path. Every upgrade also makes it bigger, and bigger suns hatch more birds.', 200, [0],
         [[240, 450, 3, me(34)], [520, 220, 1], [520, 680, 1], [800, 450, 3], [1080, 220, 1], [1080, 680, 1], [1360, 450, 2, foe(1, 26)]]),
       L('stepping-stones', 'Stepping stones', 'One winding road, and two big suns off to the side. Which do you want first?', 230, [0],
         [[150, 640, 2, me(28)], ...[1, 2, 3, 4, 5, 6, 7].map(i => [150 + i * 162, 450 + Math.round(Math.cos(i * .95) * 190), 1]), [1450, 330, 2, foe(1, 26)], [520, 150, 3], [1080, 770, 3]]),
@@ -38,11 +38,11 @@ const Campaign = (() => {
         [[800, 820, 2, me(34)], [800, 660, 1], [800, 500, 2], [620, 420, 1], [980, 420, 1], [430, 350, 2], [1170, 350, 2], [270, 230, 1], [1330, 230, 1], [640, 240, 1], [960, 240, 1], [800, 130, 3, foe(1, 26)]],
         { goal: { k: 'take', suns: [11] }, figs: [{ n: 'The Oak', s: [5, 3, 2, 4, 6] }] }),
     ] },
-    { name: 'The Loom', about: 'Constellations and attuned suns', sky: 1, levels: [
+    { name: 'The Loom', about: 'Constellations and the four paths', sky: 1, levels: [
       L('join-dots', 'Join the dots', 'Hold every sun in a constellation and all of them hatch faster.', 220, [1],
         [[230, 450, 3, me(36)], [430, 230, 1], [430, 670, 1], [800, 300, 2], [800, 600, 2], [1170, 230, 1], [1170, 670, 1], [1370, 450, 3, foe(1, 26)]],
         { figs: [{ n: 'The Heron', s: [1, 0, 2] }, { n: 'The Hare', s: [5, 7, 6] }] }),
-      L('four-trades', 'Four trades', 'A sun of level 2 can be attuned. Brood hatches faster, Ward shoots, Gale is swift, Anvil birds take two hits.', 260, [1],
+      L('four-trades', 'Four trades', 'A path goes further with every upgrade. The dots under a sun show how many it has room for. Which suit the suns in front, and which the ones behind?', 260, [1],
         [[220, 450, 3, me(40, { l: 2 })], [480, 180, 2], [480, 720, 2], [800, 450, 3], [1120, 180, 2], [1120, 720, 2], [1380, 450, 3, foe(1, 40, { l: 2 })]],
         { figs: [{ n: 'The Shuttle', s: [1, 3, 2] }] }),
       L('thorn-hedge', 'Thorn hedge', 'The two suns in the middle are Wards. One is still unlit. Get there first.', 300, [0],

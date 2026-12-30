@@ -6,8 +6,8 @@
 
 | Chapter | What it is about |
 |---|---|
-| The Wren | lighting suns and growing them |
-| The Loom | constellations and attuned suns |
+| The Wren | lighting suns and upgrading them |
+| The Loom | constellations and the four paths |
 | The Ferryman | gates and currents |
 | The Millstone | moving suns and gravity wells |
 | The Herald | storm stars and comets |

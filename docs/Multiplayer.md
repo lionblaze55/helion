@@ -25,12 +25,12 @@ One phone hosts, in the Android app, over Wi-Fi or its own hotspot. No internet 
 |---|---|
 | Map | ten built-in maps, one of them random, and any of [your own](Map-editor.md) |
 | To win | Conquest: be the last with suns. Dominion: hold the most suns for longest |
-| Birds per player | up to 500, 1000 or 2500 |
+| Birds per player | up to 1000, 2500 or 5000 |
 | Teams | free for all, or two sides |
 | Speed | Calm, Normal or Fast |
 | Constellations | off: no dotted lines and no bonus |
 | Powers | off: no Gust, Veil or Flare |
-| Attuning suns | off: suns can grow, but not become Brood, Ward, Gale or Anvil |
+| Paths | off: suns just grow, and there is no Brood, Ward, Gale or Anvil |
 
 Turn the last three off for a plain match of flocks and suns.
 

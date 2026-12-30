@@ -30,13 +30,14 @@ These need only Node:
 |---|---|
 | `node test/sync.js` | four copies on a bad network stay identical |
 | `node test/files.js` | imported files are checked |
-| `node test/parts.js` | matches without constellations, powers or attuning |
+| `node test/parts.js` | matches without constellations, powers or paths |
+| `node test/paths.js` | upgrades: every step of the four paths, and collapsing |
 | `node test/balance.js` | bots play every versus map |
 | `node test/skill.js` | better bots win more often |
 | `node test/campaign.js [matches] [skill] [id]` | bots play every campaign level |
 | `node test/voyage.js` | bots go on whole journeys |
 | `node test/flock.js` | sending and turning around chosen birds |
-| `node test/crowd.js` | 10,000 birds: speed, and copying the state |
+| `node test/crowd.js` | 20,000 birds: speed, and copying the state |
 
 These drive the built page in Chrome. They need `pip install playwright numpy pillow`:
 

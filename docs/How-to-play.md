@@ -10,14 +10,14 @@
 | Drag from your sun to another | send all its birds |
 | Drag through several of your suns | send from all of them |
 | Hold on the target for a moment | set up a stream that keeps sending |
-| Tap your sun | select its birds, grow it or attune it |
+| Tap your sun | select its birds. A small button under it opens its upgrades |
 | Double-tap your sun, or tap with three fingers | select every bird you have |
 | Pinch or scroll | zoom |
 
 A selection is made of birds, not suns, so its size is up to you: cover half a flock to send half of it. It works the same on birds that are
 already flying. Select them and tap another sun to turn them around, or tap one of your own to bring them back.
 
-Birds always fly to a sun. They can't be parked in empty sky. Birds guarding your titan, and birds being spent on growing a sun, can't be selected.
+Birds always fly to a sun. They can't be parked in empty sky. Birds guarding your titan, and birds being spent on an upgrade, can't be selected.
 
 **Settings** has three shapes to select with: a square, a circle that stretches from where you press to where you let go, and a loop you draw yourself.
 
@@ -28,36 +28,47 @@ selects everything, and Esc lets go of the selection or pauses.
 
 The number on a dark sun is how many birds it takes to light it. On a lit sun it is how many birds are circling.
 
-| Size | Birds to light it | Highest level |
-|---|---|---|
-| Small | 16 | 1 |
-| Medium | 28 | 2 |
-| Large | 44 | 3 |
+| Size | Birds to light it | Upgrades | Highest level |
+|---|---|---|---|
+| Small | 32 | 1 | 1 |
+| Medium | 56 | 2 | 2 |
+| Large | 88 | 3 | 3 |
 
 A beat lasts 0.8 seconds at normal speed.
 
 | Level | Birds per beat | Health |
 |---|---|---|
-| 1 | 0.85 | 30 |
-| 2 | 1.5 | 60 |
-| 3 | 2.3 | 100 |
+| 1 | 1.7 | 60 |
+| 2 | 3 | 120 |
+| 3 | 4.6 | 200 |
 
-To grow a sun, tap it and choose **Grow**. Its own birds dive in until it is paid for: 45 for level 2 and 85 for level 3. A
-damaged sun mends by itself, and faster with more than eight birds around it.
+A damaged sun mends by itself, and faster with more than 16 birds around it.
 
 Birds of different colours destroy each other one for one. To take a rival's sun, get past the birds around it and wear its
-health down. It drops a level when it changes hands.
+health down. When it changes hands it drops a level and forgets its path, so its new owner can pick one.
 
-## Attuning
+## Upgrades
 
-From level 2, a sun can be attuned for 35 birds.
+Tap a sun and then the small button under it. The first upgrade picks one of four paths. The other three are then gone, and every further upgrade is
+the next step of the path you took. Each upgrade also makes the sun a level bigger, as far as its size allows. The sun's own birds dive in until it is paid for,
+and you can cancel until then.
 
-| | |
-|---|---|
-| **Brood** | hatches 50% faster |
-| **Ward** | shoots rival birds that come near |
-| **Gale** | sends its flocks out about 60% faster |
-| **Anvil** | birds take two hits, but hatch 28% slower |
+| | I | II | III | Price in birds |
+|---|---|---|---|---|
+| **Brood** | hatches 50% faster | hatches twice as fast | your other suns nearby hatch 30% faster | 120, 220, 320 |
+| **Ward** | shoots rivals that come close | shoots further and hits more | slows rivals in its reach to half speed | 70, 130, 200 |
+| **Gale** | birds setting out from it fly fast | and strike suns twice as hard | all your birds fly 30% faster, everywhere | 80, 140, 220 |
+| **Anvil** | birds take two hits, but hatch 25% slower | no longer hatches slower | gives armour to birds resting there | 100, 190, 280 |
+
+A Brood costs the most and has only 70% of the usual health, so it is the easiest to lose. A Ward is cheap and has 35% more.
+
+The dots under a sun show its size and level. An emblem beside it shows its path, for rivals' suns too. After the third upgrade, a spark sits on the tip of
+every ray.
+
+### Collapse
+
+You are stuck with a path unless you collapse the sun. Open its card, choose **Collapse** and tap again to confirm. The sun caves in for a second and then
+bursts. It is a plain sun of level 1 again, free to take another path. The birds you spent on it are gone. The birds circling it stay yours.
 
 ## Constellations
 
@@ -89,7 +100,7 @@ dragging on the sky instead, the power is put away unused and you are back to se
 - **Currents** hurry birds along, and slow the ones going the other way.
 - **Gravity wells** bend flight, and swallow birds that touch the middle.
 - **Storm stars** throw out rings that burn birds in flight. Birds circling a sun are safe.
-- **Comets** cross now and then. Whoever brings 24 birds first gets 30 birds and one step of charge.
+- **Comets** cross now and then. Whoever brings 48 birds first gets 60 birds and one step of charge.
 - **Reefs** take part of every flock that crosses, except through the gaps.
 - **Sleeping suns** have a small moon. Asleep, they hatch nothing and take double damage.
 - **Titans** are huge suns with a guard that never leaves. Some throw rings of their own.

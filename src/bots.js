@@ -17,22 +17,22 @@ const Bots = (() => {
   const PLENTY = [0, 100, 190, 300];
 
   class Bot {
-    constructor(p, level) { this.p = p; this.L = LEVELS[Math.max(0, Math.min(3, level))]; this.next = 20 + p * 7 + Math.random() * 20; this.last = 0; this.plans = ['gust', 'veil', 'flare']; this.plan = ''; this.choose(); }
+    constructor(p, level) { this.p = p; this.L = LEVELS[Math.max(0, Math.min(3, level))]; this.next = 20 + p * 7 + Math.random() * 20; this.last = 0; this.want = []; this.plans = ['gust', 'veil', 'flare']; this.plan = ''; this.choose(); }
     /** Bots save up for one power at a time, as people do. With a full glass they use whatever helps now. */
     choose() { this.plan = this.plans[Math.floor(Math.random() * this.plans.length)] || ''; }
 
     /** Returns a list of orders, usually empty. */
     think(sim) {
-      const L = this.L, p = this.p, out = [], full = PLENTY.map(n => Math.min(n, sim.cap * .12));
+      const L = this.L, p = this.p, out = [], full = PLENTY.map(n => Math.min(n, sim.cap * .12 / CROWD));
       if (sim.tick < this.next || sim.pl[p].out || sim.over >= 0) return out;
       this.next = sim.tick + L.wait * (.75 + Math.random() * .5);
 
-      // --- look around ---
+      // --- look around --- (counting in flocks of CROWD birds, as maps do)
       const S = sim.suns, n = S.length, inFoe = new Float64Array(n), inMine = new Float64Array(n), foeAt = new Float64Array(n), own = new Float64Array(n);
       for (let i = 0; i < sim.n; i++) {
         const o = sim.own[i], t = sim.tgt[i], hp = sim.hp[i], friend = sim.ally(o, p);
-        if (t >= 0 && !sim.feed[i]) (friend ? inMine : inFoe)[t] += hp;
-        else if (t < 0) { if (friend) { if (o === p) own[sim.home[i]] += hp; } else foeAt[sim.home[i]] += hp; }
+        if (t >= 0 && !sim.feed[i]) (friend ? inMine : inFoe)[t] += hp / CROWD;
+        else if (t < 0) { if (friend) { if (o === p) own[sim.home[i]] += hp / CROWD; } else foeAt[sim.home[i]] += hp / CROWD; }
       }
       const mine = S.filter(s => s.owner === p), bases = S.filter(s => own[s.i] > 0 && !s.gone && !s.titan);
       if (!bases.length) return out;
@@ -41,16 +41,16 @@ const Bots = (() => {
       const front = s => { let m = 1e9; for (const e of enemies) m = Math.min(m, D(s, e)); return m; };
       const spare = new Float64Array(n);
       for (const s of bases) {
-        const danger = s.owner === p ? Math.max(0, inFoe[s.i] * 1.15 - inMine[s.i] - s.hp * .5) : 0;
+        const danger = s.owner === p ? Math.max(0, inFoe[s.i] * 1.15 - inMine[s.i] - s.hp / CROWD * .5) : 0;
         spare[s.i] = Math.max(0, own[s.i] - danger - (s.owner === p && front(s) < 420 ? L.keep : 2));
-        if (s.job) spare[s.i] = Math.max(0, spare[s.i] - (s.job.need - s.job.got));
+        if (s.job) spare[s.i] = Math.max(0, spare[s.i] - (s.job.need - s.job.got) / CROWD);
       }
       // Don't fly into a storm ring that is about to pass.
       if (L.dodge && this.stormy(sim)) return out;
 
       // --- defend ---
       for (const s of S) if (sim.ally(s.owner, p) && inFoe[s.i] > 0) {
-        let lack = inFoe[s.i] * 1.1 - (sim.count(s.i, s.owner) + inMine[s.i] + s.hp * .6);
+        let lack = inFoe[s.i] * 1.1 - (sim.count(s.i, s.owner) / CROWD + inMine[s.i] + s.hp / CROWD * .6);
         if (lack <= 0) continue;
         if (L.powers && !s.shield && lack > 14 && sim.pl[p].charge >= RULES.veilCost && this.plans.includes('veil') && (this.plan === 'veil' || lack > 40 || sim.pl[p].charge >= RULES.chargeMax) && Math.random() < .5) { out.push([p, 'veil', s.i]); this.choose(); return out; }
         for (const b of bases.filter(b => b !== s && spare[b.i] > 4).sort((a, b) => D(a, s) - D(b, s))) {
@@ -70,14 +70,14 @@ const Bots = (() => {
         let cost, value;
         if (t.owner < 0) {
           const other = t.by >= 0 && !sim.ally(t.by, p);
-          cost = t.need + (other ? t.claim : -t.claim) + inFoe[t.i] * .8 - inMine[t.i];
+          cost = (t.need + (other ? t.claim : -t.claim)) / CROWD + inFoe[t.i] * .8 - inMine[t.i];
           value = t.kind === KIND.COMET ? 46 : 26 + t.size * 14 + (t.att ? 10 : 0);
           if (t.kind === KIND.COMET && d > 420) continue;
         } else {
-          const birds = Math.max(foeAt[t.i], sim.count(t.i, t.owner));
-          let help = 0; for (const e of enemies) if (e !== t && D(e, t) < 380) help += sim.count(e.i, e.owner);
-          cost = birds + t.hp + help * .4 * L.push + RULES.rate[t.level] * d / 85 + (t.att === ATT.WARD ? 14 + t.level * 6 : 0) + inFoe[t.i] * .6 - inMine[t.i];
-          value = 34 + t.level * 18 + (t.att ? 8 : 0); if (t.sleep) cost -= t.hp * .5;
+          const birds = Math.max(foeAt[t.i], sim.count(t.i, t.owner) / CROWD);
+          let help = 0; for (const e of enemies) if (e !== t && D(e, t) < 380) help += sim.count(e.i, e.owner) / CROWD;
+          cost = birds + t.hp / CROWD + help * .4 * L.push + RULES.rate[t.level] / CROWD * d / 85 + (t.att === ATT.WARD ? 12 + t.tier * 12 : 0) + inFoe[t.i] * .6 - inMine[t.i];
+          value = 34 + t.level * 18 + t.tier * 6; if (t.sleep) cost -= t.hp / CROWD * .5;
         }
         if (sim.goal && sim.goal.suns && sim.goal.suns.includes(t.i)) value *= 1.7;
         if (sim.goal && sim.goal.k === 'comets' && t.kind === KIND.COMET) value *= 2.5;
@@ -93,10 +93,11 @@ const Bots = (() => {
       const lit = best && best.t.owner < 0 && best.score > .62;
       const calm = mine.filter(s => !s.job && inFoe[s.i] < 6);
       if (!lit && Math.random() < L.grow) {
-        const g = calm.filter(s => s.level < s.size).sort((a, b) => (b.size - a.size) || (own[b.i] - own[a.i]))[0];
+        // Big suns first, and suns already on a path before new ones.
+        const g = calm.filter(s => sim.canUp(s)).sort((a, b) => (b.size - a.size) || (sim.upsOf(a) && !sim.upsOf(b) ? -1 : sim.upsOf(b) && !sim.upsOf(a) ? 1 : own[b.i] - own[a.i]))[0];
         if (g) {
-          const cost = RULES.growCost[g.level];
-          if (own[g.i] + inMine[g.i] >= cost * .6) { out.push([p, 'grow', g.i]); return out; }
+          const w = this.want[g.i], k = g.att || (this.want[g.i] = w || this.path(front(g), g)), cost = sim.upCost(p, g, k) / CROWD;
+          if (own[g.i] + inMine[g.i] >= cost * .6) { out.push([p, 'up', g.i, k]); this.want[g.i] = 0; return out; }
           // Too few birds there: call in the neighbours.
           let lack = cost - own[g.i] - inMine[g.i]; const pool = bases.filter(b => b !== g && spare[b.i] > 6 && D(b, g) < 700).sort((a, b) => D(a, g) - D(b, g));
           if (pool.reduce((a, b) => a + spare[b.i], 0) >= lack * .7) {
@@ -104,13 +105,7 @@ const Bots = (() => {
             return out;
           }
         }
-        const tune = calm.filter(s => s.level >= 2 && !s.att && own[s.i] >= RULES.attuneCost * .8)[0];
-        if (tune) {
-          const f = front(tune), k = f < 430 ? (Math.random() < .5 ? ATT.WARD : ATT.ANVIL) : (Math.random() < .8 ? ATT.BROOD : ATT.GALE);
-          out.push([p, 'attune', tune.i, k]); return out;
-        }
       }
-
       // --- attack ---
       if (best) {
         const all = [...own].reduce((a, b) => a + b, 0), room = mine.reduce((a, s) => a + full[s.level], 0);
@@ -134,6 +129,9 @@ const Bots = (() => {
       return out;
     }
 
+    /** Which path a sun should take: shooters and strong birds where rivals are near, nests and fast flocks behind. */
+    path(near, s) { if (this.paths) return this.paths[Math.floor(Math.random() * this.paths.length)]; return near < 430 ? (Math.random() < .5 ? ATT.WARD : ATT.ANVIL) : (Math.random() < .75 ? ATT.BROOD : ATT.GALE); }
+
     crosses(r, a, b) {
       let x, y;
       if (r.r) { const ia = Math.hypot(a.x - r.x, a.y - r.y) < r.r, ib = Math.hypot(b.x - r.x, b.y - r.y) < r.r; if (ia === ib) return false; let lo = 0, hi = 1; for (let i = 0; i < 8; i++) { const m = (lo + hi) / 2; if ((Math.hypot(a.x + (b.x - a.x) * m - r.x, a.y + (b.y - a.y) * m - r.y) < r.r) === ia) lo = m; else hi = m; } x = a.x + (b.x - a.x) * lo; y = a.y + (b.y - a.y) * lo; }
@@ -146,7 +144,7 @@ const Bots = (() => {
       let r = 1;
       for (const w of sim.map.wells || []) { const g = gap(w); if (g < 60) return 99; if (g < 150) r *= 1.5; }
       for (const s of sim.suns) if (s.kind === KIND.STORM && gap(s) < s.reach) {
-        const left = s.every - (sim.tick / BEAT - s.off + s.every) % s.every; if (left * 83 < d) return sim.pl[this.p].units > 260 ? 1.6 : 99;
+        const left = s.every - (sim.tick / BEAT - s.off + s.every) % s.every; if (left * 83 < d) return sim.pl[this.p].units > 260 * CROWD ? 1.6 : 99;
       }
       return r;
     }
@@ -163,7 +161,7 @@ const Bots = (() => {
         const b = bins.get(k) || { n: 0, x: 0, y: 0 }; b.n++; b.x += x; b.y += y; bins.set(k, b);
       }
       let m = null; for (const b of bins.values()) if (!m || b.n > m.n) m = b;
-      if (m && m.n >= 40) { out.push([this.p, 'flare', Math.round(m.x / m.n), Math.round(m.y / m.n)]); this.choose(); }
+      if (m && m.n >= 40 * CROWD) { out.push([this.p, 'flare', Math.round(m.x / m.n), Math.round(m.y / m.n)]); this.choose(); }
     }
   }
   return { Bot, LEVELS };

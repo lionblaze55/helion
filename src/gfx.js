@@ -5,7 +5,7 @@
  *   dust    a small feedback texture that birds and suns glow into; it drifts,
  *           swirls and fades, so flocks leave coloured wakes and territory shows
  *   shapes  one shader for every line, ring, well, gate, spark and shock wave
- *   suns    one quad each; the engraved rays tell level and attunement
+ *   suns    one quad each; the engraved rays tell level and path
  *   birds   one small quad each, wings drawn by distance formulas
  * Reads the sim, never changes it.
  */
@@ -158,8 +158,8 @@ void main(){ e=a.zw;ty=int(b.z+.5);sd=b.w;col=c;pr=d; float r=d.x; vec2 lim=ty==
   float an=q.x*6.2831853, rr=q.y<.5?max(0.,lim.x):min(lim.y,a.z)/cos(3.14159/${SEGS}.); p=vec2(cos(an),sin(an))*rr; vec2 w=a.xy+vec2(b.x*p.x-b.y*p.y,b.y*p.x+b.x*p.y); gl_Position=vec4(uM*(w-uC),0.,1.);}`;
 
   const VS_SUN = HEAD + `layout(location=0) in vec2 q; layout(location=1) in vec4 a; layout(location=2) in vec4 b; layout(location=3) in vec4 c; layout(location=4) in vec4 d; layout(location=5) in vec4 e;
-${WORLD} out vec2 p; flat out vec4 A,Bb,C,D,E; void main(){p=q*(e.z>.5?max(2.32,1.36+(.44+.17*min(b.w,3.4))*(c.x>1.5&&c.x<2.5?1.5:1.1)):2.35);A=a;Bb=b;C=c;D=d;E=e; gl_Position=vec4(uM*(a.xy+p*a.z-uC),0.,1.);}`;
-  // A: x y radius pulse | B: rgb level | C: attunement hp job size | D: claim rgb, claim | E: seed figure lit flash
+${WORLD} out vec2 p; flat out vec4 A,Bb,C,D,E; void main(){p=q*(e.z>.5?max(2.32,1.36+(.53+.17*min(b.w,3.4))*(c.x>1.5&&c.x<2.5?1.5:1.1)):2.35);A=a;Bb=b;C=c;D=d;E=e; gl_Position=vec4(uM*(a.xy+p*a.z-uC),0.,1.);}`;
+  // A: x y radius pulse | B: rgb level | C: path hp job size | D: claim rgb, claim | E: seed figure lit flash
   const FS_SUN = HEAD + `in vec2 p; flat in vec4 A,Bb,C,D,E; out vec4 o; uniform float t; uniform sampler2D N; uniform vec2 dn;
 const float TAU=6.28318;
 float arc(float d,float r,float w,float aa,float an,float f){return smoothstep(w+aa,w-aa,abs(d-r))*step(an,f);}
@@ -181,16 +181,17 @@ void main(){ float d=length(p), aa=fwidth(d)*.8+.0001, an=atan(p.y,p.x); vec3 co
     float lvl=-1.05+2.1*D.w; float side=dot(p,vec2(dn.y,-dn.x)); float y=-dot(p,dn)+(.05*sin(side*7.+t*3.)+.03*sin(side*12.-t*4.3))*step(.001,D.w); float fill=smoothstep(aa*2.,-aa*2.,y-lvl)*step(.001,D.w);
     vec3 liq=D.rgb*(.45+.75*n)+D.rgb*smoothstep(.10,0.,abs(y-lvl))*1.3; cold=mix(cold,liq,fill);
     float cres=smoothstep(.0,.16,length(p-vec2(-.42,-.18))-.92); hot=mix(hot,col*(.10+.10*n)+mix(col,vec3(1.),.4)*cres*.75,sl); vec3 b=mix(cold,hot,lit); b=mix(b,mix(col,vec3(1.),.7)*1.5,E.w*E.w*.9); c=b*body; al=body; }
+  float at=C.x;
   if(lit<.5){ float s=abs(fract(an/TAU*28.+t*.012)-.5); float r=smoothstep(.045+aa,.045-aa,abs(d-1.14))*smoothstep(.36,.28,s); vec3 rc=mix(vec3(.50,.62,.60),D.rgb*1.3,smoothstep(0.,.3,D.w)); c+=rc*r*.8; c+=vec3(.3,.4,.4)*smoothstep(.05,0.,abs(d-1.))*.35;
     c+=D.rgb*exp(-max(0.,d-1.)*2.4)*D.w*.5*(1.-body); }
-  else {
-    float o1=d-1.; float out1=(1.-body);
-    c+=col*exp(-o1*o1*30.)*out1*.22;
+  if(lit>.5||at>.5){
+    float o1=d-1.; if(lit<.5){ col=mix(vec3(.66,.76,.80),D.rgb*1.2,smoothstep(0.,.4,D.w)*.8); lv=1.2; } float out1=(1.-body);
+    c+=col*exp(-o1*o1*30.)*out1*.22*lit;
     // prominences: loops of fire that rise off the edge and fall back
-    if(d>.93&&d<1.75) for(float i=0.;i<floor(lv+.5);i++){ float per=5.+2.*h1(sd+i*3.7), k=(t+h1(sd*2.+i)*9.)/per, id=floor(k), life=fract(k); float a0=h1(id*1.7+i*5.1+sd)*TAU; vec2 q=vec2(p.x*cos(a0)+p.y*sin(a0),-p.x*sin(a0)+p.y*cos(a0)); float g=sin(life*3.14159); float w=.13+.10*h1(id+i), hh=.12+.34*g*(.6+.6*h1(id*2.3+i));
+    if(lit>.5&&d>.93&&d<1.75) for(float i=0.;i<floor(lv+.5);i++){ float per=5.+2.*h1(sd+i*3.7), k=(t+h1(sd*2.+i)*9.)/per, id=floor(k), life=fract(k); float a0=h1(id*1.7+i*5.1+sd)*TAU; vec2 q=vec2(p.x*cos(a0)+p.y*sin(a0),-p.x*sin(a0)+p.y*cos(a0)); float g=sin(life*3.14159); float w=.13+.10*h1(id+i), hh=.12+.34*g*(.6+.6*h1(id*2.3+i));
       vec2 e=vec2((q.x-.97)/hh,q.y/w); float r=length(e); float lo=smoothstep(.22,.0,abs(r-1.)*min(hh,w)*2.2)*step(.95,d)*step(0.,q.x); float fl=.6+.8*texture(N,vec2(atan(e.y,e.x)*.25-t*.12,id*.13)).r; c+=mix(col,vec3(1.),.35)*lo*g*fl*.85; }
-    // engraved ring and rays: count and length show the level, shape shows the attunement
-    float at=C.x, ri=1.2, n=6.+4.*floor(lv+.5), rot=t*.022; float breathe=.05*sin(t*1.3+floor((an/TAU+rot/TAU*2.)*n)*2.1); float len=(.24+.17*min(lv,3.4)+pul*.13+breathe)*(1.-sl*.62); float k=0.;
+    // engraved ring and rays: count and length show the level, shape shows the path
+    float ri=1.2, n=6.+4.*floor(lv+.5)+(at>.5&&lv<1.5?2.:0.), rot=t*.022; float breathe=.05*sin(t*1.3+floor((an/TAU+rot/TAU*2.)*n)*2.1); float len=(.24+.17*min(lv,3.4)+(at>.5?.09:0.)+pul*.13+breathe)*(1.-sl*.62); float k=0.;
     if(at>2.5&&at<3.5) rot+=(d-1.)*.75; 
     float u=(an/TAU+rot/TAU*2.)*n; float id=mod(floor(u),2.); u=fract(u); float tri=1.-abs(2.*u-1.);
     if(at<.5){ float L=len*(id<.5?1.:.68); float wv=id>.5?.12*sin((d-ri)*24.-t*3.):0.; tri=1.-abs(2.*fract(u+wv*.5)-1.); k=(tri*.95-(d-ri)/L)*L; }
@@ -199,14 +200,17 @@ void main(){ float d=length(p), aa=fwidth(d)*.8+.0001, an=atan(p.y,p.x); vec3 co
     else if(at<3.5) k=(tri-(d-ri)/(len*1.15))*len; 
     else k=min(ri+len*.62-d,(tri-.42)*.35); 
     float ray=smoothstep(-aa,aa,k)*smoothstep(ri-aa,ri+aa,d); float hol=at>.5&&at<1.5?smoothstep(.05,.05+aa*2.,k):0.; float edge=smoothstep(aa*3.,0.,abs(k))*ray;
-    float shine=.5+.5*sin(d*9.-t*4.+id*2.); vec3 rc=mix(col,vec3(1.),.10+.30*smoothstep(ri+len,ri,d)+.16*shine*pul); ray*=1.-hol*.62; c=mix(c,rc,ray*.86*(1.-al)); c+=mix(col,vec3(1.),.6)*edge*.20*(1.-al); al=max(al,ray*.65);
-    c+=mix(col,vec3(1.),.35)*smoothstep(.026+aa,.026-aa,abs(d-1.11))*(.55+pul*.3);
+    float shine=.5+.5*sin(d*9.-t*4.+id*2.); vec3 rc=mix(col,vec3(1.),.10+.30*smoothstep(ri+len,ri,d)+.16*shine*pul); ray*=1.-hol*.62; if(lit<.5) rc*=.88; c=mix(c,rc,ray*.86*(1.-al)); c+=mix(col,vec3(1.),.6)*edge*.20*(1.-al); al=max(al,ray*.65);
+    c+=mix(col,vec3(1.),.35)*smoothstep(.026+aa,.026-aa,abs(d-1.11))*(.55+pul*.3)*lit;
     if(at>1.5&&at<2.5) c+=col*smoothstep(.02+aa,.02-aa,abs(d-ri-len*1.42))*.8;
+    // the third step sets a spark on the tip of every ray
+    if(fract(C.w+.05)>.3&&at>.5){ float b=length(vec2((u-.5)*TAU*d/n,d-ri-len*1.12)); c+=mix(col,vec3(1.),.75)*(smoothstep(.045+aa,.045-aa,b)*1.2+exp(-b*b*160.)*.35); }
   }
   float ta=fract(atan(dot(p,vec2(-dn.y,dn.x)),-dot(p,dn))/TAU+1.);
   if(lit>.5&&C.y<.995){ c*=1.-.45*smoothstep(1.05,1.1,d)*smoothstep(1.3,1.25,d); c=mix(c,vec3(1.,.97,.9),arc(d,1.175,.055,aa,ta,C.y)); c+=vec3(.9,.25,.15)*arc(d,1.175,.04,aa,1.-ta,1.-C.y)*.7; }
   if(C.z>=0.){ c+=vec3(1.3)*arc(d,2.12,.035,aa,ta,C.z)+col*smoothstep(.02+aa,.02-aa,abs(d-2.12))*.4; float hd=length(p-2.12*(-dn*cos(C.z*TAU)+vec2(-dn.y,dn.x)*sin(C.z*TAU))); c+=mix(col,vec3(1.),.6)*exp(-hd*hd*60.)*1.2; }
-  for(float i=0.;i<C.w;i++){ vec2 sdv=vec2(-dn.y,dn.x); vec2 m=dn*(lit>.5?2.02:1.55)+sdv*(i-(C.w-1.)*.5)*.3; float q=length(p-m); float f=smoothstep(.085+aa,.085-aa,q)*(i<floor(lv+.5)?1.:0.)+smoothstep(.028+aa,.028-aa,abs(q-.085)); c+=mix(vec3(.6,.72,.7),mix(col,vec3(1.),.5),lit)*f*.95; }
+  float zs=floor(C.w+.05), up=floor(fract(C.w+.05)*10.);      // how many upgrades it has room for, and how many it has
+  for(float i=0.;i<zs;i++){ vec2 sdv=vec2(-dn.y,dn.x); vec2 m=dn*(lit>.5?2.02:1.55)+sdv*(i-(zs-1.)*.5)*.3; float q=length(p-m); float f=smoothstep(.085+aa,.085-aa,q)*(i<up?1.:0.)+smoothstep(.028+aa,.028-aa,abs(q-.085)); c+=mix(vec3(.6,.72,.7),mix(col,vec3(1.),.5),lit)*f*.95; }
   if(tided>.5){ vec2 mq=p-dn*-1.95; float md=length(mq)/.17; float mo=smoothstep(1.+aa*6.,1.-aa*6.,md); float cr2=smoothstep(-.05,.05,length(mq/.17-vec2(.55*(1.-sl)+2.*0.,0.)*(sl>.5?1.:2.4))-.92); vec3 mc=mix(vec3(.75,.88,.86),col,.25); c+=mc*mo*(sl>.5?max(.12,cr2):1.)*.9; }
   if(lit>.5&&d>1.1) c=min(c,vec3(1.35)); o=vec4(c*clamp(A.z*10.,0.,1.),al*clamp(A.z*10.,0.,1.));}`;
 
@@ -265,12 +269,21 @@ void main(){ mediump vec3 c=(texture(S,uv).rgb+texture(G,uv).rgb*.42)*(1.+lift);
   const VS_TEXT = HEAD + `layout(location=0) in vec2 q; layout(location=1) in vec4 a; layout(location=2) in vec4 b; layout(location=3) in vec4 c; ${WORLD} uniform vec2 scr; out vec2 uv; flat out vec3 col; void main(){ uv=vec2(mix(b.x,b.y,q.x*.5+.5),.5-q.y*.5); col=c.rgb; vec2 px=a.zw+vec2(q.x*b.z,-q.y*b.w); gl_Position=vec4(uM*(a.xy-uC)+px/scr*vec2(2.,-2.),0.,1.);}`;
   const FS_TEXT = HEAD + `in vec2 uv; flat in vec3 col; out vec4 o; uniform sampler2D S; void main(){ vec2 g=texture(S,uv).rg; float a=max(g.g,min(1.,g.r*1.5)*.85); o=vec4(col*g.g,a);}`;
   // Digits come from a small picture: red holds a soft shadow, green the letter itself.
-  let digits = null; const GLYPH = {}, FS = 56;
+  let digits = null; const GLYPH = {}, FS = 56, AW = 1400;
   function makeDigits() {
-    const c = document.createElement('canvas'), pad = 14, chars = '0123456789?'; c.width = 1024; c.height = 96; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 96); g.font = `700 ${FS}px "Alegreya Sans", sans-serif`; g.textBaseline = 'alphabetic'; let x = 0;
-    for (const ch of chars) { const w = Math.ceil(g.measureText(ch).width); GLYPH[ch] = { u0: x / 1024, u1: (x + w + pad * 2) / 1024, w, full: w + pad * 2 }; g.save(); g.beginPath(); g.rect(x, 0, w + pad * 2, 96); g.clip(); g.globalCompositeOperation = 'lighter'; g.fillStyle = '#f00'; g.shadowColor = '#f00'; g.shadowBlur = 10; for (let i = 0; i < 3; i++) g.fillText(ch, x + pad, 66); g.shadowBlur = 0; g.fillStyle = '#0f0'; g.fillText(ch, x + pad, 66); g.restore(); x += w + pad * 2 + 4; }
+    const c = document.createElement('canvas'), pad = 14, chars = '0123456789?'; c.width = AW; c.height = 96; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, AW, 96); g.font = `700 ${FS}px "Alegreya Sans", sans-serif`; g.textBaseline = 'alphabetic'; let x = 0;
+    for (const ch of chars) { const w = Math.ceil(g.measureText(ch).width); GLYPH[ch] = { u0: x / AW, u1: (x + w + pad * 2) / AW, w, full: w + pad * 2 }; g.save(); g.beginPath(); g.rect(x, 0, w + pad * 2, 96); g.clip(); g.globalCompositeOperation = 'lighter'; g.fillStyle = '#f00'; g.shadowColor = '#f00'; g.shadowBlur = 10; for (let i = 0; i < 3; i++) g.fillText(ch, x + pad, 66); g.shadowBlur = 0; g.fillStyle = '#0f0'; g.fillText(ch, x + pad, 66); g.restore(); x += w + pad * 2 + 4; }
+    ['', 'brood', 'ward', 'gale', 'anvil'].forEach((k, i) => {      // red: a dark disc, green: a rim and the emblem
+      if (!k) return; g.fillStyle = '#f00'; g.beginPath(); g.arc(x + 48, 48, 44, 0, 7); g.fill(); g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = '#0f0'; g.lineWidth = 3.5; g.beginPath(); g.arc(x + 48, 48, 41, 0, 7); g.stroke();
+      g.translate(x + 18, 18); g.scale(2.5, 2.5); g.lineWidth = 2.1; g.lineCap = g.lineJoin = 'round'; g.stroke(new Path2D(ICON[k])); g.restore(); GLYPH['*' + i] = { u0: x / AW, u1: (x + 96) / AW, w: 96, full: 96 }; x += 100;
+    });
     if (digits) gl.deleteTexture(digits); digits = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, digits); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  }
+  /** The emblem of the path a sun is on, up and to the left of it: pale while unlit, in its owner's colour once lit. */
+  function badge(s, p, c) {
+    if (B.text.n >= B.text.cap) return; const g = GLYPH['*' + s.att], R = s.r * cam.s, z = Math.max(10.5, Math.min(17, R * .66)), o = R * 1.16 + z * .55, d = B.text.d; let i = B.text.n++ * 12;
+    d[i++] = p.x; d[i++] = p.y; d[i++] = -o; d[i++] = -o; d[i++] = g.u0; d[i++] = g.u1; d[i++] = z; d[i++] = z; d[i++] = c[0]; d[i++] = c[1]; d[i++] = c[2]; d[i] = 1;
   }
   /** str centred on a map position, moved by (ox, oy) screen pixels. */
   function text(wx, wy, ox, oy, str, size, col) {
@@ -418,6 +431,12 @@ gl.bindFramebuffer(gl.FRAMEBUFFER, sky.f); paint(skyId, { px: sky.w, map: sw }, 
   function shock(x, y, r, col, life, w, a = 1, bend = 0) { shocks.push({ x, y, r, col, t: 0, life, w, a, bend, now: 0, s: Math.random() }); }
   /** Embers drawn back into the sun that threw them. */
   function embers(s, col, n) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = 90 + Math.random() * 150; if (parts.length < PMAX) parts.push({ x: s.x, y: s.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, col, t: 1.7, life: 1.7, size: 5, home: s }); } }
+  /** A sun caving in: it shrinks, trembles and swallows the light around it. Returns its size. */
+  function caveIn(s, p, c, al, dt) {
+    const u = Math.max(0, Math.min(1, 1 - (s.fall - al) / RULES.fallTime)), R = s.r * (5.2 - 3.6 * u); flash.set(s.i, .15 + u * u * .85);
+    for (let k = Math.floor(dt * 150 + Math.random()); k > 0 && parts.length < PMAX; k--) { const a = Math.random() * 6.283, d = R * (.75 + Math.random() * .4), x = Math.cos(a), y = Math.sin(a), v = d / .38; parts.push({ x: p.x + x * d, y: p.y + y * d, vx: -x * v - y * 60, vy: -y * v + x * 60, col: Math.random() < .3 ? [1.6, 1.6, 1.6] : c, t: .36, life: .36, size: 7 }); }
+    shape(B.high, p.x, p.y, R + 20, R + 20, 1, 0, T.SHOCK, .4, c, .35 + u * .5, R, 5 + u * 5); p.x += (Math.random() - .5) * 5 * u; p.y += (Math.random() - .5) * 5 * u; return 1 - .78 * u * u;
+  }
   /** Turn what happened in the sim this tick into light. */
   function events(sim, ev, colorOf) {
     // While nothing is being drawn (a host's hidden tab, say) effects would only pile up.
@@ -432,6 +451,11 @@ gl.bindFramebuffer(gl.FRAMEBUFFER, sky.f); paint(skyId, { px: sky.w, map: sw }, 
         case 'capture': { const c = colorOf(e[2]); beams.push({ s, col: c, t: 0, life: 1.25, a: Math.random() * 6 }); burst(s.x, s.y, 40, 260, c, 1, 9); burst(s.x, s.y, 16, 120, [1.6, 1.6, 1.6], .8, 6); embers(s, c, 26); shock(s.x, s.y, s.r * 7.5, c, 1.1, 10, 1.2, 26); shock(s.x, s.y, s.r * 4, [1.4, 1.4, 1.4], .5, 5, .8); flash.set(e[1], 1); pop.set(e[1], 0); lift = Math.max(lift, .10); if (e[3] >= 0) burst(s.x, s.y, 24, 330, colorOf(e[3]), .8, 7); break; }
         case 'grown': { const c = colorOf(e[2]); beams.push({ s, col: c, t: 0, life: 1, a: Math.random() * 6 }); embers(s, c, 34); shock(s.x, s.y, s.r * 5.5, c, .9, 9, 1.1, 16); flash.set(e[1], 1); pop.set(e[1], 0); break; }
         case 'attuned': { const c = colorOf(e[2]); for (let i = 0; i < 3; i++) shock(s.x, s.y, s.r * (3 + i * 1.3), c, .6 + i * .2, 4); burst(s.x, s.y, 28, 150, [1.4, 1.4, 1.4], .8, 6); embers(s, c, 18); flash.set(e[1], 1); pop.set(e[1], .3); break; }
+        case 'fall': { const c = colorOf(e[2]); shock(s.x, s.y, s.r * 3, [1.2, 1.2, 1.2], .4, 4, .8); flash.set(e[1], .5); break; }
+        case 'collapse': {      // everything it had drawn in comes out at once
+          const c = colorOf(e[2]); lift = Math.max(lift, .20); shock(s.x, s.y, s.r * 5, [2, 2, 2], .45, 14, 1, 34); shock(s.x, s.y, s.r * 9, c, 1.1, 12, 1.2, 26); shock(s.x, s.y, s.r * 13, c, 1.7, 7, .6);
+          shapesNow.push({ x: s.x, y: s.y, r: s.r * 5, col: c, t: .45 }); burst(s.x, s.y, 80, 380, c, 1.2, 10); burst(s.x, s.y, 36, 190, [1.7, 1.7, 1.7], .9, 7); for (let i = 0; i < 2; i++) beams.push({ s, col: c, t: -i * .1, life: 1.3, a: i * 2.4 }); flash.set(e[1], 1); pop.set(e[1], 0); break;
+        }
         case 'comet': { const c = colorOf(e[2]); burst(s.x, s.y, 70, 280, c, 1.1, 10); shock(s.x, s.y, 190, c, 1, 10); break; }
         case 'bolt': { const p = e[2]; let x = s.x, y = s.y; for (let i = 0; i < p.length; i += 2) { bolts.push({ x1: x, y1: y, x2: p[i], y2: p[i + 1], col: colorOf(s.owner), t: .24, s: Math.random() }); burst(p[i], p[i + 1], 4, 90, colorOf(s.owner), .35, 5); x = p[i]; y = p[i + 1]; } grow.set(e[1], 1); break; }
         case 'flare': { const c = colorOf(e[1]); lift = .22; const FR = e[4] || RULES.flareRadius; shock(e[2], e[3], FR * 1.25, [2, 2, 2], .55, 18, 1, 34); shapesNow.push({ x: e[2], y: e[3], r: FR * 1.5, col: c, t: .5 }); shock(e[2], e[3], FR * 1.7, c, .9, 9); burst(e[2], e[3], 90, 260, c, .9, 10); burst(e[2], e[3], 30, 120, [1, 1, 1], .7, 8); break; }
@@ -506,11 +530,11 @@ gl.bindFramebuffer(gl.FRAMEBUFFER, sky.f); paint(skyId, { px: sky.w, map: sw }, 
       const c = z.c; let fl = flash.get(s.i) || 0, gr = grow.get(s.i) || 0; flash.set(s.i, Math.max(0, fl - dt * 2.4)); grow.set(s.i, Math.max(0, gr - dt * 3));
       // suns swell into view as a match opens, and spring when they change hands or grow
       const ia = Math.max(0, Math.min(1, (introT - .15 - Math.hypot(p.x - map.w / 2, p.y - map.h / 2) / 1400) / .75)), spring = v => v >= 1 ? 1 : 1 + 2.4 * Math.pow(v - 1, 3) + 1.4 * Math.pow(v - 1, 2); let pp = pop.has(s.i) ? pop.get(s.i) + dt * 1.7 : 1; if (pp >= 1) pop.delete(s.i); else pop.set(s.i, pp);
-      const size = Math.max(.001, spring(ia)) * (pp < 1 ? 1 + .34 * Math.sin(pp * 9.4) * (1 - pp) * (1 - pp) : 1);
+      const size = Math.max(.001, spring(ia)) * (pp < 1 ? 1 + .34 * Math.sin(pp * 9.4) * (1 - pp) * (1 - pp) : 1) * (s.fall ? caveIn(s, p, c, al, dt) : 1);
       const pulse = Math.min(1.3, (lit ? beat : 0) + gr), cc = s.by >= 0 ? colorOf(s.by) : ASH;
-      const v = [p.x, p.y, s.r * size * (1 + pulse * .04 + fl * .08), pulse, c[0], c[1], c[2], z.lv, s.att, z.hp > .985 ? 1 : z.hp, z.job, s.size, cc[0], cc[1], cc[2], lit ? 0 : z.cl, s.i * .37, (s.fig ? 1 : 0) + (s.tide ? 2 : 0) + (z.sl > .01 ? Math.min(.99, z.sl) * .5 : 0), lit ? 1 : 0, fl]; z.sl += (+!!s.sleep - z.sl) * (1 - Math.exp(-dt * 3));
+      const v = [p.x, p.y, s.r * size * (1 + pulse * .04 + fl * .08), pulse, c[0], c[1], c[2], z.lv, s.att, z.hp > .985 ? 1 : z.hp, z.job, s.size + (lit && !s.titan ? .1 * (sim.cfg.attune === false ? s.level : s.tier) : 0), cc[0], cc[1], cc[2], lit ? 0 : z.cl, s.i * .37, (s.fig ? 1 : 0) + (s.tide ? 2 : 0) + (z.sl > .01 ? Math.min(.99, z.sl) * .5 : 0), lit ? 1 : 0, fl]; z.sl += (+!!s.sleep - z.sl) * (1 - Math.exp(-dt * 3));
       bd.set(v, bi); bi += 20; B.suns.n++;
-      if (lit) { pt(p.x, p.y, 74 + s.level * 16, c, (.017 + .006 * s.level) * step * (1 + beat * .5)); if (s.att === ATT.WARD) shape(low, p.x, p.y, sim.wardReach(s) + 8, sim.wardReach(s) + 8, 1, 0, T.RING, 0, c, s.sleep ? .06 : .20, sim.wardReach(s), .8, 70, .01); }
+      if (lit) { pt(p.x, p.y, 74 + s.level * 16, c, (.017 + .006 * s.level) * step * (1 + beat * .5)); if (s.att === ATT.WARD) shape(low, p.x, p.y, sim.wardReach(s) + 8, sim.wardReach(s) + 8, 1, 0, T.RING, 0, c, s.sleep ? .06 : .20, sim.wardReach(s), .8, 70, .01); if (s.att === ATT.BROOD && s.tier > 2) shape(low, p.x, p.y, RULES.nearReach + 8, RULES.nearReach + 8, 1, 0, T.RING, 0, c, .13, RULES.nearReach, .8, 90, -.006); if (s.att === ATT.WARD && s.tier > 2) shape(low, p.x, p.y, sim.wardReach(s) + 8, sim.wardReach(s) + 8, 1, 0, T.RING, 0, c, .16, sim.wardReach(s) * .94, .8, 46, -.03); }
       if (view.goal && view.goal.includes(s.i)) shape(low, p.x, p.y, s.r * 2.5 + 42, s.r * 2.5 + 42, 1, 0, T.CROWN, 0, [1, .96, .86], .85, s.r * 2.5 + 18);
       if (s.titan && lit) { const w = s.every ? Math.max(0, ((sim.tick + al) / BEAT - s.off + s.every) % s.every - (s.every - 3)) / 3 : 0; shape(low, p.x, p.y, s.r * 4.2, s.r * 4.2, Math.cos(time * .12), Math.sin(time * .12), T.RING, 0, c, .5 + w * .5, s.r * 2.42, 2.2, 36, .05); shape(low, p.x, p.y, s.r * 4.2, s.r * 4.2, 1, 0, T.RING, 0, c, .35 + w * .6, s.r * 2.62, 1.1, 0, 0); if (s.every) shape(low, p.x, p.y, s.reach + 20, s.reach + 20, 1, 0, T.RING, 0, c, .10 + w * .3, s.reach, .9, 60, .02); }
       if (s.shield) shape(high, p.x, p.y, 110, 110, 1, 0, T.VEIL, 0, mix(c, [1, 1, 1], .55), Math.min(1, s.shield / 20) * .8, s.r + RULES.veilRadius);
@@ -568,8 +592,8 @@ gl.bindFramebuffer(gl.FRAMEBUFFER, sky.f); paint(skyId, { px: sky.w, map: sw }, 
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     use(P.star); gl.uniform1f(P.star.u.k, cam.s * dpr); bindTex(1, sky.t, P.star.u.S); gl.uniform2f(P.star.u.lo, -MX, -MY); gl.uniform2f(P.star.u.sz, sw, sh); gl.bindVertexArray(B.stars.vao); gl.drawArrays(gl.POINTS, 0, B.stars.n); const layer = q => { if (q.heavy.n) { use(P.heavy); q.heavy.draw(); } if (q.ring.n) { use(P.ring); q.ring.draw(); } if (q.thin.n) { use(P.thin); q.thin.draw(); } }; layer(low); use(P.sun); gl.uniform2f(P.sun.u.dn, cam.rot ? -1 : 0, cam.rot ? 0 : 1); B.suns.draw(true); use(P.bird); gl.uniform1f(P.bird.u.calm, calm); B.birds.draw(); layer(high); gl.bindVertexArray(null);
     if (post) finish();
-    if (view.labels || view.tally) { // numbers stay out of the glow, so they are always crisp
-      B.text.n = 0; if (view.tally) text(view.tally.x, view.tally.y, 0, view.tally.up, String(view.tally.n), 24, [1, 1, 1]); if (view.labels) for (const s of S) { const l = view.labels[s.i]; if (!l || !l.t) continue; const p = ip(s); text(p.x, p.y, 0, 0, l.t, 17, [1, 1, 1]); if (l.up.length) { let x = -(l.up.length - 1) * 15; for (const v of l.up) { text(p.x, p.y, x, -s.r * cam.s * 1.9 - 12, v[0], 15, colorOf(v[1])); x += 30; } } }
+    { // numbers and emblems stay out of the glow, so they are always crisp
+      B.text.n = 0; for (const s of S) if (s.att && !s.gone && s.kind === KIND.SUN) badge(s, ip(s), s.owner >= 0 ? mix(colorOf(s.owner), [1, 1, 1], .45) : [.90, .95, .98]); if (view.tally) text(view.tally.x, view.tally.y, 0, view.tally.up, String(view.tally.n), 24, [1, 1, 1]); if (view.labels) for (const s of S) { const l = view.labels[s.i]; if (!l || !l.t) continue; const p = ip(s); text(p.x, p.y, 0, 0, l.t, 17, [1, 1, 1]); if (l.up.length) { let x = -(l.up.length - 1) * 15; for (const v of l.up) { text(p.x, p.y, x, -s.r * cam.s * 1.9 - 12, v[0], 15, colorOf(v[1])); x += 30; } } }
       if (B.text.n) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(P.text.p); u = P.text.u; gl.uniformMatrix2fv(u.uM, false, M); gl.uniform2f(u.uC, cam.x, cam.y); gl.uniform2f(u.scr, W, H); bindTex(0, digits, u.S); B.text.draw(); gl.bindVertexArray(null); }
     }
     pace(view.raw);

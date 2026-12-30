@@ -1,4 +1,4 @@
-// 10,000 birds: how long a tick takes, how big a full copy is, and whether a copy carries on identically.
+// 20,000 birds: how long a tick takes, how big a full copy is, and whether a copy carries on identically.
 const { Sim, Maps, Bots, KIND } = require('./load');
 const now = () => Number(process.hrtime.bigint()) / 1e6; let bad = 0;
 function fill(id) {

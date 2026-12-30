@@ -11,8 +11,12 @@
  */
 const TPS = 30;          // ticks per second at normal speed
 const BEAT = 24;         // ticks per beat; suns hatch birds on the beat
-const MAX_UNITS = 10000; // for the whole match: four players at the highest limit
+const MAX_UNITS = 20000; // for the whole match: four players at the highest limit
 const MAX_PLAYERS = 4;
+
+/* Birds per bird. Maps, campaign levels and the bots' judgement count in flocks of this many, so that how full the sky
+ * gets can be changed here without touching a single map. */
+const CROWD = 2;
 
 const ATT = { NONE: 0, BROOD: 1, WARD: 2, GALE: 3, ANVIL: 4 };
 const KIND = { SUN: 0, COMET: 1, STORM: 2 };
@@ -20,26 +24,31 @@ const KIND = { SUN: 0, COMET: 1, STORM: 2 };
 // Everything worth tweaking for balance lives here.
 const RULES = {
   radius: [0, 23, 31, 41, 62],    // by sun size; size and level 4 are titans
-  need: [0, 16, 28, 44],          // birds to light an unlit sun, by size
-  hp: [0, 30, 60, 100, 400],      // by level
-  rate: [0, 0.85, 1.5, 2.3, 2.7], // birds per beat, by level
-  growCost: [0, 45, 85],          // from level 1, from level 2
-  attuneCost: 35,
+  need: [0, 32, 56, 88],          // birds to light an unlit sun, by size
+  hp: [0, 60, 120, 200, 800],      // by level
+  rate: [0, 1.7, 3, 4.6, 5.4], // birds per beat, by level
+  // Birds for a sun's first, second and third upgrade, by path. The greedy paths cost more and leave a sun easier to take.
+  upCost: [[90, 160, 240], [120, 220, 320], [70, 130, 200], [80, 140, 220], [100, 190, 280]],    // 0: matches without paths
+  pathHp: [1, 0.7, 1.35, 1, 1],
+  fallTime: 30,                   // collapsing a sun: ticks until it bursts
   figureBonus: 1.3,               // hatching, when you hold a whole figure
-  broodRate: 1.5, anvilRate: 0.72,
-  orbitSpeed: 78, speed: 104, galeSpeed: 165, gustMul: 2,
-  wardRange: 185, wardWait: [0, 40, 34, 26, 26], wardKills: [0, 2, 3, 4, 5],
+  // What the four paths do at each step. Step 0 is a sun without a path.
+  broodRate: [1, 1.5, 2, 2], nearRate: 1.3, nearReach: 300,       // III: your other suns this close hatch faster
+  anvilRate: [1, 0.75, 1, 1], forge: 16,                          // III: this many resting birds get armour each beat
+  galeStrike: 2, galeAll: 1.3,                                    // II: how hard its birds hit a sun. III: how much faster every bird you have flies
+  orbitSpeed: 78, speed: 104, galeSpeed: 185, gustMul: 2,
+  wardRange: [0, 190, 235, 235], wardWait: [0, 34, 28, 26], wardKills: [0, 6, 13, 15], wardSlow: 0.5,   // III: rivals in reach fly this fast
   // Charge fills three equal steps. Gust takes one, veil two, flare all three. It comes with time alone, about 20 seconds
   // a step, so it can be planned with; a constellation adds a third and a comet is worth one step.
   step: 30, chargeMax: 90, chargePerBeat: 1.2, chargePerFigure: 0.4,
   gustCost: 30, gustBeats: 8,
   veilCost: 60, veilBeats: 12, veilRadius: 46,
   flareCost: 90, flareRadius: 110, flareDelay: BEAT,
-  cometNeed: 24, cometGift: 30, cometCharge: 30,
+  cometNeed: 48, cometGift: 60, cometCharge: 30,
   stormReach: 330, stormSpeed: 5.2,   // px per tick
   wellReach: 200, wellMouth: 24,
-  titanGuard: 130,                // birds around a titan; they never leave it
-  playerCap: 2500,                // birds per player; a match can choose another limit (cfg.cap). Suns have no limit
+  titanGuard: 260,                // birds around a titan; they never leave it
+  playerCap: 5000,                // birds per player; a match can choose another limit (cfg.cap). Suns have no limit
   nightBeat: 600, nightRate: 1.5,     // the long night: after 8 minutes the leader hatches faster, so no match drags on
 };
 
@@ -102,9 +111,9 @@ class Sim {
     for (let p = 0; p < this.np; p++) for (let k = 0; k < this.mod[p].suns; k++) {
       const h = this.suns.find(s => s.owner === p); let b = null, bd = 1e18;
       for (const s of this.suns) if (h && s.owner < 0 && s.kind === KIND.SUN) { const d = (s.x - h.x) * (s.x - h.x) + (s.y - h.y) * (s.y - h.y); if (d < bd) { bd = d; b = s; } }
-      if (b) { b.owner = p; b.level = 1; b.hp = RULES.hp[1]; b.start = 8; }
+      if (b) { b.owner = p; b.level = 1; b.hp = RULES.hp[1]; b.start = 8 * CROWD; }
     }
-    { const got = new Set(); for (const s of this.suns) if (s.owner >= 0 && !got.has(s.owner)) { got.add(s.owner); s.start += this.mod[s.owner].start; } }
+    { const got = new Set(); for (const s of this.suns) if (s.owner >= 0 && !got.has(s.owner)) { got.add(s.owner); s.start += this.mod[s.owner].start * CROWD; } }
     for (const s of this.suns) if (s.owner >= 0) {
       for (let k = 0; k < (s.start || 0); k++) this._spawn(s.i, s.owner);
     }
@@ -113,22 +122,24 @@ class Sim {
 
   _makeSun(s, i) {
     const size = s.titan ? 4 : s.z || 1, owner = s.o == null || s.o >= this.np ? -1 : s.o;
-    const level = owner >= 0 ? (s.titan ? 4 : Math.min(size, s.l || 1)) : 0;
+    const level = owner >= 0 ? (s.titan ? 4 : Math.min(size, s.l || 1)) : 0, att = this.cfg.attune === false ? 0 : s.a || 0, titan = (s.titan || 0) * CROWD;
     const o = {
       i, kind: s.storm ? KIND.STORM : KIND.SUN, x: s.x, y: s.y, r: s.storm ? 24 : RULES.radius[size],
-      dx: 0, dy: 0, size, level, owner, hp: owner >= 0 ? s.titan || RULES.hp[level] : 0,
-      need: s.need || RULES.need[size], claim: 0, by: -1,
-      att: this.cfg.attune === false ? 0 : s.a || 0, acc: 0, cool: 0, shield: 0, stream: -1, streamBy: -1,
-      job: null, start: s.n == null ? 20 : s.n,
+      dx: 0, dy: 0, size, level, owner, hp: owner >= 0 ? titan || Math.ceil(RULES.hp[level] * RULES.pathHp[att]) : 0,
+      need: s.need ? s.need * CROWD : RULES.need[size], claim: 0, by: -1,
+      fall: 0,                          // ticks left while it collapses
+      att, tier: att ? (titan ? 1 : Math.max(1, level - 1)) : 0,   // its path, and how far along: 0 to 3
+      acc: 0, cool: 0, shield: 0, stream: -1, streamBy: -1,
+      job: null, start: (s.n == null ? 20 : s.n) * CROWD,
       every: s.storm || s.pulse || 0, off: s.off || 0, reach: s.reach || RULES.stormReach,
-      titan: s.titan || 0,              // a titan's full health; 0 for ordinary suns
+      titan,              // a titan's full health; 0 for ordinary suns
       tide: s.tide ? { ...s.tide } : null, sleep: s.tide ? s.tide.o >= s.tide.p / 2 : false, orb: s.orb ? { ...s.orb } : null, gone: false,
     };
     if (o.orb) this._placeOrbiting(o);
     return o;
   }
   _makeComet(c) {
-    const o = this._makeSun({ x: c.x1, y: c.y1, z: 1, need: RULES.cometNeed }, this.suns ? this.suns.length : 0);
+    const o = this._makeSun({ x: c.x1, y: c.y1, z: 1, need: RULES.cometNeed / CROWD }, this.suns ? this.suns.length : 0);
     o.i = this.suns.length; o.kind = KIND.COMET; o.r = 15; o.gone = true; o.path = { ...c };
     return o;
   }
@@ -145,10 +156,15 @@ class Sim {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   }
   /** A sun's full health. */
-  hpOf(s) { return s.titan || RULES.hp[s.level]; }
-  growCost(p, s) { return Math.ceil(RULES.growCost[s.level] * this.mod[p].cost); }
-  attuneCost(p) { return Math.ceil(RULES.attuneCost * this.mod[p].cost); }
-  canAttune(p, s) { return this.cfg.attune !== false && !s.titan && s.level >= (this.mod[p].early ? 1 : 2); }
+  hpOf(s) { return s.titan || Math.ceil(RULES.hp[s.level] * RULES.pathHp[s.att]); }
+  /** A sun has room for as many upgrades as its size. The first one picks a path; each also makes it a level bigger while it can grow.
+   *  In matches without paths a sun just grows. */
+  upsOf(s) { return this.cfg.attune === false ? s.level - 1 : s.tier; }
+  roomOf(s) { return this.cfg.attune === false ? s.size - 1 : Math.min(3, s.size); }
+  canUp(s) { return !s.titan && s.owner >= 0 && s.kind === KIND.SUN && this.upsOf(s) < this.roomOf(s); }
+  /** Anything that has upgrades can be collapsed, down to a plain sun of level 1. What they cost is gone. */
+  canFall(s) { return !s.titan && s.owner >= 0 && s.kind === KIND.SUN && !s.fall && (this.cfg.attune === false ? s.level > 1 : s.tier > 0); }
+  upCost(p, s, path) { const k = this.upsOf(s); return Math.ceil(RULES.upCost[this.cfg.attune === false ? 0 : s.att || path | 0][k] * this.mod[p].cost * (k === 0 && this.mod[p].early ? 0.5 : 1)); }
   ally(a, b) { return a >= 0 && b >= 0 && this.team[a] === this.team[b]; }
 
   // ---- birds ---------------------------------------------------------------
@@ -157,7 +173,7 @@ class Sim {
     const s = this.suns[si], i = this.n++, a = this.rnd(), c = dcos(a), d = dsin(a);
     this.x[i] = this.px[i] = s.x + c * s.r * 0.7; this.y[i] = this.py[i] = s.y + d * s.r * 0.7;
     this.vx[i] = this.pvx[i] = c * 120; this.vy[i] = this.pvy[i] = d * 120;
-    this.ph[i] = this.rnd(); this.own[i] = p; this.hp[i] = s.att === ATT.ANVIL || (this.mod[p].tough > 0 && this.rnd() < this.mod[p].tough) ? 2 : 1;
+    this.ph[i] = this.rnd(); this.own[i] = p; this.hp[i] = (s.att === ATT.ANVIL && this.ally(s.owner, p)) || (this.mod[p].tough > 0 && this.rnd() < this.mod[p].tough) ? 2 : 1;
     this.id[i] = this.nextId++; this.fast[i] = 0; this.home[i] = si; this.tgt[i] = -1; this.way[i] = -1; this.feed[i] = 0;
     return i;
   }
@@ -197,12 +213,15 @@ class Sim {
     for (let i = 0; i < this.n && c < num; i++) {
       if (this.own[i] !== p || this.home[i] !== from || this.tgt[i] >= 0) continue;
       this.tgt[i] = to; this.way[i] = w; this.feed[i] = feed ? 1 : 0;
-      this.fast[i] = !feed && s.att === ATT.GALE && this.ally(s.owner, p) ? 1 : 0;
+      this.fast[i] = feed ? 0 : this._wind(s, p);
       c++;
     }
     this.cnt[from * MAX_PLAYERS + p] -= c;
     return c;
   }
+
+  /** Birds setting out from a friendly Gale. 1: fast, 2: fast and strikes hard. */
+  _wind(s, p) { return s.att === ATT.GALE && this.ally(s.owner, p) ? (s.tier > 1 ? 2 : 1) : 0; }
 
   // ---- orders --------------------------------------------------------------
   /** Orders are small arrays: [player, kind, ...]. Bad or stale ones are ignored. */
@@ -225,7 +244,7 @@ class Sim {
         for (let i = 0; i < this.n; i++) {
           if (this.own[i] !== p || this.feed[i] || !want.has(this.id[i])) continue; const s = S[this.home[i]], rests = this.tgt[i] < 0;
           if (rests ? s === t || (s.titan && s.owner === p) : this.tgt[i] === t.i) continue;      // already there, or a titan's guard
-          if (rests) { this.cnt[s.i * MAX_PLAYERS + p]--; this.fast[i] = s.att === ATT.GALE && this.ally(s.owner, p) ? 1 : 0; }
+          if (rests) { this.cnt[s.i * MAX_PLAYERS + p]--; this.fast[i] = this._wind(s, p); }
           this.tgt[i] = t.i; this.way[i] = rests ? this._route(s.x, s.y, t) : this._route(this.x[i], this.y[i], t); k++;
         }
         if (k) this.ev.push(['send', p, -1, t.i, k]);
@@ -240,20 +259,18 @@ class Sim {
         }
         return;
       }
-      case 'grow': {                     // [p,'grow',sun]
-        const s = sun(c[2]); if (!s || s.owner !== p || s.level >= s.size || s.job) return;
-        s.job = { k: 0, need: this.growCost(p, s), got: 0 }; this._pull(s); return;
+      case 'up': {                       // [p,'up',sun,path]  the next upgrade. The path counts only for the first: it is for good
+        const s = sun(c[2]); if (!s || s.owner !== p || s.job || s.fall || !this.canUp(s)) return;
+        const k = this.cfg.attune === false ? 0 : s.att || c[3] | 0; if (this.cfg.attune !== false && !(k >= 1 && k <= 4)) return;
+        s.job = { k, need: this.upCost(p, s, k), got: 0 }; this._pull(s); return;
       }
-      case 'attune': {                   // [p,'attune',sun,type]
-        const s = sun(c[2]); if (!s || s.owner !== p || !this.canAttune(p, s) || s.job) return;
-        if (!(c[3] >= 1 && c[3] <= 4) || s.att === c[3]) return;
-        s.job = { k: c[3] | 0, need: this.attuneCost(p), got: 0 }; this._pull(s); return;
-      }
-      case 'stop': {                     // [p,'stop',sun]  cancel growing / attuning
+      case 'stop': {                     // [p,'stop',sun]  cancel an upgrade
         const s = sun(c[2]); if (!s || s.owner !== p) return;
-        s.job = null;
-        for (let i = 0; i < this.n; i++) if (this.feed[i] && this.tgt[i] === s.i) { this.tgt[i] = -1; this.feed[i] = 0; }
-        return;
+        this._unfeed(s); return;
+      }
+      case 'collapse': {                 // [p,'collapse',sun]  it caves in, and bursts a second later
+        const s = sun(c[2]); if (!s || s.owner !== p || !this.canFall(s)) return;
+        this._unfeed(s); s.fall = RULES.fallTime; this.ev.push(['fall', s.i, p]); return;
       }
       case 'flare': {                    // [p,'flare',x,y]
         if (me.charge < RULES.flareCost || !isFinite(c[2]) || !isFinite(c[3])) return;
@@ -273,6 +290,14 @@ class Sim {
       }
     }
   }
+  /** Drop a sun's job. Birds on their way into it go back to circling. */
+  _unfeed(s) { s.job = null; for (let i = 0; i < this.n; i++) if (this.feed[i] && this.tgt[i] === s.i) { this.tgt[i] = -1; this.feed[i] = 0; } }
+  /** The end of a collapse: a plain sun again, and the birds around it thrown out in all directions. */
+  _burst(s) {
+    s.att = s.tier = 0; s.level = 1; s.hp = Math.min(s.hp, this.hpOf(s)); s.acc = 0;
+    for (let i = 0; i < this.n; i++) if (this.home[i] === s.i && this.tgt[i] < 0) { const dx = this.x[i] - s.x, dy = this.y[i] - s.y, d = Math.sqrt(dx * dx + dy * dy) || 1; this.vx[i] += dx / d * 320; this.vy[i] += dy / d * 320; }
+    this.ev.push(['collapse', s.i, s.owner]);
+  }
   /** Send circling birds into their own sun until its job is paid for. */
   _pull(s) {
     let inb = 0;
@@ -290,6 +315,7 @@ class Sim {
     for (const s of this.suns) {
       if (s.orb) this._placeOrbiting(s);
       if (s.shield) s.shield--;
+      if (s.fall && --s.fall === 0) this._burst(s);
       if (s.kind === KIND.COMET) this._comet(s);
     }
     for (const p of this.pl) if (p.gust) p.gust--;
@@ -317,6 +343,7 @@ class Sim {
     }
     this.lead = lead;
     if (this.map.waves) this._wave(b, this.map.waves);
+    const nests = S.filter(s => s.att === ATT.BROOD && s.tier > 2 && s.owner >= 0);
     for (const s of S) {
       if (s.every && b % s.every === s.off && (s.kind === KIND.STORM || (s.titan && s.owner >= 0))) {
         this.rings.push({ x: s.x, y: s.y, r: s.r, max: s.reach, own: s.titan ? s.owner : -1 }); this.ev.push(['storm', s.i]);
@@ -329,10 +356,11 @@ class Sim {
       }
       const p = s.owner;
       // Damaged suns mend themselves, faster with birds around to spare.
-      if (s.hp < this.hpOf(s)) s.hp = Math.min(this.hpOf(s), s.hp + (this.count(s.i, p) > 8 ? 2 : 1) * this.mod[p].mend);
-      let rate = s.sleep || this.map.still ? 0 : RULES.rate[s.level] * this.mod[p].rate;
-      if (s.att === ATT.BROOD) rate *= RULES.broodRate;
-      if (s.att === ATT.ANVIL) rate *= RULES.anvilRate;
+      if (s.hp < this.hpOf(s)) s.hp = Math.min(this.hpOf(s), s.hp + (this.count(s.i, p) > 8 * CROWD ? 2 : 1) * CROWD * this.mod[p].mend);
+      let rate = s.sleep || s.fall || this.map.still ? 0 : RULES.rate[s.level] * this.mod[p].rate;
+      if (s.att === ATT.BROOD) rate *= RULES.broodRate[s.tier];
+      if (s.att === ATT.ANVIL) { rate *= RULES.anvilRate[s.tier]; if (s.tier > 2) this._forge(s); }
+      if (nests.some(q => q !== s && this.ally(q.owner, p) && !q.sleep && (q.x - s.x) * (q.x - s.x) + (q.y - s.y) * (q.y - s.y) < RULES.nearReach * RULES.nearReach)) rate *= RULES.nearRate;
       if (s.fig) rate *= RULES.figureBonus;
       if (lead >= 0 && this.team[p] === lead) rate *= RULES.nightRate;
       s.acc += rate;
@@ -351,11 +379,17 @@ class Sim {
     this.pl.forEach((p, i) => { if (!p.out) p.charge = Math.min(RULES.chargeMax, p.charge + RULES.chargePerBeat * this.mod[i].charge); });
   }
 
+  /** An Anvil III gives armour to birds resting there, a few each beat. */
+  _forge(s) {
+    let k = RULES.forge;
+    for (let i = 0; i < this.n && k > 0; i++) if (this.home[i] === s.i && this.tgt[i] < 0 && this.hp[i] === 1 && this.ally(this.own[i], s.owner)) { this.hp[i] = 2; k--; }
+  }
+
   /** Wild flocks come in from the edge of the map, more each time, and go for the nearest lit sun. */
   _wave(b, w) {
     if (b < w.first || (b - w.first) % w.every || (w.last && b > w.last)) return;
     const p = this.wild.indexOf(true); if (p < 0) return;
-    const k = (b - w.first) / w.every, n = Math.min(w.max || 400, w.n + w.add * k), at = w.all ? w.from : [w.from[k % w.from.length]];
+    const k = (b - w.first) / w.every, n = Math.min(w.max || 400, w.n + w.add * k) * CROWD, at = w.all ? w.from : [w.from[k % w.from.length]];
     for (const [x, y] of at) {
       const t = this._prey(x, y, p); if (t < 0) return;
       for (let i = 0; i < n && this.n < MAX_UNITS; i++) {
@@ -387,6 +421,8 @@ class Sim {
     const { x, y, px, py, vx, vy, ph, own, home, tgt, way, feed, fast, hp } = this;
     const S = this.suns, map = this.map, dt = 1 / TPS, tt = this.tick / TPS;
     const cur = map.currents || [], wells = map.wells || [], gates = map.gates, reefs = map.reefs, anyWild = this.wild.includes(true);
+    const thorns = S.filter(s => s.att === ATT.WARD && s.tier > 2 && s.owner >= 0 && !s.sleep);     // Wards that slow rivals down
+    const lift = this.pl.map((_, p) => S.some(s => s.att === ATT.GALE && s.tier > 2 && s.owner === p) ? RULES.galeAll : 1);     // a Gale III carries the whole flock
     for (let i = 0; i < this.n; i++) {
       px[i] = x[i]; py[i] = y[i]; this.pvx[i] = vx[i]; this.pvy[i] = vy[i];
       let ti = tgt[i], ax, ay, k;
@@ -397,7 +433,7 @@ class Sim {
         const s = S[home[i]];
         x[i] += s.dx; y[i] += s.dy;
         const dx = x[i] - s.x, dy = y[i] - s.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
-        const lane = s.r + 13 + ph[i] * (16 + s.size * 9 + Math.min(90, Math.sqrt(this.cnt[home[i] * MAX_PLAYERS + own[i]]) * 2.1)) + 5 * dsin(tt * 0.31 + ph[i] * 7);
+        const lane = (s.fall ? 0.3 + 0.7 * s.fall / RULES.fallTime : 1) * (s.r + 13 + ph[i] * (16 + s.size * 9 + Math.min(110, Math.sqrt(this.cnt[home[i] * MAX_PLAYERS + own[i]]) * 2.1)) + 5 * dsin(tt * 0.31 + ph[i] * 7));
         const w = RULES.orbitSpeed * (0.85 + 0.3 * ph[i]), pull = Math.max(-2, Math.min(2, (lane - d) * 0.06));
         ax = (-dy / d + dx / d * pull) * w; ay = (dx / d + dy / d * pull) * w; k = 0.12;
       } else {
@@ -424,7 +460,8 @@ class Sim {
           } else if (d < t.r + 2) { this._hit(i, t); continue; }
         }
         let sp = fast[i] ? RULES.galeSpeed : RULES.speed;
-        if (feed[i]) sp = 130; else { sp *= this.mod[own[i]].speed; if (this.pl[own[i]].gust) sp *= RULES.gustMul; }
+        if (feed[i]) sp = 130; else { sp *= this.mod[own[i]].speed * lift[own[i]]; if (this.pl[own[i]].gust) sp *= RULES.gustMul;
+          for (const w of thorns) if (!this.ally(w.owner, own[i])) { const R = this.wardReach(w); if ((w.x - x[i]) * (w.x - x[i]) + (w.y - y[i]) * (w.y - y[i]) < R * R) { sp *= RULES.wardSlow; break; } } }
         // The flock breathes: each bird sways across its line of flight.
         const near = Math.min(1, d / 140), sway = near * (0.55 * dsin(tt * 0.42 + ph[i] * 0.35) + (ph[i] - 0.5) * 0.7 * dsin(tt * 0.23 + ph[i] * 3));
         ax = (dx / d - dy / d * sway) * sp; ay = (dy / d + dx / d * sway) * sp; k = 0.14;
@@ -464,14 +501,14 @@ class Sim {
     if (s.hp < this.hpOf(s)) { s.hp++; this.ev.push(['fed', s.i, 0]); return; }
     s.job.got++; this.ev.push(['fed', s.i, s.job.got / s.job.need]);
     if (s.job.got < s.job.need) return;
-    if (s.job.k === 0) { s.level++; s.hp = RULES.hp[s.level]; this.ev.push(['grown', s.i, s.owner]); }
-    else { s.att = s.job.k; this.ev.push(['attuned', s.i, s.owner]); }
+    if (s.job.k) { s.att = s.job.k; s.tier++; } if (s.level < s.size) s.level++; s.hp = this.hpOf(s);
+    this.ev.push([s.job.k ? 'attuned' : 'grown', s.i, s.owner]);
     s.job = null;
     for (let j = 0; j < this.n; j++) if (this.feed[j] && this.tgt[j] === s.i) { this.tgt[j] = -1; this.feed[j] = 0; }
   }
   /** A bird strikes a sun that is not on its side. */
   _hit(i, s) {
-    const p = this.own[i]; let pow = this.hp[i];
+    const p = this.own[i]; let pow = this.hp[i] * (this.fast[i] === 2 ? RULES.galeStrike : 1);
     this.hp[i] = 0;
     if (s.kind === KIND.STORM) return;
     if (s.owner < 0) {
@@ -495,11 +532,12 @@ class Sim {
     }
     if (s.titan) { s.titan = 0; s.every = 0; s.size = 3; this.ev.push(['titan', s.i, p]); }
     if (this.wild[p]) {                  // wild flocks only put suns out
-      s.owner = -1; s.level = 0; s.hp = 0; s.claim = 0; s.by = -1; s.acc = 0; s.job = null; s.stream = -1; s.shield = 0; s.fig = false; this.ev.push(['snuffed', s.i, was]);
+      s.owner = -1; s.level = s.att = s.tier = s.fall = 0; s.hp = 0; s.claim = 0; s.by = -1; s.acc = 0; s.job = null; s.stream = -1; s.shield = 0; s.fig = false; this.ev.push(['snuffed', s.i, was]);
       for (let j = 0; j < this.n; j++) if (this.home[j] === s.i && this.own[j] !== p && (this.tgt[j] < 0 || this.feed[j])) { this.tgt[j] = s.i; this.feed[j] = 0; this.way[j] = -1; }
       return;
     }
-    s.owner = p; s.level = level; s.hp = Math.ceil(RULES.hp[level] * 0.4);
+    if (was >= 0) s.att = s.tier = 0;    // a captured sun forgets its path, so its new owner can choose
+    s.owner = p; s.level = level; s.fall = 0; s.hp = Math.ceil(this.hpOf(s) * 0.4);
     s.claim = 0; s.by = -1; s.acc = 0; s.job = null; s.stream = -1; s.shield = 0; s.fig = false;
     this.ev.push(['capture', s.i, p, was]);
     // Birds still circling for the other side turn and fight for it.
@@ -559,12 +597,12 @@ class Sim {
     if (this.mod[by].recruit > 0 && this.rnd() < this.mod[by].recruit) k.joined++;
   }
 
-  wardReach(s) { return RULES.wardRange * (1 + .15 * this.mod[s.owner].ward) * (s.titan ? 1.3 : 1); }
+  wardReach(s) { return RULES.wardRange[s.tier] * (1 + .15 * this.mod[s.owner].ward) * (s.titan ? 1.3 : 1); }
   _wards() {
     for (const s of this.suns) {
-      if (s.att !== ATT.WARD || s.owner < 0 || s.sleep) continue;
+      if (s.att !== ATT.WARD || s.owner < 0 || s.sleep || s.fall) continue;
       if (s.cool > 0) { s.cool--; continue; }
-      let left = RULES.wardKills[s.level] + this.mod[s.owner].ward, fx = s.x, fy = s.y; const reach = this.wardReach(s);
+      let left = RULES.wardKills[s.tier] + this.mod[s.owner].ward * CROWD, fx = s.x, fy = s.y; const reach = this.wardReach(s);
       const path = [];
       while (left-- > 0) {
         let bd = path.length ? 55 * 55 : reach * reach, b = -1;
@@ -577,7 +615,7 @@ class Sim {
         fx = this.x[b]; fy = this.y[b]; path.push(fx, fy);
         this.hp[b]--; if (!this.hp[b]) this._killed(b, s.owner);
       }
-      if (path.length) { s.cool = RULES.wardWait[s.level]; this.ev.push(['bolt', s.i, path]); }
+      if (path.length) { s.cool = RULES.wardWait[s.tier]; this.ev.push(['bolt', s.i, path]); }
     }
   }
 
@@ -675,7 +713,7 @@ class Sim {
     let h = this.tick | 0; const mix = v => { h = (Math.imul(h, 31) + (v | 0)) | 0; };
     mix(this.n); mix(this.seed); mix(this.nextId);
     for (let i = 0; i < this.n; i++) { mix(this.id[i]); mix(this.x[i] * 64); mix(this.y[i] * 64); mix(this.tgt[i] * 8 + this.own[i]); }
-    for (const s of this.suns) { mix(s.hp * 8); mix(s.owner * 16 + s.level); mix(s.claim); mix(s.x * 16); }
+    for (const s of this.suns) { mix(s.hp * 8); mix(s.owner * 16 + s.level); mix(s.att * 4 + s.tier); mix(s.fall); mix(s.claim); mix(s.x * 16); }
     return h;
   }
   save() {

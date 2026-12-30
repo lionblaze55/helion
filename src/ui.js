@@ -1,12 +1,12 @@
 /* ui.js - menus, touch and mouse controls, the in-match display, saved progress. */
-const VERSION = '3.6.0';   // the app and the release take their version from here
+const VERSION = '3.7.0';   // the app and the release take their version from here
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // Line icons, 24 x 24.
 const ICON = {
   grow: 'M12 3c1 4 5 5.500 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 .3 1.500 1 2 1.800 2C10.500 8 11 5.500 12 3z', brood: 'M12 12c-3-4-3-7 0-9 3 2 3 5 0 9zM12 12c4-3 7-3 9 0-2 3-5 3-9 0zM12 12c3 4 3 7 0 9-3-2-3-5 0-9zM12 12c-4 3-7 3-9 0 2-3 5-3 9 0z',
   ward: 'M12 2l2 6 6-3-3 6 5 1-5 2 3 6-6-3-2 5-2-5-6 3 3-6-5-2 5-1-3-6 6 3z', gale: 'M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7a2 2 0 1 1-2 2', anvil: 'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM8 11h8M12 7v9',
-  flare: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 1v4M12 19v4M1 12h4M19 12h4M4 4l3 3M17 17l3 3M20 4l-3 3M7 17l-3 3', veil: 'M4 18a8 8 0 0 1 16 0M1.500 18a10.500 10.500 0 0 1 21 0M9 18a3 3 0 0 1 6 0', gust: 'M4 6l6 6-6 6M12 6l6 6-6 6', bolt: 'M13 2L5 14h6l-1 8 8-12h-6z',
+  flare: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 1v4M12 19v4M1 12h4M19 12h4M4 4l3 3M17 17l3 3M20 4l-3 3M7 17l-3 3', veil: 'M4 18a8 8 0 0 1 16 0M1.500 18a10.500 10.500 0 0 1 21 0M9 18a3 3 0 0 1 6 0', gust: 'M4 6l6 6-6 6M12 6l6 6-6 6', bolt: 'M13 2L5 14h6l-1 8 8-12h-6z', collapse: 'M3 3l6 6M9 4.500V9H4.500M21 3l-6 6M15 4.500V9h4.500M3 21l6-6M9 19.500V15H4.500M21 21l-6-6M15 19.500V15h4.500',
   titan: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 1v2M12 21v2M1 12h2M21 12h2', tide: 'M19 14.500A8 8 0 1 1 10.500 4a6.500 6.500 0 0 0 8.500 10.500z', reef: 'M4 15l3-4 4 1 1 4-3 3-4-1zM14 8l3-3 3 2-1 4-4 0zM16 16l3-1 2 3-2 2-3-1z',
   zone: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9 10l3 1-2 2zM14 13l3 1-2 2zM13 7l2.500.8-1.700 1.700z', pointer: 'M6 3l12 9-5.500 1.200L16 20l-2.600 1.100-3.300-6.600L6 18z', well: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM4 12a8 8 0 0 1 14-5M20 12a8 8 0 0 1-14 5', gate: 'M6 5a4 7 0 1 0 0 14 4 7 0 0 0 0-14zM18 5a4 7 0 1 0 0 14 4 7 0 0 0 0-14z', ringreef: 'M12 3a9 9 0 0 1 9 9M12 21a9 9 0 0 1-9-9M20 15l-2 3M4 9l2-3M15 20l2-1M9 4L7 5', comet: 'M16 5a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM13 11l-9 8M12 8L5 12M16 12l-5 7', undo: 'M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3', redo: 'M16 5l4 4-4 4M20 9H10a5 5 0 0 0 0 10h3',
   sun: 'M12 7.500a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9zM12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2', down: 'M7 10l5 5 5-5',
@@ -14,7 +14,12 @@ const ICON = {
   pause: 'M8 5v14M16 5v14', back: 'M15 5l-7 7 7 7', x: 'M6 6l12 12M18 6L6 18', stream: 'M3 12h3M9 12h3M15 12h5M17 8l4 4-4 4', drag: 'M5 19a2.500 2.500 0 1 0 0-.1M8 16l8-8M11 7h6v6', figure: 'M4 18l5-10 6 6 5-10M4 18h.01M9 8h.01M15 14h.01M20 4h.01', send: 'M4 12h14M13 6l6 6-6 6',
 };
 const icon = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n]}"/></svg>`;
-const ATTS = [null, { n: 'Brood', i: 'brood', d: 'hatches faster' }, { n: 'Ward', i: 'ward', d: 'shoots rivals' }, { n: 'Gale', i: 'gale', d: 'fast flocks' }, { n: 'Anvil', i: 'anvil', d: 'birds take two hits' }];
+// The four paths of a sun. d: in two or three words, up: what each step brings.
+const ATTS = [null,
+  { n: 'Brood', i: 'brood', d: 'hatches fast, easily lost', up: ['hatches 50% faster, but is easy to take', 'hatches twice as fast', 'your other suns nearby hatch faster too'] },
+  { n: 'Ward', i: 'ward', d: 'shoots rivals, sturdy', up: ['shoots rivals that come close', 'shoots further and hits more', 'slows rivals in its reach to half speed'] },
+  { n: 'Gale', i: 'gale', d: 'fast, hard-hitting flocks', up: ['birds setting out from here fly fast', 'and strike suns twice as hard', 'all your birds fly faster, everywhere'] },
+  { n: 'Anvil', i: 'anvil', d: 'birds that take two hits', up: ['birds take two hits, but hatch slower', 'no longer hatches slower', 'gives armour to birds resting here'] }], ROMAN = ['', 'I', 'II', 'III'];
 const POWERS = [{ k: 'gust', n: 'Gust', cost: () => RULES.gustCost }, { k: 'veil', n: 'Veil', cost: () => RULES.veilCost }, { k: 'flare', n: 'Flare', cost: () => RULES.flareCost }];
 const MEDAL_NEED = [0, 4, 12, 24, 40, 64];   // medals that unlock each wing shape
 
@@ -85,7 +90,9 @@ function onEvents(ev, s) {
     case 'strike': if (mine(e[2]) || mine(s.suns[e[1]].owner)) Snd.play('strike'); break;
     case 'capture': if (e[2] === me) { Snd.play('capture'); buzz(25); } else if (e[3] === me) { lostSun = true; Snd.play('lose'); buzz(60); } else Snd.play('far'); if (ringSun === e[1]) closeRing(); break;
     case 'grown': if (mine(e[2])) Snd.play('grown'); if (ringSun === e[1]) closeRing(); break;
-    case 'attuned': if (mine(e[2])) Snd.play('attuned'); break;
+    case 'attuned': if (mine(e[2])) Snd.play('attuned'); if (ringSun === e[1]) closeRing(); break;
+    case 'fall': Snd.play('fall'); if (ringSun === e[1]) closeRing(); break;
+    case 'collapse': Snd.play('flare'); if (e[2] === me) buzz(50); break;
     case 'aim': Snd.play('aim'); break; case 'flare': Snd.play('flare'); buzz(40); break; case 'veil': Snd.play('veil'); break; case 'gust': Snd.play('gust'); break;
     case 'gate': if (mine(e[1])) Snd.play('gate'); break; case 'bolt': Snd.play('bolt'); break; case 'storm': Snd.play('storm'); break;
     case 'cometIn': toast('A comet is crossing'); break;
@@ -146,7 +153,7 @@ function playLevel(k) {
 let hintStep = 0;
 const HINTS = {
   'first-light': [[() => true, 'Press your sun and drag to an unlit one', m => m.sim.n && Array.prototype.some.call(m.sim.tgt.subarray(0, m.sim.n), (t, i) => t >= 0 && m.sim.own[i] === 0)], [() => true, 'When it is full, the sun is yours', m => m.sim.pl[0].suns > 1], [() => true, 'Each sun you light hatches more birds. Light another', m => m.sim.pl[0].suns > 2], [() => true, 'Now drag across the sky over some of your birds, then tap a sun to send just those', () => zoned], [() => true, 'Birds in flight can be selected and sent elsewhere too. Take the rival sun', m => m.sim.suns[4].hp < 30 || m.sim.suns[4].owner !== 1]],
-  'taller-flames': [[() => true, 'Tap your sun, then choose Grow', m => m.sim.suns[0].job || m.sim.suns[0].level > 1], [() => true, 'Birds dive in until it is paid for', m => m.sim.suns[0].level > 1], [() => true, 'Bigger suns hatch faster and hold more birds. Now spread out', m => m.sim.pl[0].suns > 3]],
+  'taller-flames': [[() => true, 'Tap your sun and pick a path', m => m.sim.suns[0].job || m.sim.suns[0].tier > 0], [() => true, 'Birds dive in until it is paid for', m => m.sim.suns[0].tier > 0], [() => true, 'It grew as well: bigger suns hatch faster. Now spread out', m => m.sim.pl[0].suns > 3]],
 };
 function tellHint() { const h = level && HINTS[level.id]; let t = ''; if (h && match) { while (h[hintStep] && h[hintStep][2](match)) hintStep++; if (h[hintStep]) t = h[hintStep][1]; } if (aiming) t = aiming === 'veil' ? 'Tap the sun to veil' : 'Tap where the flare should land'; else if (lacking && performance.now() - lackAt < 2200) t = lackSay; if (!t) t = firstGlass(); if ($('hint').textContent !== t) $('hint').textContent = t; }
 /** The first time Gust lights up, on the first few matches, one line explains the glass. */
@@ -164,8 +171,8 @@ const swatches = (attr, val, used) => `<div class="sw">${Gfx.HEX.map((h, i) => `
 const wingRow = () => { const m = Save.medals(); return `<div class="wg">${Gfx.WINGS.map((w, i) => `<button data-do="wing" data-v="${i}" aria-pressed="${D.wing === i}" ${m < MEDAL_NEED[i] ? 'disabled' : ''}>${w}${m < MEDAL_NEED[i] ? ', ' + MEDAL_NEED[i] + ' medals' : ''}</button>`).join('')}</div>`; };
 const opt = (v, t, cur) => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${esc(t)}</option>`;
 // Parts of the game a custom or online match can go without.
-const PARTS = [['figures', 'Constellations', 'constellations'], ['powers', 'Powers: Gust, Veil, Flare', 'powers'], ['attune', 'Attuning suns', 'attuning']];
-const CAPS = [500, 1000, 2500];
+const PARTS = [['figures', 'Constellations', 'constellations'], ['powers', 'Powers: Gust, Veil, Flare', 'powers'], ['attune', 'Paths: Brood, Ward, Gale, Anvil', 'paths']];
+const CAPS = [1000, 2500, 5000];
 const SPEEDS = [[.75, 'Calm'], [1, 'Normal'], [1.4, 'Fast']];
 
 const SCREENS = {
@@ -199,7 +206,7 @@ const SCREENS = {
     O.forEach((o, i) => { const g = Voyage.sky(r, o); preview($('v' + i), g.map, dress(g.seats).map(q => Gfx.HEX[q.color]), g.cfg.goal); });
   },
   help() {
-    const H = [['zone', 'Select', 'Drag across the sky to open a square. Every bird of yours inside it is selected, whether it is circling a sun or already flying. Settings can turn the square into a circle or a loop.'], ['send', 'Send', 'Tap any sun and the selected birds go there. Tap one of your own to call them back. A flock can change its mind as often as you like.'], ['drag', 'All at once', 'Drag from your sun to another to send everything that circles it. Drag through several of your suns to send from all of them. Tap a sun twice, or the screen with three fingers, to select every bird you have.'], ['stream', 'Streams', 'Hold the drag over its target for a moment. Birds will keep flying there on their own.'], ['grow', 'Grow', 'Tap your sun to grow it. The dots under a sun show how big it can get.'], ['brood', 'Attune', 'From level 2, a sun can become a Brood (hatches faster), Ward (shoots), Gale (fast flocks) or Anvil (birds take two hits).'], ['figure', 'Constellations', 'Dotted lines join suns into constellations. Hold every sun in one and they all hatch 30% faster.'], ['gust', 'Gust', 'One step of charge. Everything you have in flight goes twice as fast for eight beats.'], ['veil', 'Veil', 'Two steps of charge. No rival bird can reach the chosen sun for twelve beats.'], ['flare', 'Flare', 'The whole glass. After a beat of warning, it burns every rival bird in a circle.'], ['titan', 'Titans', 'Huge suns whose guard never leaves them. Wear one down with everything you have, and it becomes yours.'], ['tide', 'Sleeping suns', 'Suns with a small moon sleep half the time. Asleep they hatch nothing and take double damage.'], ['reef', 'Reefs', 'Part of any flock that crosses the rocks is lost. The gaps are safe.']];
+    const H = [['zone', 'Select', 'Drag across the sky to open a square. Every bird of yours inside it is selected, whether it is circling a sun or already flying. Settings can turn the square into a circle or a loop.'], ['send', 'Send', 'Tap any sun and the selected birds go there. Tap one of your own to call them back. A flock can change its mind as often as you like.'], ['drag', 'All at once', 'Drag from your sun to another to send everything that circles it. Drag through several of your suns to send from all of them. Tap a sun twice, or the screen with three fingers, to select every bird you have.'], ['stream', 'Streams', 'Hold the drag over its target for a moment. Birds will keep flying there on their own.'], ['grow', 'Upgrade', 'Tap your sun to upgrade it. The first upgrade picks a path. Each upgrade also makes it bigger, as far as its size allows. The dots under a sun show how many it has room for.'], ...ATTS.slice(1).map((a, k) => [a.i, a.n, a.up.map((u, j) => `${ROMAN[j + 1]}: ${u}`).join('. ') + `. Costs ${RULES.upCost[k + 1].join(', ')} birds.`]), ['x', 'Losing a sun', 'A captured sun shrinks by a level and forgets its path, so its new owner can pick one.'], ['collapse', 'Collapse', 'Changed your mind? Open the card of an upgraded sun and choose Collapse. It caves in, bursts a second later and is a plain sun of level 1 again. The birds you spent on it are gone.'], ['figure', 'Constellations', 'Dotted lines join suns into constellations. Hold every sun in one and they all hatch 30% faster.'], ['gust', 'Gust', 'One step of charge. Everything you have in flight goes twice as fast for eight beats.'], ['veil', 'Veil', 'Two steps of charge. No rival bird can reach the chosen sun for twelve beats.'], ['flare', 'Flare', 'The whole glass. After a beat of warning, it burns every rival bird in a circle.'], ['titan', 'Titans', 'Huge suns whose guard never leaves them. Wear one down with everything you have, and it becomes yours.'], ['tide', 'Sleeping suns', 'Suns with a small moon sleep half the time. Asleep they hatch nothing and take double damage.'], ['reef', 'Reefs', 'Part of any flock that crosses the rocks is lost. The gaps are safe.']];
     open(`<div class="screen solid"><div class="wrap">${bar('How to play')}<div class="help">${H.map(h => `<div>${icon(h[0])}<h3>${h[1]}</h3><p>${h[2]}</p></div>`).join('')}</div>
     <p class="note" style="margin-top:22px">Birds of rival colours destroy each other one for one. Powers share one glass that fills in three equal steps, about 20 seconds each. Gust takes one step, Veil takes two, and Flare takes the whole glass. Holding a constellation fills it a third faster, and a comet gives a whole step. Pinch or scroll to zoom. With a mouse, the right button sends too, and Shift adds to what is selected. On a keyboard: Q, W, E are the powers, Space selects everything, Esc lets go or pauses.</p></div></div>`, 'help');
   },
@@ -279,7 +286,7 @@ let attempt = 0, lastRoom = null, againT = 0;
 function dropRoom() { attempt++; clearTimeout(againT); lastRoom = null; if (room) { if (lobby) room.all({ k: 'bye' }); room.close(); } room = null; lobby = null; lobbyView = null; }
 /** Host: a built-in map by id, or 'my:<id>' for one from the workshop. */
 function chooseMap(k) { const own = /^my:/.test(k) && D.maps.find(m => 'my:' + m.id === k); lobby.set.custom = own ? Files.map(own) : null; lobby.set.home = 0; lobby.set.map = own || Maps.VERSUS.some(v => v.id === k) ? k : 'compass'; }
-function customMatch(map) { if (typeof map === 'string') { D.sky.map = map; Save.put(); } dropRoom(); if (match) leaveMatch(); if (!demo) startDemo(); lobby = new Lobby(meCard()); seat = 0; chooseMap(D.sky.map); Object.assign(lobby.set, { mode: D.sky.mode, cap: CAPS.includes(D.sky.birds) ? D.sky.birds : 2500 }); for (const p of PARTS) lobby.set[p[0]] = D.sky[p[0]] !== false; const own = lobby.set.custom, seats = own ? Files.players(own) : 4; for (const b of D.sky.bots.filter(b => b != null).slice(0, seats - 1)) lobby.addBot(b); if (own && !lobby.seats[1]) lobby.addBot(1); pushLobby(); show('lobby'); }
+function customMatch(map) { if (typeof map === 'string') { D.sky.map = map; Save.put(); } dropRoom(); if (match) leaveMatch(); if (!demo) startDemo(); lobby = new Lobby(meCard()); seat = 0; chooseMap(D.sky.map); Object.assign(lobby.set, { mode: D.sky.mode, cap: CAPS.includes(D.sky.most) ? D.sky.most : 5000 }); for (const p of PARTS) lobby.set[p[0]] = D.sky[p[0]] !== false; const own = lobby.set.custom, seats = own ? Files.players(own) : 4; for (const b of D.sky.bots.filter(b => b != null).slice(0, seats - 1)) lobby.addBot(b); if (own && !lobby.seats[1]) lobby.addBot(1); pushLobby(); show('lobby'); }
 /** Host: tell everyone who is here and what is chosen. */
 function pushLobby() {
   if (!lobby) return; lobbyView = lobby.view(); if (room) { lobby.seats.forEach((s, i) => { if (s && s.id) room.send(s.id, { k: 'lobby', v: lobbyView, you: i }); }); if (room.info) room.info(lobby.count()); }
@@ -325,7 +332,7 @@ function hostLoses(id) {
 let startInfo = null; const wire = s => ({ ...s, slots: s.slots.map(({ id, token, ...r }) => r) });
 function startMatch() {
   if (!lobby || lobby.problem()) return; startInfo = lobby.start(); const online = !!room;
-  if (!online) { D.sky = { map: lobby.set.map, mode: lobby.set.mode, birds: lobby.set.cap, figures: lobby.set.figures, powers: lobby.set.powers, attune: lobby.set.attune, bots: [1, 2, 3].map(i => lobby.seats[i] ? lobby.seats[i].level : null) }; Save.put(); }
+  if (!online) { D.sky = { map: lobby.set.map, mode: lobby.set.mode, most: lobby.set.cap, figures: lobby.set.figures, powers: lobby.set.powers, attune: lobby.set.attune, bots: [1, 2, 3].map(i => lobby.seats[i] ? lobby.seats[i].level : null) }; Save.put(); }
   lobby.playing = true; pushLobby(); if (online) startInfo.slots.forEach((s, i) => { if (s.id) room.send(s.id, { k: 'go', me: i, s: wire(startInfo) }); });
   begin({ role: online ? 'host' : 'solo', me: 0, link: room, ...startInfo, map: JSON.parse(JSON.stringify(startInfo.map)) });
 }
@@ -422,7 +429,7 @@ function hud() {
   goalLine(m, s);
   if (aiming && !input && performance.now() - aimedAt > 8000) { aiming = null; view.aim = null; }
   if (m.me >= 0) charge(s.pl[m.me]);
-  flockLine(); tellHint();
+  flockLine(); tellHint(); ringNews();
 }
 /** What there is to do, and how far along it is. */
 function goalLine(m, s) {
@@ -461,21 +468,38 @@ function setLabels() {
     for (let p = 0; p < s.np; p++) { const c = s.count(i, p); if (p !== q.owner && c > 1) l.up.push([String(c), p]); }
   });
 }
-// the ring of choices around a tapped sun
-function openRing(i) {
-  closeRing(); const m = match, s = m && m.sim.suns[i]; if (!s || s.owner !== m.me || s.kind !== KIND.SUN) return; const L = [];
-  if (s.job) L.push(['stop', 'x', 'Cancel']); else { if (s.level < s.size) L.push(['grow', 'grow', 'Grow ' + m.sim.growCost(m.me, s)]); if (m.sim.canAttune(m.me, s)) for (let a = 1; a < 5; a++) if (s.att !== a) L.push(['att' + a, ATTS[a].i, ATTS[a].n + ' ' + m.sim.attuneCost(m.me)]); }
-  if (s.stream >= 0) L.push(['nostream', 'stream', 'Stop stream']); ringSun = i; sel.clear(); sel.add(i); if (!L.length) return;
-  const n = L.length, z = Gfx.size, p = Gfx.toScreen(s.x, s.y), sr = s.r * Gfx.cam.s * 2; let R = Math.max(74, sr + 34, n * 74 / 6.283);
-  const fits = p.x > R + 40 && p.x < z.W - R - 40 && p.y > R + 34 && p.y < z.H - R - 62; let at;
-  if (fits) at = k => -Math.PI / 2 + (n < 3 ? (k - (n - 1) / 2) * 1.35 : k / n * 6.2832);
-  else { const span = p.y > z.H * .28 && p.y < z.H * .72 ? 2.5 : 3.0, mid = Math.atan2(z.H * .46 - p.y, (z.W / 2 - p.x) * .8 || .01); if (n > 1) R = Math.max(sr + 30, 78 * (n - 1) / span); at = k => mid + (n < 2 ? 0 : (k / (n - 1) - .5) * Math.min(span, 78 * (n - 1) / R)); }
-  $('ring').innerHTML = L.map((l, k) => { const a = at(k); return `<button data-a="${l[0]}" style="left:${(Math.cos(a) * R).toFixed(1)}px;top:${(Math.sin(a) * R).toFixed(1)}px;animation-delay:${k * 22}ms" aria-label="${l[2]}">${icon(l[1])}<span>${l[2]}</span></button>`; }).join('');
-  const ys = L.map((l, k) => Math.sin(at(k)) * R), xs = L.map((l, k) => Math.cos(at(k)) * R); $('ring').box = [Math.min(...xs) - 36, Math.max(...xs) + 36, Math.min(...ys) - 32, Math.max(...ys) + 50]; placeRing();
+/* A tapped sun gets a small button, out of the way of the suns its birds may be sent to. It opens the card: four paths to
+ * pick from, then the steps of the one it took. */
+function openRing(i, full) {
+  closeRing(); const m = match, s = m && m.sim.suns[i]; if (!s || s.owner !== m.me || s.kind !== KIND.SUN || s.fall) return; const A = ATTS[s.att], plain = m.cfg.attune === false, now = m.sim.count(i, m.me); let h = '';
+  const price = n => `<em class="${n > now ? 'dear' : ''}">${n}</em>`, row = (a, ic, t, d, n) => `<button data-a="${a}" aria-label="${t}${d ? ': ' + d : ''}, ${n} birds">${ic}<span><b>${t}</b>${d}</span>${price(n)}</button>`;
+  if (s.job) h = `<button data-a="stop">${icon('x')}<span><b>Cancel</b><i class="go"></i></span></button>`;
+  else if (plain) { if (m.sim.canUp(s)) h = row('up0', icon('grow'), 'Grow', 'a bigger sun hatches faster', m.sim.upCost(m.me, s)); }
+  else if (!A) { if (m.sim.canUp(s)) h = '<p>Pick a path. This sun is stuck with it.</p> ' + ATTS.slice(1).map((a, k) => row('up' + (k + 1), icon(a.i), a.n, a.d, m.sim.upCost(m.me, s, k + 1))).join(''); }
+  if (A && !plain && !s.titan) {        // the ladder: done, next, later
+    const room = m.sim.roomOf(s); h = `<h3>${icon(A.i)}${A.n}</h3>` + A.up.map((u, k) => k < s.tier ? `<p class="step had">${icon('check')}<span><b>${ROMAN[k + 1]}</b>${u}</span></p>` : k >= room ? '' : k === s.tier && !s.job ? row('up' + s.att, `<b class="num">${ROMAN[k + 1]}</b>`, 'Upgrade', u, m.sim.upCost(m.me, s)) : `<p class="step"><b class="num">${ROMAN[k + 1]}</b><span>${u}</span></p>`).join('') + (s.job ? h : '');
+  }
+  if (m.sim.canFall(s) && !s.job) h += `<button data-a="collapse" class="bad">${icon('collapse')}<span><b>Collapse</b>back to level 1, no birds back</span></button>`;
+  ringSun = i; sel.clear(); sel.add(i); const up = m.sim.canUp(s);
+  if (!full) {
+    const t = s.job ? '<span class="go"></span>' : A ? `${A.n} ${ROMAN[up ? s.tier + 1 : s.tier]}${up ? price(m.sim.upCost(m.me, s)) : ''}` : 'Upgrade';
+    h = (h && !s.titan ? `<button data-a="open" class="pill">${icon(A ? A.i : 'grow')}<span>${t}</span></button>` : '') + (s.stream >= 0 ? `<button data-a="nostream" class="pill">${icon('stream')}<span>Stop stream</span></button>` : '');
+  }
+  if (!h) return; const el = $('ring'); el.innerHTML = `<div class="${full ? 'card' : 'pills'}">${h}</div>`; el.full = !!full; const c = el.firstChild; el.box = [c.offsetWidth, c.offsetHeight]; ringNews(); placeRing();
 }
-function placeRing() { if (ringSun < 0 || !match) return; const s = match.sim.suns[ringSun], p = Gfx.toScreen(s.x, s.y); const b = $('ring').box, z = Gfx.size; if (b) $('ring').style.transform = `translate(${Math.max(-b[0], Math.min(z.W - b[1], p.x))}px,${Math.max(-b[2], Math.min(z.H - b[3], p.y))}px)`; }
+/** While an upgrade is being paid for, the card counts down. */
+function ringNews() { if (ringSun < 0) return; const g = $('ring').querySelector('.go'), j = match.sim.suns[ringSun].job; if (g && j) g.textContent = `${Math.max(0, j.need - j.got)} to go`; }
+/** Beside the sun where there is room, never over the sun, the top bar or the powers. */
+function placeRing() {
+  const b = $('ring').box; if (ringSun < 0 || !match || !b || !$('ring').firstChild) return; const s = match.sim.suns[ringSun], p = Gfx.toScreen(s.x, s.y), z = Gfx.size, r = s.r * Gfx.cam.s * 2 + 14, tall = z.H > z.W, right = z.W - (tall || match.cfg.powers === false ? 10 : 84), top = 48, foot = z.H - (tall ? 90 : 10); let x, y;
+  if (!$('ring').full) { x = p.x - b[0] / 2; y = p.y + r + b[1] > foot ? p.y - r - b[1] : p.y + r - 4; } else
+  if (p.x + r + b[0] <= right) x = p.x + r; else if (p.x - r - b[0] >= 10) x = p.x - r - b[0];
+  if (y != null) ; else if (x != null) y = p.y - b[1] / 2; else { x = p.x - b[0] / 2; y = p.y > z.H / 2 ? p.y - r - b[1] : p.y + r; }
+  $('ring').style.transform = `translate(${Math.round(Math.max(10, Math.min(right - b[0], x)))}px,${Math.round(Math.max(top, Math.min(foot - b[1], y)))}px)`;
+}
 function closeRing() { ringSun = -1; sel.clear(); $('ring').textContent = ''; }
-function ringPick(a) { const i = ringSun; if (i < 0) return; Snd.play('select'); if (a === 'grow') match.order('grow', i); else if (a === 'stop') match.order('stop', i); else if (a === 'nostream') match.order('stream', [i], -1); else match.order('attune', i, +a.slice(3)); closeRing(); dropFlock(); }
+function ringPick(a) { const i = ringSun; if (i < 0) return; Snd.play('select'); if (a === 'open') return openRing(i, true);
+  if (a === 'collapse') { const b = $('ring').querySelector('.bad'); b.dataset.a = 'sure'; b.querySelector('span').innerHTML = '<b>Tap again to collapse</b>this cannot be undone'; b.setAttribute('aria-label', 'Tap again to collapse. This cannot be undone'); return; } if (a === 'stop') match.order('stop', i); else if (a === 'sure') match.order('collapse', i); else if (a === 'nostream') match.order('stream', [i], -1); else match.order('up', i, +a.slice(2)); closeRing(); dropFlock(); }
 
 // ---- touch and mouse --------------------------------------------------------------------------------------------
 const mineAt = i => match && match.me >= 0 && i >= 0 && !match.sim.suns[i].gone && (match.sim.suns[i].owner === match.me || match.sim.count(i, match.me) > 0);
@@ -570,7 +594,7 @@ window.HELION_back = goBack; window.HELION_pause = () => { Snd.sleep(); if (matc
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (Editor.on) Editor.store(); if (match && match.role === 'solo' && !screen) show('pause'); } });
 
 // ---- every frame ---------------------------------------------------------------------------------------------------
-function layout() { if (Editor.on) return Editor.layout(); const p = innerHeight > innerWidth, side = innerWidth > innerHeight * 1.2, bare = !!match && match.cfg.powers === false; Gfx.setPad(demo && !match ? (p ? { t: 0, b: innerHeight * .45, l: 0, r: 0 } : { t: 0, b: 0, l: innerWidth * .28, r: 0 }) : p ? { t: 78, b: bare ? 12 : 92, l: 6, r: 6 } : { t: 50, b: 8, l: 14, r: bare ? 14 : side ? 80 : 76 }); }
+function layout() { if (Editor.on) return Editor.layout(); const p = innerHeight > innerWidth, side = innerWidth > innerHeight * 1.2, bare = !!match && match.cfg.powers === false; Gfx.setPad(demo && !match ? { t: 0, b: 0, l: 0, r: 0 } : p ? { t: 78, b: bare ? 12 : 92, l: 6, r: 6 } : { t: 50, b: 8, l: 14, r: bare ? 14 : side ? 80 : 76 }); }
 const peeked = new Set(); let peek = 0;
 /** What is being drawn or dragged right now, for the renderer. */
 function overlays() {

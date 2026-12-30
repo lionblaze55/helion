@@ -1,12 +1,17 @@
 # Changelog
 
-## 3.6.0
+## 3.7.0
 
+- **Paths for suns.** A sun's first upgrade picks Brood, Ward, Gale or Anvil, and the other three disappear. Every further upgrade is the next step of that path, each with something new. A card shows what is done, what comes next and what is still ahead, and an emblem shows which path a sun is on.
+- **Risk and reward.** Every path has its own price. Brood costs the most and leaves a sun fragile, Ward is cheap and sturdy. A captured sun forgets its path.
+- **Collapse.** The only way out of a path: the sun caves in, bursts and starts over at level 1. What you spent on it is gone.
+- **Twice the birds.** Suns hatch twice as many, everything costs and holds twice as many, and the limit is now 5,000 birds a player, 20,000 in a match.
+- The sky behind the main menu is centred.
 - **Powers that make sense.** Gust, Veil and Flare share one glass that fills in three equal steps of about 20 seconds. Gust takes one step, Veil takes two, Flare takes the whole glass. Each lights up when the glass is full up to its part.
 - **Rebalanced to match their price.** Gust now doubles your speed for eight beats, a Veil lasts twelve beats, and a Flare reaches a little further. Beating birds no longer gives charge, so you can tell when the next power comes. Constellations fill the glass a third faster, and a comet gives a whole step.
 - While you aim, stripes show what a power will take. Tapping one too early tells you how many seconds it still needs.
 - Bots save up for one power at a time, as people do.
-- Online matches need 3.6.0 on every device.
+- Online matches need 3.7.0 on every device.
 - **Runs lighter, looks the same.** Busy battles need about 40% less script work per picture, and the graphics chip has less to do for birds in flight, suns and the sky.
 - **Saves battery.** A paused match no longer redraws itself all the time, and the sky behind full menus runs at 30 pictures a second.
 

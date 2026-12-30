@@ -42,8 +42,8 @@ A sun:
 | Field | |
 |---|---|
 | `x`, `y`, `z` | place and size, 1 to 3 |
-| `o`, `n`, `l` | player (from 0), birds at the start, level |
-| `a` | 1 Brood, 2 Ward, 3 Gale, 4 Anvil |
+| `o`, `n`, `l` | player (from 0), birds at the start, level. Every bird in a map file, here and in `need` and `titan`, stands for two in a match |
+| `a` | the path it starts on: 1 Brood, 2 Ward, 3 Gale, 4 Anvil |
 | `orb` | `{x, y, r, a, w}`: circles a point at distance `r`, from angle `a`, at `w` turns a second |
 | `tide` | `{p, o}`: awake for half of every `p` beats, `o` beats in at the start |
 | `storm` | a storm star, with this many beats between rings. `off` and `reach` set the first ring and how far they go |

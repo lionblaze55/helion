@@ -13,7 +13,7 @@
  */
 const Editor = (() => {
   let E = null;
-  const TOOLS = [['pick', 'pointer', 'Select'], ['sun', 'sun', 'Sun'], ['titan', 'titan', 'Titan'], ['fig', 'figure', 'Join'], ['gate', 'gate', 'Gate'], ['cur', 'gust', 'Current'], ['well', 'well', 'Well'], ['storm', 'ward', 'Storm'], ['comet', 'comet', 'Comet'], ['reef', 'reef', 'Reef'], ['ring', 'ringreef', 'Reef ring']];
+  const TOOLS = [['pick', 'pointer', 'Select'], ['sun', 'sun', 'Sun'], ['titan', 'titan', 'Titan'], ['fig', 'figure', 'Join'], ['gate', 'gate', 'Gate'], ['cur', 'gust', 'Current'], ['well', 'well', 'Well'], ['storm', 'bolt', 'Storm'], ['comet', 'comet', 'Comet'], ['reef', 'reef', 'Reef'], ['ring', 'ringreef', 'Reef ring']];
   const KEY = { sun: 'suns', well: 'wells', gate: 'gates', cur: 'currents', reef: 'reefs', comet: 'comets', fig: 'figs' }, ALL = ['sun', 'well', 'gate', 'cur', 'reef', 'comet'];
   const WORD = { sun: ['sun', 'suns'], well: ['well', 'wells'], gate: ['gate', 'gates'], cur: ['current', 'currents'], reef: ['reef', 'reefs'], comet: ['comet', 'comets'], fig: ['constellation', 'constellations'] };
   const SYMS = [['lr', 'Left and right', 'The two sides match', [[5, 12], [19, 12]]], ['tb', 'Top and bottom', 'The two halves match', [[12, 5], [12, 19]]], ['half', 'Half turn', 'Opposite corners match', [[5, 7], [19, 17]]], ['four', 'Four corners', 'For four players', [[5, 6], [19, 6], [5, 18], [19, 18]]], ['three', 'Three ways', 'For three players', [[12, 4], [5, 17], [19, 17]]]];
@@ -166,7 +166,7 @@ const Editor = (() => {
   /** Hand the map to the renderer. The birds stay in their eggs: only their number is shown. */
   function show() {
     const m = E.map, sim = E.sim; sim.map = m; sim.suns = m.suns.map((s, i) => sim._makeSun({ ...s, n: 0 }, i)); sim.figs = m.figs.map(f => ({ n: f.n, s: f.s, own: -1 })); sim.cnt = new Int32Array(sim.suns.length * MAX_PLAYERS); Gfx.refresh(m); E.dirty = true;
-    E.view.labels = m.suns.map(s => ({ t: s.o != null ? String(s.n) : '', up: [] })); E.view.sel = new Set(E.sel && E.sel.t === 'sun' ? [E.sel.i] : []);
+    E.view.labels = m.suns.map(s => ({ t: s.o != null ? String(s.n * CROWD) : '', up: [] })); E.view.sel = new Set(E.sel && E.sel.t === 'sun' ? [E.sel.i] : []);
   }
   function repaint() { E.sim.map = E.map; Gfx.setMap({ ...E.map, name: '' }, E.map.sky || 0); show(); }
   function pad() { const p = innerHeight > innerWidth; Gfx.setPad(p ? { t: 138, b: innerHeight * .42, l: 8, r: 8 } : { t: 58, b: 30, l: 112, r: 262 }); }
@@ -190,7 +190,7 @@ const Editor = (() => {
 
   // ---- the panel --------------------------------------------------------------------------
   const seg = (k, opts, v) => `<div class="seg fit">${opts.map(o => `<button data-e="${k}" data-v="${o[0]}" aria-pressed="${String(o[0]) === String(v)}" ${o[2] ? `aria-label="${o[2]}" title="${o[2]}"` : ''}>${o[1]}</button>`).join('')}</div>`;
-  const say = (v, f) => f === 'time' ? clock(v) : f === 'pct' ? Math.round(v * 100) + '%' : f === 'beats' ? (v * BEAT / TPS).toFixed(v < 13 ? 1 : 0) + ' s' : f === 'spin' ? (+v ? (v < 0 ? 'left ' : 'right ') + Math.abs(v) : 'still') : v;
+  const say = (v, f) => f === 'crowd' ? v * CROWD : f === 'time' ? clock(v) : f === 'pct' ? Math.round(v * 100) + '%' : f === 'beats' ? (v * BEAT / TPS).toFixed(v < 13 ? 1 : 0) + ' s' : f === 'spin' ? (+v ? (v < 0 ? 'left ' : 'right ') + Math.abs(v) : 'still') : v;
   const range = (k, t, lo, hi, st, v, f) => `<label class="rg"><span>${t}<b data-f="${f || ''}">${say(v, f)}</b></span><input type="range" data-r="${k}" min="${lo}" max="${hi}" step="${st}" value="${v}"></label>`;
   const tick = (k, t, v) => `<label class="ck"><input type="checkbox" data-c="${k}" ${v ? 'checked' : ''}><span>${t}</span></label>`;
   const lb = t => `<p class="lb">${t}</p>`, who = v => lb('Belongs to') + seg('o', [['', 'None'], ...[0, 1, 2, 3].map(i => [i, `<i class="pd" style="--c:${Gfx.HEX[pal(i)]}"></i>`, 'Player ' + (i + 1)])], v == null ? '' : v);
@@ -199,10 +199,10 @@ const Editor = (() => {
     const n = q.t === 'fig' ? 0 : others(q.t, q.i).length, name = { sun: o.storm ? 'Storm star' : o.titan ? 'Titan' : 'Sun', well: 'Gravity well', gate: 'Gate', cur: 'Current', reef: isGap(q.h) ? 'Gap in a reef' : o.r ? 'Reef ring' : 'Reef', comet: 'Comet', fig: 'Constellation' }[q.t];
     const head = `<div class="ph"><h3>${name}</h3><button class="back" data-e="del" aria-label="Delete" title="Delete">${icon('trash')}</button><button class="back" data-e="done" aria-label="Done" title="Done">${icon('check')}</button></div>${n ? `<p class="note">${n === 1 ? 'Its mirror copy changes' : `Its ${n} mirror copies change`} with it.</p>` : ''}`;
     if (q.t === 'sun' && o.storm) return head + range('storm', 'Time between rings', 4, 60, 1, o.storm, 'beats') + range('reach', 'Reach', 80, 700, 10, o.reach || RULES.stormReach) + range('off', 'First ring after', 0, o.storm - 1, 1, o.off || 0, 'beats');
-    const att = () => lb('Attuned to') + seg('a', [[0, 'None'], ...ATTS.slice(1).map((a, i) => [i + 1, icon(a.i), a.n + ', ' + a.d])], o.a || 0), tide = () => tick('tide', 'Sleeps half the time', o.tide) + (o.tide ? range('tp', 'Awake and asleep for', 4, 60, 1, o.tide.p / 2, 'beats') + tick('to', 'Asleep first', o.tide.o >= o.tide.p / 2) : '');
-    if (o.titan) return head + who(o.o) + (o.o != null ? range('titan', 'Health', 50, 800, 10, o.titan) + range('n', 'Guards at the start', 0, RULES.titanGuard, 5, o.n) : range('titan', 'Birds to light it', 50, 800, 10, o.titan)) + att()
+    const att = () => lb('Path') + seg('a', [[0, 'None'], ...ATTS.slice(1).map((a, i) => [i + 1, icon(a.i), a.n + ', ' + a.d])], o.a || 0), tide = () => tick('tide', 'Sleeps half the time', o.tide) + (o.tide ? range('tp', 'Awake and asleep for', 4, 60, 1, o.tide.p / 2, 'beats') + tick('to', 'Asleep first', o.tide.o >= o.tide.p / 2) : '');
+    if (o.titan) return head + who(o.o) + (o.o != null ? range('titan', 'Health', 50, 800, 10, o.titan, 'crowd') + range('n', 'Guards at the start', 0, RULES.titanGuard / CROWD, 5, o.n, 'crowd') : range('titan', 'Birds to light it', 50, 800, 10, o.titan, 'crowd')) + att()
       + tick('pulse', 'Throws out rings', o.pulse) + (o.pulse ? range('every', 'Time between rings', 6, 60, 1, o.pulse, 'beats') + range('reach', 'Reach of the rings', 80, 700, 10, o.reach) : '') + tide() + (o.o != null ? '<p class="note">Its birds never leave it.</p>' : '');
-    if (q.t === 'sun') return head + who(o.o) + lb('Size') + seg('z', [[1, 'Small'], [2, 'Medium'], [3, 'Large']], o.z) + (o.o != null ? range('n', 'Birds at the start', 0, 200, 2, o.n) + (o.z > 1 ? lb('Level') + seg('l', [1, 2, 3].slice(0, o.z).map(v => [v, v]), o.l || 1) : '') : '') + att() + tide() + tick('orb', 'Circles a point', o.orb) + (o.orb ? range('ow', 'Speed', -40, 40, 1, Math.round(o.orb.w * 1000), 'spin') + '<p class="note">Drag the yellow dot to move the point.</p>' : '');
+    if (q.t === 'sun') return head + who(o.o) + lb('Size') + seg('z', [[1, 'Small'], [2, 'Medium'], [3, 'Large']], o.z) + (o.o != null ? range('n', 'Birds at the start', 0, 200, 2, o.n, 'crowd') + (o.z > 1 ? lb('Level') + seg('l', [1, 2, 3].slice(0, o.z).map(v => [v, v]), o.l || 1) : '') : '') + att() + tide() + tick('orb', 'Circles a point', o.orb) + (o.orb ? range('ow', 'Speed', -40, 40, 1, Math.round(o.orb.w * 1000), 'spin') + '<p class="note">Drag the yellow dot to move the point.</p>' : '');
     switch (q.t) {
       case 'cur': return head + range('w', 'Width', 12, 90, 2, o.w) + '<button class="btn small" data-e="flip">Turn around</button>';
       case 'reef': return head + (isGap(q.h) ? range('gap', 'Width', 24, 160, 4, o.gaps[+q.h.slice(1)][2]) + '<p class="note">Drag it along the reef.</p>' : range('loss', 'Birds lost', .05, 1, .05, o.loss, 'pct') + `<button class="btn small" data-e="gap+" ${o.gaps.length >= Files.LIMIT.gaps ? 'disabled' : ''}>Add a gap</button>`);
