@@ -87,7 +87,7 @@ class Lobby {
     this.seats[i] = { id, token: String(p.token || '').slice(0, 40), name: Lobby.name(p.name), color: this.color(p.color | 0, i), wing: Math.max(0, Math.min(5, p.wing | 0)), team: i % 2, ready: false }; return i;
   }
   /** The chosen map: one of the built-in ones by name, or a player's own in set.custom. */
-  static mapOf(set, n) { return set.custom ? Files.map(set.custom) : Maps.make(set.map, Math.max(2, n), set.seed); }
+  static mapOf(set, n) { return set.custom ? Files.seat(Files.map(set.custom), set.home | 0) : Maps.make(set.map, Math.max(2, n), set.seed); }
   static skyOf(set) { return set.custom ? set.custom.sky || 0 : Maps.skyOf(set.map, set.seed); }
   static name(n) { return String(n || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 14) || 'Player'; }
   seatOf(id) { return this.seats.findIndex(s => s && s.id === id); }

@@ -5,28 +5,27 @@ by themselves.
 
 ## Your first map
 
-1. Tap the sky. That is player 1's sun, and because mirroring is on, player 2 gets one on the other side.
+1. Tap the sky. With mirroring on, that makes a home for player 1 and one for player 2 on the other side. With it off, your first two suns
+   are the homes.
 2. Tap a few more times for suns that nobody owns yet.
 3. Tap **Try it** to play against bots. The pencil brings you back to the editor.
 
 ## Mirror
 
-The **Mirror** button at the top makes the map repeat itself, which is the easiest way to keep it fair: left and right, top and bottom,
-half turn, four corners or three ways.
+The **Mirror** button at the top turns mirroring on and off. While it is on, everything you place is placed on the other side as well. What
+is already on the map stays as it is. The arrow beside it chooses the kind: left and right, top and bottom, half turn, four corners or three
+ways.
 
-- Turning it on copies what is already there to the other sides. Undo takes that back.
-- While it is on, whatever you place, move, change or delete happens to the copies too. They are outlined when you select something.
-- Give one sun to a player and its copies go to the others.
-- Turn it off to change one piece alone.
-
-A map that is already symmetrical opens with the right mirroring on.
+- While mirroring is on, moving, changing or deleting a piece does the same to its copies. They are outlined when you select one.
+- Who a sun belongs to is always set for that sun alone.
+- Turn mirroring off to change one piece by itself. It stays on or off as you left it, also for the next map.
 
 ## Tools
 
 | Tool | How |
 |---|---|
 | Select | tap something to change it, drag it to move it, drag the sky to look around |
-| Sun, Storm, Well | tap where it should go |
+| Sun, Titan, Storm, Well | tap where it should go |
 | Join | tap suns one after another to make a constellation, then **Done** |
 | Gate, Current, Reef, Comet | drag from one end to the other |
 | Reef ring | drag outwards from the middle |
@@ -41,10 +40,18 @@ Esc lets go.
 Tap a sun to choose who it belongs to, its size, level and attunement, and how many birds it starts with. It can also sleep half the
 time, or circle a point.
 
+## Titans
+
+A titan is a huge sun whose birds guard it and never leave. Whoever beats it gets a large sun. You can set who holds it, its health, how many
+guards it starts with, what it is attuned to, and whether it throws out rings that burn birds in flight. One that belongs to no one has to be
+lit first, and you choose how many birds that takes. Because its birds stay with it, whoever holds a titan needs an ordinary sun too.
+
 ## Playing it
 
-A map needs a sun for at least two players. How many players have one decides how many can play. If something is missing, a line on the
+A map needs an ordinary sun for at least two players. Any two, three or four of the colours will do. If something is missing, a line on the
 screen says what.
+
+**Play as**, next to **Try it**, chooses which of them you are when you try the map. In a custom match, **Your place on the map** does the same.
 
 Tap a map in your list and choose **Play** to set up a custom match on it. Your maps are also at the end of the map list in Custom match
 and Multiplayer.

@@ -9,16 +9,17 @@
  *   mirror   nothing links an item to its copies. twin() says what the copy of an item looks like, and
  *            whatever on the map looks like that is its copy. After any change to an item its copies
  *            are written anew from it, so they cannot drift apart. Only who owns a sun is its own.
+ *            This happens while mirroring is on. Turning it on or off changes nothing on the map.
  */
 const Editor = (() => {
   let E = null;
-  const TOOLS = [['pick', 'pointer', 'Select'], ['sun', 'titan', 'Sun'], ['fig', 'figure', 'Join'], ['gate', 'gate', 'Gate'], ['cur', 'gust', 'Current'], ['well', 'well', 'Well'], ['storm', 'ward', 'Storm'], ['comet', 'comet', 'Comet'], ['reef', 'reef', 'Reef'], ['ring', 'ringreef', 'Reef ring']];
+  const TOOLS = [['pick', 'pointer', 'Select'], ['sun', 'sun', 'Sun'], ['titan', 'titan', 'Titan'], ['fig', 'figure', 'Join'], ['gate', 'gate', 'Gate'], ['cur', 'gust', 'Current'], ['well', 'well', 'Well'], ['storm', 'ward', 'Storm'], ['comet', 'comet', 'Comet'], ['reef', 'reef', 'Reef'], ['ring', 'ringreef', 'Reef ring']];
   const KEY = { sun: 'suns', well: 'wells', gate: 'gates', cur: 'currents', reef: 'reefs', comet: 'comets', fig: 'figs' }, ALL = ['sun', 'well', 'gate', 'cur', 'reef', 'comet'];
   const WORD = { sun: ['sun', 'suns'], well: ['well', 'wells'], gate: ['gate', 'gates'], cur: ['current', 'currents'], reef: ['reef', 'reefs'], comet: ['comet', 'comets'], fig: ['constellation', 'constellations'] };
-  const SYMS = [['', 'Off', 'Every piece stands alone'], ['lr', 'Left and right', 'The two sides match', [[5, 12], [19, 12]]], ['tb', 'Top and bottom', 'The two halves match', [[12, 5], [12, 19]]], ['half', 'Half turn', 'Opposite corners match', [[5, 7], [19, 17]]], ['four', 'Four corners', 'For four players', [[5, 6], [19, 6], [5, 18], [19, 18]]], ['three', 'Three ways', 'For three players', [[12, 4], [5, 17], [19, 17]]]];
+  const SYMS = [['lr', 'Left and right', 'The two sides match', [[5, 12], [19, 12]]], ['tb', 'Top and bottom', 'The two halves match', [[12, 5], [12, 19]]], ['half', 'Half turn', 'Opposite corners match', [[5, 7], [19, 17]]], ['four', 'Four corners', 'For four players', [[5, 6], [19, 6], [5, 18], [19, 18]]], ['three', 'Three ways', 'For three players', [[12, 4], [5, 17], [19, 17]]]];
   const SIZES = [[1200, 675, 'Small'], [1600, 900, 'Normal'], [2000, 1125, 'Large'], [2600, 1460, 'Huge'], [1240, 1120, 'Square']];
   const HOW = {
-    sun: ['Suns', 'Tap the sky to place one. Drag one to move it.'], storm: ['Storm stars', 'Tap the sky to place one. It throws out rings that burn birds in flight.'], well: ['Gravity wells', 'Tap the sky to place one. Wells pull flocks in, and swallow birds that touch the middle.'],
+    sun: ['Suns', 'Tap the sky to place one. Drag one to move it.'], titan: ['Titans', 'Tap the sky to place one. A huge sun whose birds guard it and never leave. Whoever beats it gets a large sun.'], storm: ['Storm stars', 'Tap the sky to place one. It throws out rings that burn birds in flight.'], well: ['Gravity wells', 'Tap the sky to place one. Wells pull flocks in, and swallow birds that touch the middle.'],
     gate: ['Gates', 'Drag from one end to the other. Birds that enter one end come out of the other.'], cur: ['Currents', 'Drag the way it should flow. It hurries birds along, and slows those going the other way.'], comet: ['Comets', 'Drag along the path it should fly. Whoever catches it gets birds and charge.'],
     reef: ['Reefs', 'Drag from one end to the other. Part of every flock that crosses is lost.'], ring: ['Reef rings', 'Drag outwards from the middle.'],
   };
@@ -29,7 +30,7 @@ const Editor = (() => {
 
   // ---- reaching things ---------------------------------------------------------
   const arr = t => E.map[KEY[t]] || [], list = t => E.map[KEY[t]] = E.map[KEY[t]] || [];
-  const rad = s => s.storm ? 24 : RULES.radius[s.z];
+  const rad = s => s.storm ? 24 : RULES.radius[s.titan ? 4 : s.z];
   const sunPos = s => s.orb ? [s.orb.x + dcos(s.orb.a) * s.orb.r, s.orb.y + dsin(s.orb.a) * s.orb.r] : [s.x, s.y];
   const ends = (t, o) => t === 'gate' ? [[o[0], o[1]], [o[2], o[3]]] : [[o.x1, o.y1], [o.x2, o.y2]];
   const isGap = h => String(h)[0] === 'g';
@@ -85,7 +86,7 @@ const Editor = (() => {
   }
   /** How far apart two items of a kind are, 1e9 if they are not alike at all. Gates and reefs have no direction. */
   function apart(t, a, b) {
-    if (t === 'sun') return !!a.storm !== !!b.storm || !!a.orb !== !!b.orb ? 1e9 : len(sunPos(a), sunPos(b)) + (a.orb ? len([a.orb.x, a.orb.y], [b.orb.x, b.orb.y]) : 0); if (t === 'well') return len([a.x, a.y], [b.x, b.y]);
+    if (t === 'sun') return !!a.storm !== !!b.storm || !!a.titan !== !!b.titan || !!a.orb !== !!b.orb ? 1e9 : len(sunPos(a), sunPos(b)) + (a.orb ? len([a.orb.x, a.orb.y], [b.orb.x, b.orb.y]) : 0); if (t === 'well') return len([a.x, a.y], [b.x, b.y]);
     if (!!a.r !== !!b.r) return 1e9; if (a.r) return len([a.x, a.y], [b.x, b.y]) + Math.abs(a.r - b.r); const p = ends(t, a), q = ends(t, b), d = Math.max(len(p[0], q[0]), len(p[1], q[1])); return t === 'gate' || t === 'reef' ? Math.min(d, Math.max(len(p[0], q[1]), len(p[1], q[0]))) : d;
   }
   /** The copies of an item: [{ i, T }]. An item on an axis is its own copy. */
@@ -106,28 +107,17 @@ const Editor = (() => {
   }
   /** Of n players, who gets copy number i of a sun that player o has, when there are k in all? */
   const heir = (o, i, k) => { const base = Math.floor(o / k) * k, to = base + (o - base + i) % k; return to < 4 ? to : null; };
-  const inside = p => p[0] > 10 && p[1] > 10 && p[0] < E.map.w - 10 && p[1] < E.map.h - 10;
-  const places = (t, o) => t === 'sun' ? [sunPos(o)] : t === 'well' || o.r ? [[o.x, o.y]] : [];
-  const crowded = (s, but) => E.map.suns.some((q, i) => i !== but && !q.orb && !s.orb && len([q.x, q.y], [s.x, s.y]) < rad(q) + rad(s) + 14);
+  const crowded = (s, more = []) => [...E.map.suns, ...more].some(q => !q.orb && !s.orb && len([q.x, q.y], [s.x, s.y]) < rad(q) + rad(s) + 14);
   /** Draw an item that nearly meets its own copy onto the axis, so that it is its own. */
   function centre(t, o, T) {
     const near = t === 'sun' ? rad(o) * 2 + 16 : t === 'well' ? 70 : 60, c = twin(t, o, T); if (apart(t, o, c) >= near) return;
     if (t === 'sun' && !o.orb || t === 'well') { [o.x, o.y] = R(mid([o.x, o.y], [c.x, c.y])); return; } if (o.r || o.orb) { const q = o.orb || o, d = c.orb || c, m = R(mid([q.x, q.y], [d.x, d.y])); for (const g of o.gaps || []) { g[0] += m[0] - o.x; g[1] += m[1] - o.y; } if (!o.orb) [o.x, o.y] = m; return; }
     const e = ends(t, o), f = ends(t, c), back = len(e[0], f[1]) < len(e[0], f[0]), a = R(mid(e[0], f[back ? 1 : 0])), b = back ? R(T.p(a)) : R(mid(e[1], f[1])); if (t === 'gate') { [o[0], o[1]] = a; [o[2], o[3]] = b; } else { [o.x1, o.y1] = a; [o.x2, o.y2] = b; }
   }
-  /** Turn mirroring on, and give everything that is there already the copies it lacks. */
-  function mirror(sym) {
-    E.sym = sym; E.sel = null; E.pop = false; const W = ways(); if (!W.length) return commit(true); let made = 0, left = 0; const heirs = new Map(), used = new Set(E.map.suns.filter(s => s.o != null).map(s => s.o));
-    for (const t of ALL) { const n = arr(t).length; for (let i = 0; i < n; i++) W.forEach((T, k) => {
-      const L = arr(t), o = L[i], c = twin(t, o, T); if (L.some(q => apart(t, c, q) < 9)) return; if (L.length >= Files.LIMIT[KEY[t]] || !places(t, c).every(inside) || (t === 'sun' && crowded(c, -1) && !(apart(t, o, c) < rad(o) * 2 + 16))) { left++; return; }
-      const was = JSON.stringify(o); centre(t, o, T); if (JSON.stringify(o) !== was && apart(t, o, twin(t, o, T)) < 9) return;
-      if (t === 'sun' && c.o != null) { const key = c.o + ',' + k; if (!heirs.has(key)) { const f = [0, 1, 2, 3].find(p => !used.has(p)); if (f != null) used.add(f); heirs.set(key, f == null ? null : f); } const to = heirs.get(key); if (to == null) disown(c); else c.o = to; } L.push(c); made++; }); }
-    for (const f of [...arr('fig')]) for (const T of W) { const s = mapFig(f.s, T); if (s && !hasFig(s) && arr('fig').length < Files.LIMIT.figs) E.map.figs.push({ n: figName(), s }); }
-    commit(true); toast(made ? `${made} ${made === 1 ? 'piece' : 'pieces'} copied across` + (left ? `, no room for ${left}` : '') : left ? 'No room for the copies' : 'Mirroring is on');
-  }
-  /** Which mirroring a map already follows, if any. */
+  /** Mirroring on or off, or another kind of it. It counts from now on: nothing that is there already changes. It stays as you leave it. */
+  function mirror(sym) { E.sym = sym; if (sym) E.kind = sym; E.pop = null; Save.d.mirror = [E.sym, E.kind]; Save.put(); show(); panel(); top(); }
+  /** Does every piece have all its copies? For tests. */
   const whole = y => ALL.every(t => arr(t).every((_, i) => copies(t, i, y).length === ways(y).length));
-  function detect() { return E.map.suns.length < 2 ? '' : ['four', 'three', 'lr', 'half', 'tb'].find(whole) || ''; }
   const sunAtP = p => { let b = -1, bd = 9; E.map.suns.forEach((s, i) => { const d = len(sunPos(s), p); if (d < bd && !s.storm) { bd = d; b = i; } }); return b; };
   const mapFig = (s, T) => { const r = s.map(i => sunAtP(T.p(sunPos(E.map.suns[i])))); return r.includes(-1) ? null : r; };
   const hasFig = s => { const k = [...s].sort((a, b) => a - b).join(); return arr('fig').some(f => [...f.s].sort((a, b) => a - b).join() === k); };
@@ -143,10 +133,11 @@ const Editor = (() => {
   const disown = s => { delete s.o; delete s.n; delete s.l; return s; };
   /** Put a new item on the map, with its copies. Returns it as a selection, or null if there is no room. */
   function add(t, o) {
-    const L = list(t), W = ways(), set = [o]; for (const T of W) centre(t, o, T); for (const T of W) { const c = twin(t, o, T); if (set.every(q => apart(t, q, c) >= 9)) set.push(c); }
-    if (L.length + set.length > Files.LIMIT[KEY[t]]) { toast(`A map holds up to ${Files.LIMIT[KEY[t]]} ${WORD[t][1]}`); if (!L.length) delete E.map[KEY[t]]; return null; }
-    if (t === 'sun' && set.some(s => crowded(s, -1))) { toast('Too close to another sun'); return null; }
-    if (o.o != null) set.forEach((s, i) => { const to = heir(o.o, i, set.length); if (i) { if (to == null) disown(s); else s.o = to; } }); L.push(...set); return { t, i: L.length - set.length };
+    const L = list(t), W = ways(), set = [o], full = () => { toast(`A map holds up to ${Files.LIMIT[KEY[t]]} ${WORD[t][1]}`); if (!L.length) delete E.map[KEY[t]]; return null; }; let left = 0; for (const T of W) centre(t, o, T);
+    if (L.length >= Files.LIMIT[KEY[t]]) return full(); if (t === 'sun' && crowded(o)) { toast('Too close to another sun'); return null; }
+    for (const T of W) { const c = twin(t, o, T); if ([...L, ...set].some(q => apart(t, q, c) < 9)) continue; if (t === 'sun' && crowded(c, set)) left++; else set.push(c); }
+    if (L.length + set.length > Files.LIMIT[KEY[t]]) return full();
+    if (o.o != null) set.forEach((s, i) => { const to = heir(o.o, i, set.length); if (i) { if (to == null) disown(s); else s.o = to; } }); L.push(...set); if (left) toast(left === 1 ? 'No room for its copy' : `No room for ${left} of its copies`); return { t, i: L.length - set.length };
   }
   function remove(q) {
     if (!q) return; if (isGap(q.h)) { const C = copies(q.t, q.i); arr('reef')[q.i].gaps.splice(+q.h.slice(1), 1); sync(q, C); E.sel = { t: 'reef', i: q.i, h: 'm' }; return commit(); }
@@ -155,19 +146,19 @@ const Editor = (() => {
   }
   /** Take a sun out and keep the constellations right. */
   function dropSun(i) { const m = E.map, fix = j => j > i ? j - 1 : j; m.suns.splice(i, 1); m.figs = m.figs.map(f => ({ ...f, s: f.s.filter(j => j !== i).map(fix) })).filter(f => f.s.length > 1); }
-  const state = () => JSON.stringify([E.map, E.sym]);
+  const state = () => JSON.stringify(E.map);
   /** Something changed for good: remember it for undo, save it, show it. */
   function commit(quiet) { const now = state(); if (now !== E.last) { E.undo.push(E.last); if (E.undo.length > 80) E.undo.shift(); E.redo.length = 0; E.last = now; later(); } show(); if (quiet !== 'still') panel(); top(); }
   function later() { clearTimeout(E.timer); E.timer = setTimeout(store, 500); }
   /** Save to the library. A map with nothing on it is not worth keeping. */
   function store() { if (!E) return; clearTimeout(E.timer); const L = Save.d.maps, i = L.findIndex(q => q.id === E.id), x = { ...clone(E.map), id: E.id }; if (!E.map.suns.length) { if (i >= 0) L.splice(i, 1); } else if (i >= 0) L[i] = x; else L.push(x); Save.put(); }
-  function step(from, to) { if (!from.length) return; to.push(E.last); E.last = from.pop(); const size = E.map.w + 'x' + E.map.h; [E.map, E.sym] = JSON.parse(E.last); E.sel = null; E.fig = null; repaint(); if (size !== E.map.w + 'x' + E.map.h) Gfx.resetCam(); panel(); top(); later(); }
+  function step(from, to) { if (!from.length) return; to.push(E.last); E.last = from.pop(); const size = E.map.w + 'x' + E.map.h; E.map = JSON.parse(E.last); E.sel = null; E.fig = null; repaint(); if (size !== E.map.w + 'x' + E.map.h) Gfx.resetCam(); panel(); top(); later(); }
 
   /** What still stops this from being played: [what to say, is it a mistake]. */
   function problem() {
-    const S = E.map.suns, homes = Files.players(E.map), last = Math.max(-1, ...S.map(s => s.o == null ? -1 : s.o)); E.clash = null;
+    const S = E.map.suns, H = Files.homes(E.map); E.clash = null;
     for (let i = 0; i < S.length; i++) for (let j = 0; j < i; j++) if (!S[i].orb && !S[j].orb && len([S[i].x, S[i].y], [S[j].x, S[j].y]) < rad(S[i]) + rad(S[j]) + 12) { E.clash = [i, j]; return ['Two suns are too close together', true]; }
-    if (!S.length) return ['Tap the sky to place your first sun']; if (last + 1 > homes) return [`Player ${homes + 1} needs a sun too`, true]; if (homes < 2) return ['Tap a sun and give it to a second player']; return null;
+    if (!S.length) return ['Tap the sky to place your first sun']; if (S.some(s => s.titan && s.o != null && !H.includes(s.o))) return ['Whoever holds a titan needs an ordinary sun too', true]; if (H.length < 2) return ['Tap a sun and give it to a second player']; return null;
   }
 
   // ---- drawing -------------------------------------------------------------------------
@@ -178,7 +169,7 @@ const Editor = (() => {
     E.view.labels = m.suns.map(s => ({ t: s.o != null ? String(s.n) : '', up: [] })); E.view.sel = new Set(E.sel && E.sel.t === 'sun' ? [E.sel.i] : []);
   }
   function repaint() { E.sim.map = E.map; Gfx.setMap({ ...E.map, name: '' }, E.map.sky || 0); show(); }
-  function pad() { const p = innerHeight > innerWidth; Gfx.setPad(p ? { t: 104, b: innerHeight * .42, l: 8, r: 8 } : { t: 58, b: 30, l: 112, r: 262 }); }
+  function pad() { const p = innerHeight > innerWidth; Gfx.setPad(p ? { t: 138, b: innerHeight * .42, l: 8, r: 8 } : { t: 58, b: 30, l: 112, r: 262 }); }
   function draw(dt, raw) { E.view.raw = raw; Gfx.draw(E.sim, E.view, dt); const c = Gfx.cam, k = [c.x, c.y, c.s, innerWidth, innerHeight].map(v => v.toFixed(2)).join(); if (E.dirty || k !== E.cam) { E.cam = k; E.dirty = false; overlay(); } }
   const comet = c => Array.from({ length: 25 }, (_, k) => [c.x1 + (c.x2 - c.x1) * k / 24, c.y1 + (c.y2 - c.y1) * k / 24 + dsin(k / 48) * (c.bow || 0)]);
   /** Thin guides over the picture: borders, axes, handles, and where copies will go. */
@@ -193,7 +184,7 @@ const Editor = (() => {
     if (E.clash) for (const i of E.clash) if (m.suns[i]) o += ring(sunPos(m.suns[i]), rad(m.suns[i]) * 1.5, 'bad');
     if (E.fig) { const P = E.fig.s.map(i => sunPos(m.suns[i])); for (const p of P) o += dot(p, Math.max(18, 40 * Gfx.cam.s), 'halo'); if (P.length > 1) o += path(P, 'way on'); for (const T of ways()) { const f = mapFig(E.fig.s, T); if (f && P.length > 1) o += path(f.map(i => sunPos(m.suns[i])), 'way also'); } }
     if (E.rub) { const { a, b } = E.rub, L = len(a, b); for (const T of [{ p: x => x }, ...ways()]) o += E.tool === 'ring' ? ring(T.p(a), L, 'way ' + (T.flip == null ? 'on' : 'also')) : path([T.p(a), T.p(b)], 'way ' + (T.flip == null ? 'on' : 'also')); }
-    else if (E.ghost) for (const T of [{ p: x => x }, ...ways()]) o += ring(T.p(E.ghost), E.tool === 'sun' ? RULES.radius[E.z] : 26, 'ghost');
+    else if (E.ghost) for (const T of [{ p: x => x }, ...ways()]) o += ring(T.p(E.ghost), E.tool === 'sun' ? RULES.radius[E.z] : E.tool === 'titan' ? RULES.radius[4] : 26, 'ghost');
     el.innerHTML = o;
   }
 
@@ -205,11 +196,13 @@ const Editor = (() => {
   const lb = t => `<p class="lb">${t}</p>`, who = v => lb('Belongs to') + seg('o', [['', 'None'], ...[0, 1, 2, 3].map(i => [i, `<i class="pd" style="--c:${Gfx.HEX[pal(i)]}"></i>`, 'Player ' + (i + 1)])], v == null ? '' : v);
   function selPanel() {
     const q = E.sel, o = arr(q.t)[q.i]; if (!o) { E.sel = null; return mapPanel(); }
-    const n = q.t === 'fig' ? 0 : others(q.t, q.i).length, name = { sun: o.storm ? 'Storm star' : 'Sun', well: 'Gravity well', gate: 'Gate', cur: 'Current', reef: isGap(q.h) ? 'Gap in a reef' : o.r ? 'Reef ring' : 'Reef', comet: 'Comet', fig: 'Constellation' }[q.t];
+    const n = q.t === 'fig' ? 0 : others(q.t, q.i).length, name = { sun: o.storm ? 'Storm star' : o.titan ? 'Titan' : 'Sun', well: 'Gravity well', gate: 'Gate', cur: 'Current', reef: isGap(q.h) ? 'Gap in a reef' : o.r ? 'Reef ring' : 'Reef', comet: 'Comet', fig: 'Constellation' }[q.t];
     const head = `<div class="ph"><h3>${name}</h3><button class="back" data-e="del" aria-label="Delete" title="Delete">${icon('trash')}</button><button class="back" data-e="done" aria-label="Done" title="Done">${icon('check')}</button></div>${n ? `<p class="note">${n === 1 ? 'Its mirror copy changes' : `Its ${n} mirror copies change`} with it.</p>` : ''}`;
     if (q.t === 'sun' && o.storm) return head + range('storm', 'Time between rings', 4, 60, 1, o.storm, 'beats') + range('reach', 'Reach', 80, 700, 10, o.reach || RULES.stormReach) + range('off', 'First ring after', 0, o.storm - 1, 1, o.off || 0, 'beats');
-    if (q.t === 'sun') return head + who(o.o) + lb('Size') + seg('z', [[1, 'Small'], [2, 'Medium'], [3, 'Large']], o.z) + (o.o != null ? range('n', 'Birds at the start', 0, 200, 2, o.n) + (o.z > 1 ? lb('Level') + seg('l', [1, 2, 3].slice(0, o.z).map(v => [v, v]), o.l || 1) : '') : '') + lb('Attuned to') + seg('a', [[0, 'None'], ...ATTS.slice(1).map((a, i) => [i + 1, icon(a.i), a.n + ', ' + a.d])], o.a || 0)
-      + tick('tide', 'Sleeps half the time', o.tide) + (o.tide ? range('tp', 'Awake and asleep for', 4, 60, 1, o.tide.p / 2, 'beats') + tick('to', 'Asleep first', o.tide.o >= o.tide.p / 2) : '') + tick('orb', 'Circles a point', o.orb) + (o.orb ? range('ow', 'Speed', -40, 40, 1, Math.round(o.orb.w * 1000), 'spin') + '<p class="note">Drag the yellow dot to move the point.</p>' : '');
+    const att = () => lb('Attuned to') + seg('a', [[0, 'None'], ...ATTS.slice(1).map((a, i) => [i + 1, icon(a.i), a.n + ', ' + a.d])], o.a || 0), tide = () => tick('tide', 'Sleeps half the time', o.tide) + (o.tide ? range('tp', 'Awake and asleep for', 4, 60, 1, o.tide.p / 2, 'beats') + tick('to', 'Asleep first', o.tide.o >= o.tide.p / 2) : '');
+    if (o.titan) return head + who(o.o) + (o.o != null ? range('titan', 'Health', 50, 800, 10, o.titan) + range('n', 'Guards at the start', 0, RULES.titanGuard, 5, o.n) : range('titan', 'Birds to light it', 50, 800, 10, o.titan)) + att()
+      + tick('pulse', 'Throws out rings', o.pulse) + (o.pulse ? range('every', 'Time between rings', 6, 60, 1, o.pulse, 'beats') + range('reach', 'Reach of the rings', 80, 700, 10, o.reach) : '') + tide() + (o.o != null ? '<p class="note">Its birds never leave it.</p>' : '');
+    if (q.t === 'sun') return head + who(o.o) + lb('Size') + seg('z', [[1, 'Small'], [2, 'Medium'], [3, 'Large']], o.z) + (o.o != null ? range('n', 'Birds at the start', 0, 200, 2, o.n) + (o.z > 1 ? lb('Level') + seg('l', [1, 2, 3].slice(0, o.z).map(v => [v, v]), o.l || 1) : '') : '') + att() + tide() + tick('orb', 'Circles a point', o.orb) + (o.orb ? range('ow', 'Speed', -40, 40, 1, Math.round(o.orb.w * 1000), 'spin') + '<p class="note">Drag the yellow dot to move the point.</p>' : '');
     switch (q.t) {
       case 'cur': return head + range('w', 'Width', 12, 90, 2, o.w) + '<button class="btn small" data-e="flip">Turn around</button>';
       case 'reef': return head + (isGap(q.h) ? range('gap', 'Width', 24, 160, 4, o.gaps[+q.h.slice(1)][2]) + '<p class="note">Drag it along the reef.</p>' : range('loss', 'Birds lost', .05, 1, .05, o.loss, 'pct') + `<button class="btn small" data-e="gap+" ${o.gaps.length >= Files.LIMIT.gaps ? 'disabled' : ''}>Add a gap</button>`);
@@ -220,7 +213,7 @@ const Editor = (() => {
   }
   function toolPanel() {
     if (E.tool === 'fig') { const n = E.fig ? E.fig.s.length : 0; return `<div class="ph"><h3>Constellation</h3></div><p>${n ? `${n} ${n === 1 ? 'sun' : 'suns'} joined.` : 'Tap suns one after another to join them.'}</p>${n ? '<p class="note">Tap a joined sun to take it out.</p>' : '<p class="note">Whoever holds all its suns hatches faster.</p>'}<button class="btn go small" data-e="endfig" ${n > 1 ? '' : 'disabled'}>Done</button>${n ? '<button class="btn small" data-e="nofig">Cancel</button>' : ''}`; }
-    const h = HOW[E.tool]; return `<div class="ph"><h3>${h[0]}</h3></div><p class="note">${h[1]}</p>${E.tool === 'sun' ? lb('Size') + seg('nz', [[1, 'Small'], [2, 'Medium'], [3, 'Large']], E.z) : ''}<p class="note">${E.sym ? 'Mirroring adds the copies for you.' : ''}</p>`;
+    const h = HOW[E.tool]; return `<div class="ph"><h3>${h[0]}</h3></div><p class="note">${h[1]}</p>${E.tool === 'sun' ? lb('Size') + seg('nz', [[1, 'Small'], [2, 'Medium'], [3, 'Large']], E.z) : ''}<p class="note">${E.sym ? 'Mirroring is on, so its copies are placed too.' : ''}</p>`;
   }
   function mapPanel() {
     const m = E.map, n = Files.players(m), z = SIZES.findIndex(s => s[0] === m.w && s[1] === m.h);
@@ -229,11 +222,14 @@ const Editor = (() => {
   function panel() {
     const el = $('edpanel'); if (!el) return; const key = E.tool + JSON.stringify(E.sel && [E.sel.t, E.sel.i]), at = el.scrollTop; el.innerHTML = E.sel ? selPanel() : E.tool === 'pick' ? mapPanel() : toolPanel(); el.scrollTop = key === E.panelKey ? at : 0; E.panelKey = key;
   }
-  const symIcon = s => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${s === 'lr' || s === 'four' ? '<path d="M12 2v20" stroke-dasharray="2 3"/>' : ''}${s === 'tb' || s === 'four' ? '<path d="M2 12h20" stroke-dasharray="2 3"/>' : ''}${(SYMS.find(y => y[0] === s)[3] || [[12, 12]]).map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="2.6" fill="currentColor"/>`).join('')}</svg>`;
+  const symIcon = s => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${s === 'lr' || s === 'four' ? '<path d="M12 2v20" stroke-dasharray="2 3"/>' : ''}${s === 'tb' || s === 'four' ? '<path d="M2 12h20" stroke-dasharray="2 3"/>' : ''}${SYMS.find(y => y[0] === s)[3].map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="2.6" fill="currentColor"/>`).join('')}</svg>`;
   function top() {
     if (!$('edtop')) return; const p = problem(), msg = $('edmsg'); $('edundo').disabled = !E.undo.length; $('edredo').disabled = !E.redo.length; $('edplay').disabled = !!p; msg.textContent = p ? p[0] : ''; msg.classList.toggle('err', !!(p && p[1]));
-    for (const b of $('edtools').children) b.setAttribute('aria-pressed', b.dataset.v === E.tool); const b = $('edsym'), s = SYMS.find(y => y[0] === E.sym); b.innerHTML = symIcon(E.sym) + `<span>Mirror<b>${s[1]}</b></span>`; b.classList.toggle('on', !!E.sym); b.setAttribute('aria-expanded', !!E.pop);
-    $('edpop').hidden = !E.pop; if (E.pop) $('edpop').innerHTML = SYMS.map(y => `<button data-e="sym" data-v="${y[0]}" aria-pressed="${y[0] === E.sym}">${symIcon(y[0])}<span><b>${y[1]}</b>${y[2]}</span></button>`).join(''); E.dirty = true;
+    for (const b of $('edtools').children) b.setAttribute('aria-pressed', b.dataset.v === E.tool); const b = $('edsym'), H = Files.homes(E.map); if (!H.includes(E.as) && H.length) E.as = H[0];
+    b.innerHTML = symIcon(E.kind) + `<span>Mirror<b>${E.sym ? 'On' : 'Off'}</b></span>`; b.setAttribute('aria-pressed', !!E.sym); b.parentElement.classList.toggle('on', !!E.sym); $('edas').innerHTML = `<span>Play as</span><i class="pd" style="--c:${Gfx.HEX[pal(E.as)]}"></i>`; $('edas').disabled = H.length < 2;
+    for (const [k, id] of [['kind', 'edkind'], ['as', 'edas']]) $(id).setAttribute('aria-expanded', E.pop === k); const el = $('edpop'); el.hidden = !E.pop; el.className = E.pop || '';
+    if (E.pop === 'kind') el.innerHTML = SYMS.map(y => `<button data-e="sym" data-v="${y[0]}" aria-pressed="${y[0] === E.kind}">${symIcon(y[0])}<span><b>${y[1]}</b>${y[2]}</span></button>`).join('');
+    if (E.pop === 'as') el.innerHTML = '<p class="lb">Play as</p>' + H.map(p => `<button data-e="as" data-v="${p}" aria-pressed="${p === E.as}" aria-label="Player ${p + 1}"><i class="pd" style="--c:${Gfx.HEX[pal(p)]}"></i><span><b>Player ${p + 1}</b></span></button>`).join(''); E.dirty = true;
   }
 
   // ---- what the controls do ----------------------------------------------------------------------
@@ -241,12 +237,14 @@ const Editor = (() => {
   function set(k, v) {
     const m = E.map, n = +v, q = E.sel; if (k === 'snap') { E.snap = !!v; return; } if (k === 'size') { if (v !== 'x') resize(SIZES[n][0], SIZES[n][1]); return; } if (!q) return;
     const s = arr(q.t)[q.i]; if (k === 'fn') { s.n = v || 'The Constellation'; return; } const C = copies(q.t, q.i);
-    if (k === 'o') { const O = others('sun', q.i), give = (x, o) => { if (o == null) disown(x); else { x.o = o; if (x.n == null) x.n = 24; } }; give(s, v === '' ? null : n); O.forEach((c, i) => give(m.suns[c.i], v === '' ? null : heir(n, i + 1, O.length + 1))); return; }
+    // a titan that nobody touched yet: 80 birds light it, or it has 200 health once somebody holds it. More than bots can gather otherwise
+    if (k === 'o') { if (v === '') disown(s); else { s.o = n; if (s.n == null) s.n = s.titan ? 60 : 24; } if (s.titan === (v === '' ? 200 : 80)) s.titan = s.need = v === '' ? 80 : 200; return; }      // this one alone, whatever is mirrored
     switch (k) {
       case 'z': s.z = E.z = n; if (s.l > n) s.l = n; break; case 'l': if (n > 1) s.l = n; else delete s.l; break; case 'a': if (n) s.a = n; else delete s.a; break;
       case 'tide': if (v) s.tide = { p: 32, o: 0 }; else delete s.tide; break; case 'tp': s.tide = { p: n * 2, o: s.tide.o ? n : 0 }; break; case 'to': s.tide.o = v ? s.tide.p / 2 : 0; break;
       case 'orb': if (v) { const c = [m.w / 2, m.h / 2], r = len([s.x, s.y], c), fits = r > 60 && r < Math.min(m.w, m.h) / 2 - 20; s.orb = fits ? { x: c[0], y: c[1], r: Math.round(r), a: turnTo(s.x - c[0], s.y - c[1]), w: .01 } : { x: s.x + (s.x > c[0] ? -100 : 100), y: s.y, r: 100, a: s.x > c[0] ? 0 : .5, w: .01 }; } else { [s.x, s.y] = R(sunPos(s)); delete s.orb; } break;
-      case 'ow': s.orb.w = n / 1000; break; case 'storm': s.storm = n; if (s.off >= n) s.off = n - 1; break; case 'loss': s.loss = Math.round(n * 100) / 100; break; case 'every': s.every = n; if (s.last > n) s.last = n; break;
+      case 'titan': s.titan = s.need = n; break; case 'pulse': if (v) { s.pulse = 16; s.reach = 380; } else { delete s.pulse; delete s.reach; } break;
+      case 'ow': s.orb.w = n / 1000; break; case 'storm': s.storm = n; if (s.off >= n) s.off = n - 1; break; case 'loss': s.loss = Math.round(n * 100) / 100; break; case 'every': if (s.titan) { s.pulse = n; break; } s.every = n; if (s.last > n) s.last = n; break;
       case 'gap': s.gaps[+q.h.slice(1)][2] = n; break; default: s[k] = n;
     }
     sync(q, C);
@@ -259,9 +257,9 @@ const Editor = (() => {
   }
   function pickTool(t) { E.tool = t; E.sel = null; E.fig = null; E.ghost = null; show(); panel(); top(); }
   function act(k, v) {
-    const m = E.map, q = E.sel; if (k !== 'pop' && E.pop) { E.pop = false; if (k !== 'sym') top(); }
+    const m = E.map, q = E.sel; if (k !== 'pop' && E.pop) { E.pop = null; top(); }
     switch (k) {
-      case 'tool': return pickTool(v); case 'done': return pickTool('pick'); case 'pop': E.pop = !E.pop; return top(); case 'sym': return v === E.sym ? top() : mirror(v);
+      case 'tool': return pickTool(v); case 'done': return pickTool('pick'); case 'pop': E.pop = E.pop === v ? null : v; return top(); case 'sym': return mirror(v); case 'mirror': return mirror(E.sym ? '' : E.kind); case 'as': E.as = +v; return top();
       case 'undo': return step(E.undo, E.redo); case 'redo': return step(E.redo, E.undo); case 'del': return remove(q); case 'nz': E.z = +v; return panel(); case 'play': return play();
       case 'flip': { const o = arr(q.t)[q.i], C = copies(q.t, q.i); [o.x1, o.y1, o.x2, o.y2] = [o.x2, o.y2, o.x1, o.y1]; sync(q, C); return commit(); }
       case 'gap+': { const o = arr('reef')[q.i], C = copies('reef', q.i), u = .5 + (o.gaps.length % 2 ? .25 : -.25) * Math.ceil(o.gaps.length / 2) * .8; o.gaps.push(o.r ? [Math.round(o.x + Math.cos(u * 6.283) * o.r), Math.round(o.y + Math.sin(u * 6.283) * o.r), 60] : [Math.round(o.x1 + (o.x2 - o.x1) * u), Math.round(o.y1 + (o.y2 - o.y1) * u), 60]); sync(q, C); return commit(); }
@@ -278,9 +276,9 @@ const Editor = (() => {
 
   // ---- touch and mouse ----------------------------------------------------------------------------
   const fingers = new Map(); let G = null;
-  const drawsLine = () => SEG[E.tool] || E.tool === 'ring', puts = () => E.tool === 'sun' || E.tool === 'storm' || E.tool === 'well';
+  const drawsLine = () => SEG[E.tool] || E.tool === 'ring', puts = () => E.tool === 'sun' || E.tool === 'titan' || E.tool === 'storm' || E.tool === 'well';
   function down(e) {
-    e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); if (E.pop) { E.pop = false; top(); } $('edpad').setPointerCapture(e.pointerId); fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); if (E.pop) { E.pop = null; top(); } $('edpad').setPointerCapture(e.pointerId); fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (fingers.size === 2) { if (G && G.mode === 'move' && G.moved) commit(); G = { mode: 'pinch' }; E.rub = null; E.dirty = true; return; } if (fingers.size > 2) return;
     const x = e.clientX, y = e.clientY, w = Gfx.toWorld(x, y), q = hit(x, y), g = { id: e.pointerId, x, y, sx: x, sy: y, moved: false, q, slack: e.pointerType === 'touch' ? 10 : 5 }; E.ghost = null;
     if (e.button === 1 || e.button === 2) G = { ...g, mode: 'pan' }; else if (q && E.tool !== 'fig' && !(drawsLine() && (q.t === 'sun' || q.t === 'well'))) { const p = getP2(q); G = { ...g, mode: q.t === 'fig' ? 'tap' : 'move', off: p ? [p[0] - w.x, p[1] - w.y] : [0, 0], C: copies(q.t, q.i) }; }
@@ -303,7 +301,9 @@ const Editor = (() => {
     }
     if (g.moved) { if (g.mode === 'move') commit(); return; } if (cut) return; if (g.q) return pickUp(g.q); if (g.mode !== 'pan' || e.button > 0) return;
     if (puts()) {
-      const t = E.tool === 'well' ? 'well' : 'sun', first = t === 'sun' && !E.map.suns.some(s => s.o != null); let o = { x: p[0], y: p[1] }; if (E.tool === 'storm') o = { ...o, z: 1, storm: 14 }; else if (t === 'sun') o = { ...o, z: first && !E.map.suns.length ? Math.max(2, E.z) : E.z, ...(first ? { o: 0, n: 24 } : {}) };      // the first sun is somebody's home
+      // the first two suns are homes, so that there is something to play right away: with mirroring one tap makes both
+      const t = E.tool === 'well' ? 'well' : 'sun', H = Files.homes(E.map); let o = { x: p[0], y: p[1] }; if (E.tool === 'storm') o = { ...o, z: 1, storm: 14 }; else if (E.tool === 'titan') o = { ...o, z: 3, titan: 80, need: 80 };
+      else if (t === 'sun') { const home = E.sym ? H.length === 0 : H.length < 2; o = { ...o, z: home ? Math.max(2, E.z) : E.z, ...(home ? { o: [0, 1, 2, 3].find(k => !H.includes(k)), n: 24 } : {}) }; }
       const q = add(t, o); if (!q) return; E.sel = q; Snd.play('select'); buzz(8); return commit();
     }
     if (E.sel) { E.sel = null; show(); panel(); top(); }
@@ -318,17 +318,17 @@ const Editor = (() => {
     if (k === 'escape') return back(); return true;
   }
   /** One step back: close the list, let go of what is selected, put the tool away. False when there is nothing left to undo but leaving. */
-  function back() { if (E.pop) { E.pop = false; top(); return true; } if (E.sel || E.tool !== 'pick') { pickTool('pick'); return true; } return false; }
+  function back() { if (E.pop) { E.pop = null; top(); return true; } if (E.sel || E.tool !== 'pick') { pickTool('pick'); return true; } return false; }
 
   // ---- opening and closing ---------------------------------------------------------------------------
   /** Edit a map from the library, or a new one (no id yet). */
   function edit(item) {
-    const { id, ...data } = clone(item), map = Files.map(data); E = { id: id || Files.newId(), map, undo: [], redo: [], tool: 'pick', sel: null, sym: '', z: 1, snap: true, fig: null, view: { alpha: 1, beat: 0, sel: new Set(), me: -1, goal: null, colorOf: o => Gfx.COLORS[pal(o)] || Gfx.COLORS[5], wingOf: () => 0, seeStream: () => false } };
-    if (map.suns.length) E.sym = detect(); else { E.sym = 'lr'; E.tool = 'sun'; } E.last = state(); enter();
+    const { id, ...data } = clone(item), map = Files.map(data); E = { id: id || Files.newId(), map, undo: [], redo: [], tool: 'pick', sel: null, pop: null, as: 0, sym: (Save.d.mirror || ['lr'])[0], kind: (Save.d.mirror || ['', 'lr'])[1], z: 1, snap: true, fig: null, view: { alpha: 1, beat: 0, sel: new Set(), me: -1, goal: null, colorOf: o => Gfx.COLORS[pal(o)] || Gfx.COLORS[5], wingOf: () => 0, seeStream: () => false } };
+    if (!map.suns.length) E.tool = 'sun'; E.last = state(); enter();
   }
   function enter() {
     demo = null; view.me = -1; fingers.clear(); G = null; Snd.setSky(E.map.sky); E.sim = new Sim({ ...E.map, suns: E.map.suns.map(s => ({ ...s, n: 0 })) }, [{}, {}, {}, {}], { seed: 1 });
-    open(`<div class="screen edit"><svg id="edpad"><g id="edlines"></g></svg><div id="edtop"><button class="back" data-do="edleave" aria-label="Back to your maps">${icon('back')}</button><input type="text" id="edname" maxlength="32" value="${esc(E.map.name)}" aria-label="Name of the map" autocomplete="off"><button id="edsym" data-e="pop" aria-haspopup="true"></button><button class="back" id="edundo" data-e="undo" aria-label="Undo">${icon('undo')}</button><button class="back" id="edredo" data-e="redo" aria-label="Redo">${icon('redo')}</button><button class="btn go small" id="edplay" data-e="play">Try it</button></div><div id="edpop" role="group" aria-label="Mirror" hidden></div><p id="edmsg" class="note" role="status"></p><div id="edtools" role="group" aria-label="Tools">${TOOLS.map(t => `<button data-e="tool" data-v="${t[0]}">${icon(t[1])}<span>${t[2]}</span></button>`).join('')}</div><div id="edpanel"></div></div>`, 'editor');
+    open(`<div class="screen edit"><svg id="edpad"><g id="edlines"></g></svg><div id="edtop"><button class="back" data-do="edleave" aria-label="Back to your maps">${icon('back')}</button><input type="text" id="edname" maxlength="32" value="${esc(E.map.name)}" aria-label="Name of the map" autocomplete="off"><div id="edmir"><button id="edsym" data-e="mirror"></button><button id="edkind" data-e="pop" data-v="kind" aria-label="Kind of mirroring">${icon('down')}</button></div><button class="back" id="edundo" data-e="undo" aria-label="Undo">${icon('undo')}</button><button class="back" id="edredo" data-e="redo" aria-label="Redo">${icon('redo')}</button><button id="edas" data-e="pop" data-v="as" aria-label="Play as" title="Play as"></button><button class="btn go small" id="edplay" data-e="play">Try it</button></div><div id="edpop" role="group" hidden></div><p id="edmsg" class="note" role="status"></p><div id="edtools" role="group" aria-label="Tools">${TOOLS.map(t => `<button data-e="tool" data-v="${t[0]}">${icon(t[1])}<span>${t[2]}</span></button>`).join('')}</div><div id="edpanel"></div></div>`, 'editor');
     const p = $('edpad'); p.addEventListener('pointerdown', down); p.addEventListener('pointermove', moved); p.addEventListener('pointerup', up); p.addEventListener('pointercancel', up); p.addEventListener('pointerleave', () => { if (E && E.ghost) { E.ghost = null; E.dirty = true; } }); p.addEventListener('contextmenu', e => e.preventDefault()); p.addEventListener('wheel', e => { e.preventDefault(); Gfx.zoomAt(Math.exp(-e.deltaY * .0013), e.clientX, e.clientY); }, { passive: false });
     const root = document.querySelector('.edit');
     root.addEventListener('click', e => { const b = e.target.closest('[data-e]'); if (b && !b.disabled) { Snd.play('tap'); act(b.dataset.e, b.dataset.v); } });
@@ -336,8 +336,8 @@ const Editor = (() => {
     root.addEventListener('change', e => { const t = e.target; if (t.dataset.r) commit(); else if (t.dataset.c) { set(t.dataset.c, t.checked); commit(); } else if (t.dataset.s) { set(t.dataset.s, t.value); commit(); repaint(); Gfx.resetCam(); } else if (t.dataset.t || t.id === 'edname') commit('still'); });
     pad(); repaint(); panel(); top(); Gfx.resetCam();
   }
-  function play() { store(); Workshop.trial({ ...clone(E.map), id: E.id }); }
+  function play() { store(); Workshop.trial({ ...clone(E.map), id: E.id }, E.as); }
   function leave() { store(); E = null; startDemo(); show2(); }
   const show2 = () => SCREENS.workshop();
-  return { edit, whole, resume: enter, leave, draw, key, back, layout: pad, store, get on() { return !!E && screen === 'editor'; }, get state() { return E; } };
+  return { edit, pal, whole, resume: enter, leave, draw, key, back, layout: pad, store, get on() { return !!E && screen === 'editor'; }, get state() { return E; } };
 })();

@@ -13,12 +13,13 @@ async def main():
         whole=lambda: ev("()=>{const e=HELION.editor;return e.whole(e.state.sym)}"); clean=lambda: ev("()=>{const m=JSON.parse(JSON.stringify(HELION.editor.state.map)),k=o=>JSON.stringify(o,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort()):v);return k(HELION.Files.map(m))===k(m)}")
         for sym in ('lr','tb','half','four','three'):
             R=random.Random(sum(map(ord,sym))); await ev("()=>{HELION.show('workshop');HELION.show('wnew')}"); await g.click('[data-do=wblank]'); await asyncio.sleep(.5)
+            if not (await st())['sym']: await g.click('#edsym')
             if sym=='three': await g.click('#edtools [data-v=pick]'); await g.select_option('[data-s=size]','4')
-            if sym!='lr': await g.click('#edsym'); await g.click(f'[data-e=sym][data-v={sym}]')
+            await g.click('#edkind'); await g.click(f'[data-e=sym][data-v={sym}]')
             broke=[]; did={}; W,H=(await ev("[HELION.editor.state.map.w,HELION.editor.state.map.h]"))
             for step in range(N):
-                op=R.choice(['sun','sun','sun','storm','well','gate','cur','reef','ring','comet','drag','drag','drag','drag','own','size','orb','speed','tide','slide','gap','flip','del','undo','redo','key']); P=lambda: (R.uniform(60,W-60),R.uniform(60,H-60)); s=await st(); did[op]=did.get(op,0)+1
-                if op in ('sun','storm','well'): await g.click(f'#edtools [data-v={op}]'); await m.click(*(await at(P())))
+                op=R.choice(['sun','sun','sun','titan','storm','well','gate','cur','reef','ring','comet','drag','drag','drag','drag','own','size','orb','speed','tide','slide','gap','flip','del','undo','redo','key']); P=lambda: (R.uniform(60,W-60),R.uniform(60,H-60)); s=await st(); did[op]=did.get(op,0)+1
+                if op in ('sun','storm','well','titan'): await g.click(f'#edtools [data-v={op}]'); await m.click(*(await at(P())))
                 elif op in ('gate','cur','reef','ring','comet','drag'):
                     await g.click(f"#edtools [data-v={'pick' if op=='drag' else op}]"); a=P()
                     if op=='drag' and s['map']['suns']: q=R.choice(s['map']['suns']); a=(q['x'],q['y'])

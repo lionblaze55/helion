@@ -1,5 +1,5 @@
 /* ui.js - menus, touch and mouse controls, the in-match display, saved progress. */
-const VERSION = '3.2.0';   // the app and the release take their version from here
+const VERSION = '3.4.0';   // the app and the release take their version from here
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // Line icons, 24 x 24.
@@ -9,6 +9,7 @@ const ICON = {
   flare: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 1v4M12 19v4M1 12h4M19 12h4M4 4l3 3M17 17l3 3M20 4l-3 3M7 17l-3 3', veil: 'M4 18a8 8 0 0 1 16 0M1.500 18a10.500 10.500 0 0 1 21 0M9 18a3 3 0 0 1 6 0', gust: 'M4 6l6 6-6 6M12 6l6 6-6 6',
   titan: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 1v2M12 21v2M1 12h2M21 12h2', tide: 'M19 14.500A8 8 0 1 1 10.500 4a6.500 6.500 0 0 0 8.500 10.500z', reef: 'M4 15l3-4 4 1 1 4-3 3-4-1zM14 8l3-3 3 2-1 4-4 0zM16 16l3-1 2 3-2 2-3-1z',
   zone: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9 10l3 1-2 2zM14 13l3 1-2 2zM13 7l2.500.8-1.700 1.700z', pointer: 'M6 3l12 9-5.500 1.200L16 20l-2.600 1.100-3.300-6.600L6 18z', well: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM4 12a8 8 0 0 1 14-5M20 12a8 8 0 0 1-14 5', gate: 'M6 5a4 7 0 1 0 0 14 4 7 0 0 0 0-14zM18 5a4 7 0 1 0 0 14 4 7 0 0 0 0-14z', ringreef: 'M12 3a9 9 0 0 1 9 9M12 21a9 9 0 0 1-9-9M20 15l-2 3M4 9l2-3M15 20l2-1M9 4L7 5', comet: 'M16 5a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM13 11l-9 8M12 8L5 12M16 12l-5 7', undo: 'M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3', redo: 'M16 5l4 4-4 4M20 9H10a5 5 0 0 0 0 10h3',
+  sun: 'M12 7.500a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9zM12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2', down: 'M7 10l5 5 5-5',
   trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10.500 11v5M13.500 11v5', check: 'M5 12.500l4.500 4.500L19 7', pencil: 'M5 19l1-4L16 5l3 3L9 18zM14 7l3 3',
   pause: 'M8 5v14M16 5v14', back: 'M15 5l-7 7 7 7', x: 'M6 6l12 12M18 6L6 18', stream: 'M3 12h3M9 12h3M15 12h5M17 8l4 4-4 4', drag: 'M5 19a2.500 2.500 0 1 0 0-.1M8 16l8-8M11 7h6v6', figure: 'M4 18l5-10 6 6 5-10M4 18h.01M9 8h.01M15 14h.01M20 4h.01', send: 'M4 12h14M13 6l6 6-6 6',
 };
@@ -239,6 +240,7 @@ const SCREENS = {
     open(`<div class="screen solid"><div class="wrap">${bar(head, solo ? 'home' : 'leave')}<div class="lob"><div class="stack">${invite}<div>${rows}</div>
       <div class="row">${host ? `<button class="btn go" data-do="start" ${why ? 'disabled' : ''}>Start match</button><span class="note">${esc(why)}</span>` : v.playing ? '<span class="note">A match is under way. You will join the next one.</span>' : `<button class="btn ${me.ready ? '' : 'go'}" data-do="ready">${me.ready ? 'Not ready' : 'Ready'}</button><span class="note">${me.ready ? 'Waiting for the host to start' : ''}</span>`}</div></div>
       <div class="opts"><canvas class="prev" id="prev" style="background-image:url(${Gfx.thumb(Lobby.skyOf(S))})"></canvas>${host ? `<label class="f">Map<select data-ch="map" id="mapsel">${Maps.VERSUS.map(m => opt(m.id, m.name, S.map)).join('')}${mine.length ? `<optgroup label="Your maps">${mine.map(m => opt('my:' + m.id, m.name, S.map)).join('')}</optgroup>` : ''}</select></label>` : `<h3>${esc(S.custom ? S.custom.name : (Maps.VERSUS.find(m => m.id === S.map) || {}).name || '')}</h3>`}<p class="note">${esc(S.custom ? `${S.custom.by ? 'Made by ' + S.custom.by + '. ' : ''}Up to ${Files.players(S.custom)} players` : (Maps.VERSUS.find(m => m.id === S.map) || {}).note || '')}</p>${S.custom && !host ? '<button class="btn small" data-do="keepmap">Keep this map</button>' : ''}
+      ${host && S.custom && Files.players(S.custom) > 1 ? `<div class="row"><span class="note">Your place on the map</span><div class="seg">${Files.homes(S.custom).map((_, i) => `<button data-do="place" data-v="${i}" aria-pressed="${(S.home | 0) === i}">${i + 1}</button>`).join('')}</div></div>` : ''}
       ${host && S.map === 'random' ? '<button class="btn small" data-do="reroll">Another sky</button>' : ''}
       ${host ? `<label class="f">To win<select data-ch="mode" id="modesel">${opt('conquest', 'Conquest: be the last with suns', S.mode)}${opt('dominion', 'Dominion: hold the most suns for longest', S.mode)}</select></label>
       <label class="f">Birds per player<select data-ch="cap" id="capsel">${CAPS.map(n => opt(n, 'Up to ' + n, S.cap)).join('')}</select></label>
@@ -269,7 +271,7 @@ const meCard = () => ({ name: Lobby.name(D.name), color: D.color, wing: D.wing, 
 let attempt = 0, lastRoom = null, againT = 0;
 function dropRoom() { attempt++; clearTimeout(againT); lastRoom = null; if (room) { if (lobby) room.all({ k: 'bye' }); room.close(); } room = null; lobby = null; lobbyView = null; }
 /** Host: a built-in map by id, or 'my:<id>' for one from the workshop. */
-function chooseMap(k) { const own = /^my:/.test(k) && D.maps.find(m => 'my:' + m.id === k); lobby.set.custom = own ? Files.map(own) : null; lobby.set.map = own || Maps.VERSUS.some(v => v.id === k) ? k : 'compass'; }
+function chooseMap(k) { const own = /^my:/.test(k) && D.maps.find(m => 'my:' + m.id === k); lobby.set.custom = own ? Files.map(own) : null; lobby.set.home = 0; lobby.set.map = own || Maps.VERSUS.some(v => v.id === k) ? k : 'compass'; }
 function customMatch(map) { if (typeof map === 'string') { D.sky.map = map; Save.put(); } dropRoom(); if (match) leaveMatch(); if (!demo) startDemo(); lobby = new Lobby(meCard()); seat = 0; chooseMap(D.sky.map); Object.assign(lobby.set, { mode: D.sky.mode, cap: CAPS.includes(D.sky.birds) ? D.sky.birds : 2500 }); for (const p of PARTS) lobby.set[p[0]] = D.sky[p[0]] !== false; const own = lobby.set.custom, seats = own ? Files.players(own) : 4; for (const b of D.sky.bots.filter(b => b != null).slice(0, seats - 1)) lobby.addBot(b); if (own && !lobby.seats[1]) lobby.addBot(1); pushLobby(); show('lobby'); }
 /** Host: tell everyone who is here and what is chosen. */
 function pushLobby() {
@@ -348,7 +350,7 @@ function guestLoses() {
 
 // ---- buttons ----------------------------------------------------------------------------------------------
 const ACT = {
-  home() { dropRoom(); show('home'); }, campaign() { dropRoom(); show('campaign'); }, brief(b) { show('brief', b.k); }, level(b) { playLevel(b.k); }, custom() { customMatch(); }, online() { dropRoom(); show('online'); }, help() { show('help'); }, settings(b) { show('settings', b.from); },
+  home() { dropRoom(); show('home'); }, campaign() { dropRoom(); show('campaign'); }, brief(b) { show('brief', b.k); }, level(b) { playLevel(b.k); }, custom() { customMatch(); }, place(b) { lobby.set.home = +b.v; pushLobby(); }, online() { dropRoom(); show('online'); }, help() { show('help'); }, settings(b) { show('settings', b.from); },
   pause() { show('pause'); }, resume() { if (match) match.paused = false; show(''); }, leave() { dropRoom(); if (match) leaveMatch(); show('online'); }, cancel() { dropRoom(); show('online'); }, tolobby: toLobby, again() { startMatch(); },
   hostroom() { host('room'); }, hostlan() { host('lan'); }, joinlan(b) { join('lan', b.v); },
   addbot() { lobby.addBot(1); pushLobby(); }, unseat(b) { const s = lobby.seats[+b.v]; if (s && s.id && room) { room.send(s.id, { k: 'no', why: 'The host removed you from the game.' }); room.kick(s.id); } lobby.seats[+b.v] = null; pushLobby(); },

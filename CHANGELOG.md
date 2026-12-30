@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.4.0
+
+- **Play any colour.** "Play as", next to "Try it" in the map editor, chooses which player you are. In a custom match on your own map you can choose your place on it.
+- **Titans in the map editor.** Place them, choose who holds them, and set their health, guards, attunement and rings.
+- **Any two to four players.** A map no longer asks for player 3 when only 1, 2 and 4 have a sun.
+- **Mirror is a plain on and off button.** It copies what you place while it is on, and nothing that was there before. The arrow beside it chooses the kind, and it stays the way you left it.
+- Choosing who a sun belongs to no longer changes its mirror copies.
+
 ## 3.2.0
 
 - **One map editor.** The scenario editor is gone, along with goals, rivals, events, wild flocks and darkness. Maps now have what a regular match has. Scenarios you made are kept as maps.

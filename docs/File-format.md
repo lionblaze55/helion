@@ -47,6 +47,9 @@ A sun:
 | `orb` | `{x, y, r, a, w}`: circles a point at distance `r`, from angle `a`, at `w` turns a second |
 | `tide` | `{p, o}`: awake for half of every `p` beats, `o` beats in at the start |
 | `storm` | a storm star, with this many beats between rings. `off` and `reach` set the first ring and how far they go |
+| `titan` | a titan with this much health. `need` is the birds it takes to light while nobody holds it, `pulse` the beats between its rings and `reach` how far they go |
+
+Player numbers can be any of 0 to 3 with gaps between them. They are dealt out to the seats in order when a match starts.
 
 Campaign levels use a few more fields, listed at the top of `src/maps.js`. They are dropped when a file is opened.
 

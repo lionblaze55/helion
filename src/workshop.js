@@ -6,7 +6,7 @@
  */
 const Workshop = (() => {
   const find = id => D.maps.find(x => x.id === id);
-  let playing = null, incoming = null, fresh = null, seats = 2;     // playing: the map being tried out
+  let playing = null, playingAs = 0, incoming = null, fresh = null, seats = 2;     // playing: the map being tried out
 
   // ---- files, on whatever this runs on -------------------------------------------
   /** Offer text as a file to keep. Resolves to what to tell the player, or '' if they changed their mind. */
@@ -43,10 +43,11 @@ const Workshop = (() => {
   }
   const everything = () => Files.pack('backup', { settings: D, progress: D, maps: D.maps });
 
-  /** A quick match on a map from the editor, against bots. */
-  function trial(item) {
-    dropRoom(); voyage = null; const m = Files.map(item), slots = Array.from({ length: Files.players(m) }, (_, i) => i ? { bot: true, level: 1, team: i } : { team: 0 });
-    begin({ role: 'solo', me: 0, slots: dress(slots), map: m, cfg: { seed: newSeed(), mode: 'conquest' }, speed: D.speed, sky: m.sky }); playing = item; hud();
+  /** A quick match on a map from the editor, against bots. `as`: which of its players you are. */
+  function trial(item, as) {
+    dropRoom(); voyage = null; const whole = Files.map(item), H = Files.homes(whole), m = Files.seat(whole), me = Math.max(0, H.indexOf(as)); let n = 0;
+    const slots = H.map((p, i) => ({ team: i, color: Editor.pal(p), ...(i === me ? { name: D.name || 'You', wing: D.wing } : { bot: true, level: 1, name: ['Ember', 'Frost', 'Thorn'][n], wing: ++n % 6 }) }));
+    begin({ role: 'solo', me, slots, map: m, cfg: { seed: newSeed(), mode: 'conquest' }, speed: D.speed, sky: m.sky }); playing = item; playingAs = as; hud();
   }
 
   // ---- screens --------------------------------------------------------------------------------
@@ -95,7 +96,7 @@ const Workshop = (() => {
     xsave() { save(fresh.out.name, fresh.out.text).then(tell); }, xcopy() { copy(fresh.out.text).then(ok => tell(ok ? 'Copied' : 'This browser does not allow copying')); }, xshare() { Net.native().share(fresh.out.text); }, xdone() { if (fresh.back === 'item') show('item', fresh.id); else show('settings'); },
     export1() { show('export', { kind: 'settings', name: 'Helion', text: Files.pack('settings', D), back: 'settings' }); }, export2() { show('export', { kind: 'backup', name: 'Helion', text: everything(), back: 'settings' }); },
     import(b) { if (b.from) fresh = { ...(fresh || {}), home: b.from }; else if (screen === 'workshop') fresh = { home: 'workshop' }; show('import'); }, ifile() { pick(take); }, ipaste() { take($('itext').value); }, iok: accept, idone() { show((fresh && fresh.home) || 'workshop'); },
-    cplay() { trial(playing); }, edback() { leaveMatch(); playing = null; Editor.resume(); }, edleave() { Editor.leave(); },
+    cplay() { trial(playing, playingAs); }, edback() { leaveMatch(); playing = null; Editor.resume(); }, edleave() { Editor.leave(); },
     keepmap() { const c = lobbyView && lobbyView.set.custom; if (!c) return; try { keep(Files.map(c)); Save.put(); note('Added to your maps'); } catch (e) { } },
   };
   return { screens, acts, trial, take, get playing() { return playing; }, stop() { playing = null; } };

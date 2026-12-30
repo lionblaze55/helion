@@ -23,7 +23,9 @@ const Files = (() => {
     if (s.storm) { o.z = 1; o.storm = int(s.storm, 4, 60, 14); put(o, 'off', int(s.off, 0, o.storm - 1, 0) || null); put(o, 'reach', s.reach && int(s.reach, 80, 700, 330)); return o; }
     if (s.o != null) { o.o = int(s.o, 0, 3, 0); o.n = int(s.n, 0, 400, 20); put(o, 'l', s.l > 1 && int(s.l, 1, o.z, 1)); }
     put(o, 'a', s.a && int(s.a, 1, 4, 1));
-    if (s.titan) o.z = 3;      // a level's titan becomes a large sun
+    if (s.titan) {      // health while somebody holds it, and the birds it takes to light it while nobody does
+      o.z = 3; delete o.l; o.titan = o.need = int(s.titan, 50, 800, 150); if (s.pulse) { o.pulse = int(s.pulse, 6, 60, 16); o.reach = int(s.reach, 80, 700, 380); }
+    }
     if (s.orb && typeof s.orb === 'object') o.orb = { x: int(s.orb.x, 0, w, w / 2), y: int(s.orb.y, 0, h, h / 2), r: int(s.orb.r, 20, 1200, 200), a: r3(num(s.orb.a, -10, 10, 0)), w: r3(num(s.orb.w, -.08, .08, .01)) };
     if (s.tide && typeof s.tide === 'object') { const p = int(s.tide.p, 8, 120, 32); o.tide = { p, o: int(s.tide.o, 0, p - 1, 0) }; }
     return o;
@@ -43,8 +45,13 @@ const Files = (() => {
     const reefs = list(m.reefs, LIMIT.reefs).map(q => ({ ...(q.r ? { x: X(q.x), y: Y(q.y), r: int(q.r, 60, 1200, 200) } : seg(q)), loss: r3(num(q.loss, .05, 1, .35)), gaps: (Array.isArray(q.gaps) ? q.gaps : []).slice(0, LIMIT.gaps).filter(g => Array.isArray(g)).map(g => [X(g[0]), Y(g[1]), int(g[2], 24, 160, 60)]) })).filter(q => q.r || long(q)); if (reefs.length) o.reefs = reefs;
     return o;
   }
-  /** How many players a map has homes for: those with suns, counted from the first without a gap. */
-  function players(m) { let n = 0; while (n < 4 && m.suns.some(s => s.o === n)) n++; return n; }
+  /** The players who can play a map: those with an ordinary sun, since a titan's birds never leave it. Any two to four of them will do. */
+  const homes = m => [0, 1, 2, 3].filter(p => m.suns.some(s => s.o === p && !s.titan)), players = m => homes(m).length;
+  /** The same map with its homes dealt out to seats 0, 1, 2... Seat 0 gets home number `first`, the others follow in order. */
+  function seat(m, first = 0) {
+    const H = homes(m), at = first > 0 && first < H.length ? first : 0, order = [H[at], ...H.filter((_, i) => i !== at)];
+    return { ...m, suns: m.suns.map(s => { if (s.o == null) return s; const q = { ...s }, o = order.indexOf(s.o); if (o < 0) { delete q.o; delete q.n; delete q.l; } else q.o = o; return q; }) };
+  }
 
   /** The map inside a scenario from an older version. */
   function fromScenario(s) { if (!s || typeof s !== 'object') throw new Error('This file has no map in it.'); return map({ ...(s.map || {}), name: s.name || (s.map && s.map.name), by: s.by }); }
@@ -83,5 +90,5 @@ const Files = (() => {
     return { kind: o.helion, data: CLEAN[o.helion](o.data) };
   }
   const fileName = (kind, name) => (String(name || 'Helion').replace(/[^\p{L}\p{N} _-]/gu, '').trim().replace(/\s+/g, '-') || 'Helion') + '.' + kind + '.json';
-  return { LIMIT, map, fromScenario, settings, backup, progress, players, pack, read, fileName, newId, text };
+  return { LIMIT, map, fromScenario, homes, seat, settings, backup, progress, players, pack, read, fileName, newId, text };
 })();
