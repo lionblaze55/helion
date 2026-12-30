@@ -28,7 +28,7 @@ async def main():
         async def page(w, h, scale):
             for old in b.contexts: await old.close()          # one running game at a time is plenty
             c = await b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=scale); g = await c.new_page()
-            await g.add_init_script("if(!localStorage.helion)localStorage.helion=JSON.stringify({quality:'1',name:'You',done:Object.fromEntries('first-light taller-flames stepping-stones fork three-wings hollow-oak join-dots four-trades thorn-hedge long-weave'.split(' ').map((k,i)=>[k,i%3?7:3]))})")
+            await g.add_init_script("if(!localStorage.helion)localStorage.helion=JSON.stringify({quality:'1',name:'You',glass:9,done:Object.fromEntries('first-light taller-flames stepping-stones fork three-wings hollow-oak join-dots four-trades thorn-hedge long-weave'.split(' ').map((k,i)=>[k,i%3?7:3]))})")
             await g.goto((R / 'dist/index.html').as_uri()); await asyncio.sleep(1.2); return g
         async def keep(g, name, size=(1200, 600)):
             Image.open(io.BytesIO(await g.screenshot())).convert('RGB').resize(size, Image.LANCZOS).save(OUT / f'{name}.webp', quality=84); print(name, (OUT / f'{name}.webp').stat().st_size // 1024, 'KB', flush=True)
