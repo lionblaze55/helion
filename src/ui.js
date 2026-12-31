@@ -407,10 +407,9 @@ function buildHud() {
 /** The level in the glass, and which powers it has reached. */
 function charge(me) {
   const c = me.charge, box = $('powers').firstChild, arm = aiming && POWERS.find(p => p.k === aiming), lack = !arm && lacking && performance.now() - lackAt < 2200 ? lacking : null; if (!box) return;
-  // Bright: whole steps, which can be spent. Dull: the step that is filling. Striped: what an armed power will take, or what one tapped too early still needs.
+  // The rim: all the charge there is. Tinted: the same, and more so for whole steps, which can be spent. Striped: what an armed power will take, or what one tapped too early still needs.
   const say = [c, arm ? c - arm.cost() : c, lack ? Math.max(c, lack.cost()) : c, Math.floor(c / RULES.step + 1e-6) * RULES.step].map(v => (Math.max(0, v) / RULES.chargeMax).toFixed(3)).join();
   if (box.say !== say) { box.say = say; const v = say.split(','); ['--c', '--from', '--to', '--lit'].forEach((k, i) => box.style.setProperty(k, v[i])); box.setAttribute('aria-valuenow', Math.floor(c)); } box.classList.toggle('lack', !!lack);
-  $('powers').classList.toggle('full', c >= RULES.chargeMax);
   POWERS.forEach((p, i) => {
     const b = $('powers').lastChild.children[i], can = c >= p.cost(), live = p.k === 'gust' && me.gust > 0 ? Math.ceil(me.gust / (RULES.gustBeats * BEAT) * 100) : 0;
     if (b.can !== can) { if (can && b.can === false) { b.classList.remove('ready'); void b.offsetWidth; b.classList.add('ready'); } b.can = can; b.classList.toggle('can', can); b.setAttribute('aria-label', `${p.n}, takes ${i + 1} of 3 steps of charge, ${can ? 'ready' : 'not ready yet'}`); }

@@ -6,7 +6,7 @@
 - Hold a path to read what it does. A tap picks it.
 - The rim of a button shows how much of the price your birds there can pay.
 - A drag that starts on one of these buttons goes through to the sky, so it no longer gets in the way of selecting birds.
-- **A full Flare bar looks full.** A dark line at the top made it look like something was missing.
+- **The powers bar matches the rest of the game.** It is dark glass now, and its rim fills with gold as it charges, like the round buttons. A full bar has gold all the way round, so it no longer looks as if something is missing at the top.
 - Works online with 3.9.0 and later.
 
 ## 3.9.3
