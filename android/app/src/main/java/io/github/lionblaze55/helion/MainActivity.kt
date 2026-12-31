@@ -42,7 +42,6 @@ class MainActivity : Activity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(saved: Bundle?) {
         super.onCreate(saved)
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         if (Build.VERSION.SDK_INT >= 28) window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES }
         // Ask for the screen's fastest mode at the current resolution.
         @Suppress("DEPRECATION") val d = windowManager.defaultDisplay
@@ -74,10 +73,15 @@ class MainActivity : Activity() {
     }
     override fun onWindowFocusChanged(has: Boolean) { super.onWindowFocusChanged(has); if (has) fullScreen() }
     @Deprecated("Used below Android 13") override fun onBackPressed() { tell("back", "", "") }
-    // The page is told, not frozen: a host that glances at another app must keep the match running.
+    // Out of sight the page is stopped altogether, or it would use power all night. Not while in a room: a host
+    // that glances at another app must keep the match running. The page leaves a forgotten room by itself.
+    @Volatile private var inRoom = false; private var seen = false
+    private fun rest() { if (!seen && !inRoom) { web.onPause(); web.pauseTimers() } }
+    override fun onStart() { super.onStart(); seen = true; web.resumeTimers(); web.onResume() }
+    override fun onStop() { super.onStop(); seen = false; web.postDelayed({ rest() }, 1500) }      // time to save and to put the sound to sleep
     override fun onPause() { super.onPause(); tell("pause", "", "") }
     override fun onResume() { super.onResume(); tell("resume", "", "") }
-    override fun onDestroy() { stopLan(); beacon.deaf(); lock?.release(); lock = null; web.destroy(); super.onDestroy() }
+    override fun onDestroy() { stopLan(); beacon.deaf(); lock?.release(); lock = null; seen = true; web.resumeTimers(); web.destroy(); super.onDestroy() }
 
     private fun announce() { beacon.message = Beacon.TAG + JSONObject().put("name", hostName).put("players", players) }
     private fun stopLan() { server.stop(); beacon.quiet(); awake?.let { if (it.isHeld) it.release() }; awake = null }
@@ -150,6 +154,9 @@ class MainActivity : Activity() {
         }
         /** Download the release that was found and hand it to Android. */
         @JavascriptInterface fun updateGet() { val r = release; if (r == null) { updateFailed("Check for updates again first."); return }; worker.execute { runCatching { AppUpdater.install(this@MainActivity, AppUpdater.download(this@MainActivity, r) { tell("upd", "progress", JSONObject().put("percent", it).toString()) }) }.onFailure { updateFailed("The download did not work. Try again later.") } } }
+        @JavascriptInterface fun inRoom(on: Boolean) { this@MainActivity.inRoom = on; if (!on) runOnUiThread { rest() } }
+        /** Keep the screen on, while a match runs. */
+        @JavascriptInterface fun stayOn(on: Boolean) = runOnUiThread { if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
         @JavascriptInterface fun exit() = runOnUiThread { finish() }
     }
 }

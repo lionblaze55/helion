@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.9.5
+
+**Much lighter on the battery.**
+
+- In the background and with the screen off, the app now stops completely. Before, a timer kept running, and searching for LAN games could keep the Wi-Fi awake for as long as the online screen was open.
+- If you leave the app while in a room, the room stays open for five minutes and then closes.
+- The screen can turn off by itself again. It only stays on during a match or in a room.
+- Behind full menus such as Settings and Campaign, the hidden sky is no longer drawn. The home and pause screens slow down to 60 frames a second when nobody touches them, and an idle pause stops moving.
+- With music and effects both at zero, sound is switched off entirely.
+- Matches still run at your screen's full rate. Choosing 60 under Settings, Frame rate, saves the most during play.
+- Works online with 3.9.0 and later.
+
 ## 3.9.4
 
 - **Small round buttons at your suns again**, in place of the wide one and the card that covered half the map. The button sits on a side with no other sun near, and the four paths open around the sun.

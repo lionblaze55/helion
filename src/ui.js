@@ -1,5 +1,5 @@
 /* ui.js - menus, touch and mouse controls, the in-match display, saved progress. */
-const VERSION = '3.9.4';   // the app and the release take their version from here
+const VERSION = '3.9.5';   // the app and the release take their version from here
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // Line icons, 24 x 24.
@@ -74,10 +74,15 @@ function begin(o) {
   demo = null; Workshop.stop(); colors = o.slots.map(s => s.color); wings = o.slots.map(s => s.wing); dropFlock(); closeRing(); aiming = null; input = null; zoned = false; press.clear(); $('toasts').textContent = '';
   view.me = o.me; view.goal = o.cfg.goal && o.cfg.goal.suns; waveSeen = false;
   match = new Match({ ...o, hooks: { events: onEvents, over: onOver } }); beatLen = BEAT / TPS / (o.speed || 1); match.speed = o.speed || 1;
-  Snd.setSky(o.sky); Gfx.setMap(o.map, o.sky); lostSun = false; hintStep = 0; show(''); $('hud').hidden = false; buildHud(); layout(); wakeLock(true);
+  Snd.setSky(o.sky); Gfx.setMap(o.map, o.sky); lostSun = false; hintStep = 0; show(''); $('hud').hidden = false; buildHud(); layout();
 }
-function leaveMatch() { match = null; Workshop.stop(); level = null; voyage = null; view.goal = null; view.me = -1; $('hud').hidden = true; closeRing(); dropFlock(); view.labels = null; wakeLock(false); }
-let lock = null; function wakeLock(on) { try { if (lock) { lock.release(); lock = null; } if (on && navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { if (match) { if (lock) lock.release(); lock = l; } else l.release(); }, () => { }); } catch (e) { } }
+function leaveMatch() { match = null; Workshop.stop(); level = null; voyage = null; view.goal = null; view.me = -1; $('hud').hidden = true; closeRing(); dropFlock(); view.labels = null; }
+/** Keep the screen from turning off, but only while a match runs or others are waiting in a room. Asked four times a second. */
+let lock = null, staysOn = false;
+function stayOn(on) {
+  if (on === staysOn) return; staysOn = on; const N = Net.native(); if (N && N.stayOn) { try { N.stayOn(on); } catch (e) { } return; }
+  try { if (lock) { lock.release(); lock = null; } if (on && navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { if (staysOn && !lock) lock = l; else l.release(); }, () => { }); } catch (e) { }
+}
 
 let lostSun = false, waveSeen = false;
 function onEvents(ev, s) {
@@ -165,7 +170,7 @@ function firstGlass() {
 }
 
 // ---- screens ----------------------------------------------------------------------------------
-function open(html, id) { $('ui').innerHTML = html; screen = id; $('hud').classList.toggle('under', !!html); $('toasts').classList.toggle('over', !!html && id !== 'editor'); wokeAt = performance.now(); view.covered = html.startsWith('<div class="screen solid"'); }
+function open(html, id) { $('ui').innerHTML = html; screen = id; $('hud').classList.toggle('under', !!html); $('toasts').classList.toggle('over', !!html && id !== 'editor'); openedAt = wokeAt = performance.now(); view.covered = html.startsWith('<div class="screen solid"'); }
 /** The top of a screen or a panel: the way back, its name, and on the right its main action or how things stand. */
 const bar = (t, to = 'home', end = '') => `<div class="bar">${to ? `<button class="back" data-do="${to}" aria-label="Back">${icon('back')}</button>` : ''}<h2>${t}</h2>${end}</div>`;
 /** One line of a list: what it is, and its control. */
@@ -248,7 +253,7 @@ const SCREENS = {
       : `<p class="note">${Net.inClaude() ? 'This preview page cannot connect to other players. Room codes work in the Android app and in the index.html file.' : 'This browser cannot connect to other players directly.'}</p>`}</section>
     <section class="stack"><h3>LAN</h3><p class="note">Same Wi-Fi, no internet needed.${N && N.lanStart ? '' : Net.inClaude() ? ' LAN games need the Android app on at least one phone.' : ' One phone hosts with the Android app. Anyone else can join from the app or a browser.'}</p>${N && N.lanStart ? '<button class="btn go" data-do="hostlan">Host on this phone</button>' : ''}
     ${Net.inClaude() ? '' : `<div class="games" id="games">${N && N.scanStart ? '<p class="note">Looking for games nearby</p>' : ''}</div>${enter('lanform', 'ip', 'Host address', 'inputmode="url"')}`}</section></div></div></div></div>`, 'online');
-    if (N && N.scanStart) stopScan = Net.scan(list => { const g = $('games'); if (!g) return; g.innerHTML = list.length ? list.map(x => `<button class="set" data-do="joinlan" data-v="${esc(x.ip)}"><b>${esc(x.name)}</b><span class="note">${x.players | 0} of 4</span></button>`).join('') : '<p class="note">Looking for games nearby</p>'; });
+    lookForGames();
   },
   lobby() {
     const v = lobbyView; if (!v) return; const host = !!lobby, solo = host && !room, S = v.set, n = v.seats.filter(Boolean).length, me = v.seats[seat] || {}, mine = D.maps.filter(m => Files.players(m) > 1);
@@ -272,6 +277,11 @@ const SCREENS = {
   },
   wait(t) { open(`<div class="screen modal"><div class="panel">${bar(esc(t), 'cancel')}<p class="note">This can take a few seconds.</p></div></div>`, 'wait'); },
 };
+/** Listen for games on this Wi-Fi, while the online screen is open and somebody can see it. Listening keeps the Wi-Fi awake. */
+function lookForGames() {
+  const N = Net.native(), want = screen === 'online' && !document.hidden && N && N.scanStart; if (stopScan) { stopScan(); stopScan = null; } if (!want) return;
+  stopScan = Net.scan(list => { const g = $('games'); if (!g) return; g.innerHTML = list.length ? list.map(x => `<button class="set" data-do="joinlan" data-v="${esc(x.ip)}"><b>${esc(x.name)}</b><span class="note">${x.players | 0} of 4</span></button>`).join('') : '<p class="note">Looking for games nearby</p>'; });
+}
 function show(id, a) { if (id !== 'online' && stopScan) { stopScan(); stopScan = null; } SCREENS[id](a); }
 /** A small chart of the chosen map. */
 function preview(c, m, cols, goal) {
@@ -629,10 +639,10 @@ addEventListener('keydown', e => {
   if (k === 'q') usePower('gust'); if (k === 'w') usePower('veil'); if (k === 'e') usePower('flare'); if (k === ' ' && document.activeElement.tagName !== 'BUTTON' || k === 'a') { e.preventDefault(); selectAll(); }
 });
 function goBack() { if (Editor.on) return Editor.back() ? undefined : Editor.leave(); if (aiming) return disarm(); if (match && !screen) { if (ringSun >= 0 || flock.size) { closeRing(); dropFlock(); return; } return show('pause'); } if (screen === 'home') { const N = Net.native(); if (N && N.exit) N.exit(); return; } const b = document.querySelector('#ui [data-do=resume],#ui .back,#ui [data-do=cancel],#ui [data-do=campaign],#ui [data-do=voyage],#ui [data-do=tolobby],#ui [data-do=edback],#ui [data-do=home]'); if (b) b.click(); }
-window.HELION_back = goBack; window.HELION_pause = () => { Snd.sleep(); letGo(); if (match && match.role === 'solo' && !screen) show('pause'); }; window.HELION_resume = () => Snd.wake();
+window.HELION_back = goBack; window.HELION_pause = () => { Snd.sleep(); letGo(); if (match && match.role === 'solo' && !screen) show('pause'); }; window.HELION_resume = () => { if (!document.hidden) Snd.wake(); };
 /** Fingers that were down when the game was put away never say that they left. */
 function letGo() { Editor.letGo(); press.clear(); input = null; view.drag = view.lasso = view.zone = view.tally = null; view.flock = flock; }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (match) wakeLock(true); if (Snd._ac()) Snd.wake(); } else { letGo(); Snd.sleep(); if (Editor.on) Editor.store(); if (match && match.role === 'solo' && !screen) show('pause'); } });
+document.addEventListener('visibilitychange', () => { keepTicking(); lookForGames(); if (document.hidden) stayOn(false); tellRoom(); if (!document.hidden) { if (Snd._ac()) Snd.wake(); } else { letGo(); Snd.sleep(); if (Editor.on) Editor.store(); if (match && match.role === 'solo' && !screen) show('pause'); } });
 
 // ---- every frame ---------------------------------------------------------------------------------------------------
 function layout() { if (Editor.on) return Editor.layout(); const p = innerHeight > innerWidth, side = innerWidth > innerHeight * 1.2, bare = !!match && match.cfg.powers === false; Gfx.setPad(demo && !match ? { t: 0, b: 0, l: 0, r: 0 } : p ? { t: 78, b: bare ? 12 : 92, l: 6, r: 6 } : { t: 50, b: 8, l: 14, r: bare ? 14 : side ? 80 : 76 }); }
@@ -652,32 +662,49 @@ function overlays() {
   if (I.src && I.moved) for (const i of I.src) if ((!to || i !== to.i) && !(some && i === I.start)) from.push(s.suns[i]);
   view.drag = { col, lines: from.map(a => { const L = Math.hypot(end.x - a.x, end.y - a.y) || 1, u = Math.min(1, a.r * 1.4 / L), v = Math.max(u, 1 - (end.r ? end.r * 1.7 : 4) / L); return { x1: a.x + (end.x - a.x) * u, y1: a.y + (end.y - a.y) * u, x2: a.x + (end.x - a.x) * v, y2: a.y + (end.y - a.y) * v }; }), tip: to ? { x: to.x, y: to.y, r: to.r * 2 + 6, hold: Math.max(0, Math.min(1, (now - I.hovAt - 140) / 380)) } : null };
 }
-let lastT = 0, hudT = 0, drift = 0, skip = 0, owed = 0, drawnAt = 0, restAfter = 60000;
-/** How long this picture may stand, in ms. Behind every menu the sky moves at the full rate, also in a paused
-  * match. Only a pause that nobody has touched for a minute comes to rest, to spare the battery. */
-function restFor(m, t) { return m.paused && t - wokeAt > restAfter ? 500 : 0; }
+let lastT = 0, hudT = 0, drift = 0, skip = 0, owed = 0, drawnAt = 0;
+/** How long this picture may stand, in ms. Drawing takes nearly all the power the game uses, so it stops where nobody
+  * can see it: behind a full menu, which lets hardly anything through. A running match is always drawn at the full rate.
+  * The home screen and the pause menu are too while they are in use, then at 60, and an idle pause or editor stands still. */
+const STILL = 1000; let openedAt = 0, idleAfter = 5000;
+function restFor(m, t) {
+  if (view.covered && !Editor.on) return t - Math.max(openedAt, sizedAt) > 500 ? STILL : 0;
+  const idle = t - wokeAt; if (match && !m.paused && !Editor.on || idle < idleAfter) return 0;
+  return (Editor.on || m.paused) && idle > idleAfter * 3 ? STILL : 15;
+}
+let sizedAt = 0; addEventListener('resize', () => { sizedAt = performance.now(); });
 for (const e of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'resize', 'visibilitychange']) addEventListener(e, () => { wokeAt = performance.now(); }, { capture: true, passive: true });
 function frame(t) {
   requestAnimationFrame(frame); if (Gfx.every > 1 && (skip ^= 1)) return;
-  const raw = (t - lastT) / 1000; lastT = t; if (Editor.on) return raw > 0 && Editor.draw(Math.min(.1, raw), raw); const m = cur(); if (!m || raw <= 0) return;
+  const raw = (t - lastT) / 1000; lastT = t; if (raw <= 0) return;
+  if (Editor.on) { const rest = restFor(null, t); if (t - drawnAt >= rest) { Editor.draw(Math.min(.1, (t - drawnAt) / 1000), rest ? 0 : raw); drawnAt = t; } stayOn(false); return; }
+  const m = cur(); if (!m) return;
   // Frame times arrive a little early or late although the screen itself is regular. Step by whole
   // screen refreshes and pay the difference back slowly, so movement is as even as the screen.
   const beat = Gfx.every / Gfx.hz, n = Math.max(1, Math.round(raw / beat)); let dt = Math.min(.25, raw);
   if (raw < .1 && Math.abs(raw - n * beat) < beat * .35) { drift += raw - n * beat; const pay = drift * .1; drift -= pay; dt = n * beat + pay; } else drift = 0;
-  if (!ticker || !document.hidden) m.update(dt); const rest = restFor(m, t); owed = rest ? 0 : Math.min(.25, owed + dt);
+  const rest = restFor(m, t); if (match || rest !== STILL) m.update(dt); owed = rest === STILL ? 0 : Math.min(.25, owed + dt);
   if (t - drawnAt >= rest) {
     view.alpha = m.paused ? 1 : m.alpha; view.beat = Math.exp(-(performance.now() - beatAt) / 190); view.raw = rest ? 0 : raw; view.emblems = D.emblems; overlays(); setLabels();
     Gfx.draw(m.sim, view, owed); owed = 0; drawnAt = t; if (ringSun >= 0) placeRing();
   }
-  if (t - hudT > 250) { hudT = t; if (match) hud(); if (D.showFps) $('fps').textContent = Gfx.stats; }
+  if (t - hudT > 250) { hudT = t; if (match) hud(); tellRoom(); stayOn(!!room || !!match && !match.paused && match.sim.over < 0); if (D.showFps) $('fps').textContent = !rest ? Gfx.stats : rest === STILL ? 'Sky at rest, to save power' : '60 fps, to save power'; }
 }
 /** Time the screen before anything is drawn, then start. The app knows its screen's rate already. */
 function measure(go) {
   const N = Net.native(); let known = 0; try { known = N && N.hz ? N.hz() : 0; } catch (e) { } if (known) return go(known);
   const d = []; let p = 0; const f = t => { if (p) d.push(t - p); p = t; if (d.length < 26) return requestAnimationFrame(f); d.sort((a, b) => a - b); go(1000 / d[Math.floor(d.length * .4)]); }; requestAnimationFrame(f);
 }
-// A hidden tab gets no frames, but a host must keep the match going for everyone else.
-let ticker = null; try { ticker = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)'], { type: 'text/javascript' }))); let last = performance.now(); ticker.onmessage = () => { const n = performance.now(), d = (n - last) / 1000; last = n; if (document.hidden && match && match.role !== 'solo') match.update(d); }; ticker.onerror = () => { ticker = null; }; } catch (e) { }
+/** The app stops this page completely while it is out of sight, unless we are in a room: then the others need us. */
+let saidRoom = false; function tellRoom() { const on = !!room; if (on === saidRoom) return; saidRoom = on; const N = Net.native(); if (N && N.inRoom) try { N.inRoom(on); } catch (e) { } }
+// A hidden tab gets no frames, but a host must keep the match going for everyone else. Only then is there a clock for it, and
+// not for ever: a room that was forgotten would keep the phone and its Wi-Fi busy all night.
+const AWAY = 5 * 60000; let ticker = null, awaySince = 0, awayMax = AWAY;
+function leaveForgotten() { if (match) leaveMatch(); dropRoom(); keepTicking(); tellRoom(); show('online', 'You were away for more than five minutes, so you left the room.'); }
+function keepTicking() {
+  const need = document.hidden && !!room; if (need === !!ticker) return; awaySince = Date.now(); if (!need) { ticker.terminate(); ticker = null; return; }
+  try { ticker = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)'], { type: 'text/javascript' }))); let last = performance.now(); ticker.onmessage = () => { const n = performance.now(), d = (n - last) / 1000; last = n; if (document.hidden && match && match.role !== 'solo') match.update(d); if (room && Date.now() - awaySince > awayMax) leaveForgotten(); }; } catch (e) { ticker = null; }
+}
 
 if (!Gfx.init(cv)) open('<div class="screen modal"><div class="panel"><h2>Helion needs WebGL 2</h2><p class="note">This browser or device does not support it. An up-to-date Chrome, Firefox or Safari will.</p></div></div>', 'nogl');
 else {
@@ -685,4 +712,4 @@ else {
   Save.ready.then(() => measure(hz => { Gfx.setPace({ hz, only60: D.fps === '60', rung: D.rung, onRung: r => { D.rung = r; Save.put(); }, ask: () => { const N = Net.native(); try { return N && N.rate ? N.rate() : 0; } catch (e) { return 0; } } }); applyQuality(); requestAnimationFrame(frame); }));
   Save.ready.then(() => { const code = Net.cleanCode(location.hash.slice(1)); if (Net.canRooms() && code.length === Net.CODE_LEN && location.hash.length === Net.CODE_LEN + 1) join('room', code); else if (Net.onLanPage()) join('lan', location.host); });
 }
-window.HELION = { get match() { return match; }, get lobby() { return lobby; }, get room() { return room; }, get demo() { return demo; }, get screen() { return screen; }, set restAfter(ms) { restAfter = ms; }, get selected() { return [...flock]; }, pack: Sim.pack, get editor() { return Editor; }, Gfx, Snd, Files, Skies, Workshop, show, Maps, Campaign, sunAt, Save, begin };
+window.HELION = { get match() { return match; }, get lobby() { return lobby; }, get room() { return room; }, get demo() { return demo; }, get screen() { return screen; }, set idleAfter(ms) { idleAfter = ms; }, set awayMax(ms) { awayMax = ms; }, get selected() { return [...flock]; }, pack: Sim.pack, get editor() { return Editor; }, Gfx, Snd, Files, Skies, Workshop, show, Maps, Campaign, sunAt, Save, begin };

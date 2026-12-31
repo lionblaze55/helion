@@ -73,6 +73,10 @@ of a capture are drawn into the haze, at a quarter of the size. The loops over b
 
 `RUNGS` and `pace` keep it smooth. If a device cannot keep up, the resolution drops step by step, and climbs again when there is room. The few longest frames of every measurement are ignored, so one hitch changes nothing. If even the lightest picture is too slow, every second refresh is drawn, and the full rate is tried again later. In the app, `Native.rate()` tells whether Android has slowed the screen itself; then the picture is left alone.
 
+Drawing takes nearly all the power, so `restFor` in `src/ui.js` decides how often it is worth it. Out of sight the sound sleeps, the search for LAN
+games stops, and the app stops the whole page (`onStop` in `MainActivity.kt`) unless `Native.inRoom` says others need it. A forgotten room closes after
+five minutes.
+
 The app must not declare `appCategory="game"`: from Android 15 on, that can hold it at 60 frames a second.
 
 ## Saving

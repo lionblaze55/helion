@@ -56,17 +56,19 @@ const Snd = (() => {
 
   /** Browsers only allow sound after a tap, so this is called from the first one. */
   function wake() {
-    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    if (document.hidden || vol.music <= 0 && vol.sfx <= 0) return; if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
-    ac = new C({ latencyHint: 'interactive' });
+    ac = new C({ latencyHint: 'balanced' });      // 'interactive' wakes the phone far more often, for a few thousandths of a second
     const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3.2; comp.attack.value = .006; comp.release.value = .25; comp.connect(ac.destination);
     out = ac.createGain(); out.gain.value = .9; out.connect(comp);
     mus = ac.createGain(); sfx = ac.createGain(); mus.connect(out); sfx.connect(out);
     const len = 2.8, ir = ac.createBuffer(2, ac.sampleRate * len, ac.sampleRate);
     for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < d.length; i++) { const u = i / d.length; lp += ((Math.random() * 2 - 1) - lp) * (.55 - .47 * u); d[i] = lp * Math.pow(1 - u, 2.6); } }
-    const rv = ac.createConvolver(); rv.buffer = ir; wet = ac.createGain(); wet.gain.value = .55; wet.connect(rv); rv.connect(out); setVol(vol.music, vol.sfx); follow();
+    const rv = ac.createConvolver(); rv.buffer = ir; ac.onstatechange = () => { if (ac.state === 'running' && document.hidden) sleep(); }; wet = ac.createGain(); wet.gain.value = .55; wet.connect(rv); rv.connect(out); setVol(vol.music, vol.sfx); follow();
   }
-  function setVol(m, s) { vol.music = m; vol.sfx = s; if (ac) { mus.gain.setTargetAtTime(m * 1.5, ac.currentTime, .05); sfx.gain.value = s; follow(); } }
+  /** Off for real. A sound system that is left running, even silent, keeps a phone from sleeping. */
+  function sleep() { if (ac) ac.suspend(); }
+  function setVol(m, s) { vol.music = m; vol.sfx = s; if (ac) { mus.gain.setTargetAtTime(m * 1.5, ac.currentTime, .05); sfx.gain.value = s; if (m <= 0 && s <= 0) ac.suspend(); else if (!document.hidden) { wake(); follow(); } } }
   function to(node, bus, send) { node.connect(bus); if (send) { const g = ac.createGain(); g.gain.value = send * (bus === mus ? vol.music : vol.sfx); node.connect(g); g.connect(wet); } }
 
   /** One soft tone. o: type, a(ttack), d(ecay), v(olume), slide(to semitone), cut(off), send, bus, pan */
@@ -122,5 +124,5 @@ const Snd = (() => {
   };
   /** play('capture') - quietly does nothing while sound is off. */
   function play(name, a) { if (name === 'clash') heat = Math.min(1, heat + .02 * a); else if (name === 'flare') heat = Math.min(1, heat + .5); if (on() && vol.sfx > 0 && fx[name]) fx[name](a); }
-  return { wake, setVol, tend, play, setSky, sleep() { if (ac) ac.suspend(); }, get heat() { return heat; }, get playing() { return now && now.name; }, get fury() { return fury; }, get now() { return now; }, fx, _ac: () => ac };
+  return { wake, setVol, tend, play, setSky, sleep, get heat() { return heat; }, get playing() { return now && now.name; }, get fury() { return fury; }, get now() { return now; }, fx, _ac: () => ac };
 })();

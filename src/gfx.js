@@ -525,7 +525,7 @@ gl.bindFramebuffer(gl.FRAMEBUFFER, sky.f); paint(skyId, { px: sky.w, map: sw }, 
    * must keep up with it, and after a change of map or size (fresh) every one of them has to be made anew. */
   let frameNo = 0, softDt = 0, fresh = true, softTurn = true, glowTurn = true; const seenFrom = { x: 0, y: 0, s: 1 };
   function takeTurns(dt) {
-    const n = Math.max(1, Math.floor(hz / every / 58)), k = ++frameNo % n, q = seenFrom, moving = Math.abs(cam.s / q.s - 1) * W > .2 || (Math.abs(cam.x - q.x) + Math.abs(cam.y - q.y)) * cam.s > .2;
+    const n = dt > .014 ? 1 : Math.max(1, Math.floor(hz / every / 58)), k = ++frameNo % n, q = seenFrom, moving = Math.abs(cam.s / q.s - 1) * W > .2 || (Math.abs(cam.x - q.x) + Math.abs(cam.y - q.y)) * cam.s > .2;
     softDt += dt; softTurn = fresh || moving || k === 0; glowTurn = fresh || moving || k === n >> 1; fresh = false; if (softTurn) { q.x = cam.x; q.y = cam.y; q.s = cam.s; }
   }
   function draw(sim, view, dt) {
@@ -650,7 +650,9 @@ gl.bindFramebuffer(gl.FRAMEBUFFER, sky.f); paint(skyId, { px: sky.w, map: sw }, 
   let seen = 0, rest = 0, good = 0, bad = 0, fails = 0, tried = false, halved = false, falls = 0, held = 1; const took = new Float32Array(SPAN);
   /** Forget what was measured, and leave out the next few frames: what just happened makes them slow. */
   function restart(n = 10) { seen = 0; rest = n; }
-  function setRung(r) { rung = Math.max(0, Math.min(RUNGS.length - 1, r)); quality = RUNGS[rung][0]; glowOn = !!RUNGS[rung][1]; stale = true; restart(); onRung(rung); }
+  /** On a fast phone screen the very finest picture costs a quarter more power and is hard to tell from the next one. */
+  const best = () => hz > 100 && window.matchMedia && matchMedia('(pointer:coarse)').matches ? 1 : 0;
+  function setRung(r) { rung = Math.max(best(), Math.min(RUNGS.length - 1, r)); quality = RUNGS[rung][0]; glowOn = !!RUNGS[rung][1]; stale = true; restart(); onRung(rung); }
   function setRate(v) { if (v) hz = Math.max(30, Math.min(240, v)); every = (halved || only60) && hz > 100 ? 2 : 1; }
   function pace(raw, easy) {
     if (raw > .25 || raw <= 0) return restart(); if (rest > 0) { rest--; return; } took[seen] = raw; if (++seen < SPAN) return; seen = 0;
@@ -669,7 +671,7 @@ gl.bindFramebuffer(gl.FRAMEBUFFER, sky.f); paint(skyId, { px: sky.w, map: sw }, 
       bad = 0; if (load > 1.04) return; tried = false; good++;
       if (top > hz * 1.2) { const now = ask(); if (now > hz * 1.1) { good = 0; return setRate(Math.min(now, top)); } }      // the screen is back at its full rate
       if (halved) { if (good >= 10 << Math.min(6, falls * 2)) { halved = false; good = 0; held = rung; setRate(top); setRung(Math.max(rung, 3)); } }      // the full rate again, starting with a lighter picture
-      else if (rung > 0 && good >= 20 << Math.min(5, fails)) { good = 0; tried = true; setRung(rung - 1); }
+      else if (rung > best() && good >= 20 << Math.min(5, fails)) { good = 0; tried = true; setRung(rung - 1); }
     }
   }
   /** Even the lightest picture is too slow for this screen, so settle for a steady part of its rate. */
