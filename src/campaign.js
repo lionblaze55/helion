@@ -54,7 +54,7 @@ const Campaign = (() => {
         [[210, 720, 3, me(34)], [470, 560, 2], [260, 420, 1], [640, 760, 1], [800, 450, 3], [960, 200, 1], [1130, 380, 2], [1390, 180, 3, foe(1, 30)], [1390, 720, 2, foe(2, 26)], [1130, 640, 1], [210, 160, 2], [540, 220, 1]],
         { figs: [{ n: 'The Spindle', s: [2, 1, 3] }, { n: 'The Crown', s: [11, 4, 9] }] }),
       L('weaver', 'The Weaver', 'A titan. Its flock never leaves it, and it shoots at everything close. Light the web around it, build up, then strike with everything.', 460, [0],
-        [[190, 450, 3, me(44)], [380, 230, 2], [380, 670, 2], ...ring(6, 1080, 450, 330, i => i % 2 ? 2 : 1, null, 1 / 12, 320), [1080, 450, 4, foe(1, 50, { titan: 130, a: 2 })], [1490, 130, 1, foe(1, 12)]],
+        [[190, 450, 3, me(44)], [380, 230, 2, me(14)], [380, 670, 2], ...ring(6, 1080, 450, 330, i => i % 2 ? 2 : 1, null, 1 / 12, 320), [1080, 450, 4, foe(1, 40, { titan: 110, a: 2 })], [1490, 130, 1, foe(1, 8)]],
         { goal: { k: 'take', suns: [9] }, figs: [{ n: 'The Web', s: [3, 4, 5, 6, 7, 8, 3] }] }),
     ] },
     { name: 'The Ferryman', about: 'Gates and currents', sky: 2, levels: [

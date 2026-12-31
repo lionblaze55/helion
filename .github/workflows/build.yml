@@ -27,6 +27,7 @@ jobs:
       - run: node test/parts.js
       - run: node test/flock.js
       - run: node test/paths.js
+      - run: node test/fuzz.js
 
   app:
     runs-on: ubuntu-latest

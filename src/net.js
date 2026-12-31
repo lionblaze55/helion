@@ -10,7 +10,7 @@
  * A client link: { onmsg(obj), onclose(), send(obj), close() }
  */
 const Net = (() => {
-  const VERSION = 7, PREFIX = 'helion-1-', LAN_PORT = 8787, LETTERS = 'BCDFGHJKLMNPQRSTVWXZ', CODE_LEN = 5;
+  const VERSION = 8, PREFIX = 'helion-1-', LAN_PORT = 8787, LETTERS = 'BCDFGHJKLMNPQRSTVWXZ', CODE_LEN = 5;
   // Set window.HELION_PEER = {host, port, path, secure} before the game loads to use your own PeerJS server.
   const peerOpts = () => ({ debug: 0, ...(window.HELION_PEER || {}) });
   const native = () => window.Native || null;
@@ -83,7 +83,7 @@ const Net = (() => {
   }
 
   // ---- LAN -----------------------------------------------------------------------
-  let lanHost = null, found = new Map(), onFound = () => { };
+  let lanHost = null, lanStop = 0, found = new Map(), onFound = () => { };
   /** The app calls this: join/leave/msg from its server, and games it hears about. */
   const ears = {};
   window.HELION_native = (what, id, data) => {
@@ -99,11 +99,12 @@ const Net = (() => {
   };
   async function hostLan(name) {
     const N = native(); if (!N || !N.lanStart) throw new Error('Hosting over LAN needs the Android app.');
+    clearTimeout(lanStop);      // the last game's server may be about to stop, and would take this one with it
     const r = JSON.parse(N.lanStart(LAN_PORT, name)); if (!r.ok) throw new Error(r.error || 'Could not start a LAN game.');
     const link = lanHost = {
       kind: 'lan', code: r.ip, address: 'http://' + r.ip + ':' + LAN_PORT, eat: new Map(), onjoin() { }, onmsg() { }, onleave() { },
       send(id, o) { for (const p of pieces(o)) N.lanSend(id, p); }, all(o) { const ps = pieces(o); for (const id of link.eat.keys()) for (const p of ps) N.lanSend(id, p); },
-      kick(id) { setTimeout(() => N.lanKick(id), 200); }, close() { lanHost = null; setTimeout(() => N.lanStop(), 250); }, info(n) { N.lanInfo(n); },
+      kick(id) { setTimeout(() => N.lanKick(id), 200); }, close() { if (lanHost === link) lanHost = null; lanStop = setTimeout(() => N.lanStop(), 250); }, info(n) { N.lanInfo(n); },
     };
     return link;
   }

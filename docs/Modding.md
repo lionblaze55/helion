@@ -37,6 +37,12 @@ They are in `src/skies.js`: a palette and name in `LIST`, and a branch in the sh
 middle, no thin lines, and nothing brighter than the cap at the end of the shader. `python3 test/contrast.py` measures whether all six flock
 colours stand out.
 
+## Menus and buttons
+
+`src/style.css` starts with the colours, text sizes and corners that everything uses, and a list of the parts every screen is built from. Use
+those before adding a new look: gold means on or chosen, red means it can't be undone, pills are for tapping and cards hold things. In
+`src/ui.js`, `bar` makes the top of a screen, `line` and `field` make one line of a list, `choose` one of a few and `flip` a switch.
+
 ## Bots
 
 `LEVELS` in `src/bots.js` sets how each skill behaves: how often it thinks, how sure it wants to be before attacking, how much it keeps at home,

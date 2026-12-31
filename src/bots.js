@@ -108,7 +108,7 @@ const Bots = (() => {
       }
       // --- attack ---
       if (best) {
-        const all = [...own].reduce((a, b) => a + b, 0), room = mine.reduce((a, s) => a + full[s.level], 0);
+        const all = S.reduce((a, s) => a + (s.titan ? 0 : own[s.i]), 0), room = mine.reduce((a, s) => a + (full[s.level] || 0), 0);
         // The longer the sky stays quiet and the fuller the roosts, the bolder a bot gets.
         const ripe = all >= room * .72, bold = Math.min(1, (sim.tick - this.last) / (TPS * 45));
         const need = best.cost * (ripe ? 1.02 : L.margin) * (1 - .4 * bold * L.push) + 2; let got = 0; const use = [];
@@ -123,7 +123,7 @@ const Bots = (() => {
       }
       // --- otherwise move birds from quiet suns toward the front ---
       if (enemies.length && mine.length > 1) {
-        const f = mine.slice().sort((a, b) => front(a) - front(b)), post = f[0];
+        const f = mine.filter(s => !s.titan).sort((a, b) => front(a) - front(b)), post = f[0];
         for (const s of f.slice(1)) if (!s.job && own[s.i] > full[s.level] * .7 && spare[s.i] > 10 && own[post.i] < full[post.level] * 1.6) out.push([p, 'go', [s.i], post.i, .8]);
       }
       return out;

@@ -32,6 +32,7 @@ These need only Node:
 | `node test/files.js` | imported files are checked |
 | `node test/parts.js` | matches without constellations, powers or paths |
 | `node test/paths.js` | upgrades: every step of the four paths, and collapsing |
+| `node test/fuzz.js [seed] [seconds]` | random and broken orders in every kind of match |
 | `node test/balance.js` | bots play every versus map |
 | `node test/skill.js` | better bots win more often |
 | `node test/campaign.js [matches] [skill] [id]` | bots play every campaign level |
@@ -45,6 +46,7 @@ These drive the built page in Chrome. They need `pip install playwright numpy pi
 |---|---|
 | `python3 test/controls.py` | selecting, sending, turning birds around, menus, a whole level and part of a journey |
 | `python3 test/touch.py` | the controls with real touches, powers and commands mixed |
+| `python3 test/monkey.py [seed] [seconds]` | taps and drags all over the game at random, and says what broke |
 | `python3 test/workshop.py` | the map editor, and files between the browser and the app |
 | `python3 test/mirror.py` | random touches in the editor: mirrored pieces must stay alike |
 | `python3 test/contrast.py` | flock colours against every backdrop |

@@ -1,10 +1,26 @@
 # Changelog
 
-## 3.7.1
+## 3.8.0
 
+- **One look everywhere.** Every menu, the match controls and the map editor now use the same buttons, fields, switches, cards, colours and text sizes. Gold always means on or chosen, red always means it can't be undone.
+- **Every screen works the same way.** Back is top left, the main action is top right, and both stay in reach while you scroll. Settings and match options are plain lists, and anything that is on or off is a switch.
+- The match controls step aside while a menu is open.
 - **Start an upgrade early.** A price you couldn't fully pay yet was red, as if it was out of reach. Now every price sits in a circle that shows how much of it your birds would pay right away. Start whenever you like: a circle fills around the sun as new birds finish it.
 - A sun shows the emblem of its path as soon as you pick it, not only once it is paid for.
-- Works online with 3.7.0.
+
+Fixed:
+
+- Cancelling an upgrade and sending that sun's birds at the same moment could turn them into invisible birds that nobody could beat.
+- If the last birds of a match took each other out, it never ended. Now whoever beat the most birds wins.
+- Finishing an online match could lower your medals if you had many from titans.
+- Bots that hold a titan never thought they were ready to attack. They do now, and The Weaver gives you a second sun to make up for it.
+- Pausing right as a Migration match ended could cost a second lantern.
+- After a call or another app got in the way, the next touch could count as a second finger.
+- Notices such as "Settings loaded" showed up behind the menu.
+- In a browser, the music stops when you leave the tab, and the screen stays awake after you come back.
+- Hosting a new LAN game right after closing one could shut the new one down.
+- The back button does something after trying out a map, and arrow keys can't push a sun off the map in the editor.
+- Online matches need 3.8.0 on every device.
 
 ## 3.7.0
 

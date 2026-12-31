@@ -16,7 +16,7 @@ const Updates = (() => {
   function offer() { if (found && !match && screen === 'home') popup(); }
   function popup() {
     const r = found; found = null; const mb = r.size ? `, ${(r.size / 1048576).toFixed(1)} MB` : '';
-    open(`<div class="screen modal"><div class="panel wide"><h2>Update available</h2><p class="note">Helion ${esc(r.version)}${mb}. You have ${esc(VERSION)}.</p><div class="notes">${esc(r.notes || 'No notes for this version.')}</div><p id="ustatus" role="status"></p><div class="row"><button class="btn go" data-do="updget" id="uget">Update</button><button class="btn" data-do="home">Later</button><button class="btn small" data-do="updnever">Don't show again</button></div></div></div>`, 'update');
+    open(`<div class="screen modal"><div class="panel wide">${bar('Update available', 'home', '<button class="btn go" data-do="updget" id="uget">Update</button>')}<p class="note">Helion ${esc(r.version)}${mb}. You have ${esc(VERSION)}.</p><div class="notes">${esc(r.notes || 'No notes for this version.')}</div><p id="ustatus" role="status"></p><div class="row"><button class="btn" data-do="updnever">Don't show again</button></div></div></div>`, 'update');
   }
   const say = t => { const e = $('ustatus'); if (e) e.textContent = t; };
   Net.on('upd', (what, data) => {

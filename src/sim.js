@@ -111,7 +111,7 @@ class Sim {
     for (let p = 0; p < this.np; p++) for (let k = 0; k < this.mod[p].suns; k++) {
       const h = this.suns.find(s => s.owner === p); let b = null, bd = 1e18;
       for (const s of this.suns) if (h && s.owner < 0 && s.kind === KIND.SUN) { const d = (s.x - h.x) * (s.x - h.x) + (s.y - h.y) * (s.y - h.y); if (d < bd) { bd = d; b = s; } }
-      if (b) { b.owner = p; b.level = 1; b.hp = RULES.hp[1]; b.start = 8 * CROWD; }
+      if (b) { b.owner = p; b.level = 1; b.hp = this.hpOf(b); b.start = 8 * CROWD; }
     }
     { const got = new Set(); for (const s of this.suns) if (s.owner >= 0 && !got.has(s.owner)) { got.add(s.owner); s.start += this.mod[s.owner].start * CROWD; } }
     for (const s of this.suns) if (s.owner >= 0) {
@@ -126,7 +126,7 @@ class Sim {
     const o = {
       i, kind: s.storm ? KIND.STORM : KIND.SUN, x: s.x, y: s.y, r: s.storm ? 24 : RULES.radius[size],
       dx: 0, dy: 0, size, level, owner, hp: owner >= 0 ? titan || Math.ceil(RULES.hp[level] * RULES.pathHp[att]) : 0,
-      need: s.need ? s.need * CROWD : RULES.need[size], claim: 0, by: -1,
+      need: s.need ? s.need * CROWD : RULES.need[Math.min(3, size)], claim: 0, by: -1,
       fall: 0,                          // ticks left while it collapses
       att, tier: att ? (titan ? 1 : Math.max(1, level - 1)) : 0,   // its path, and how far along: 0 to 3
       acc: 0, cool: 0, shield: 0, stream: -1, streamBy: -1,
@@ -291,7 +291,7 @@ class Sim {
     }
   }
   /** Drop a sun's job. Birds on their way into it go back to circling. */
-  _unfeed(s) { s.job = null; for (let i = 0; i < this.n; i++) if (this.feed[i] && this.tgt[i] === s.i) { this.tgt[i] = -1; this.feed[i] = 0; } }
+  _unfeed(s) { s.job = null; for (let i = 0; i < this.n; i++) if (this.feed[i] && this.tgt[i] === s.i) { this.tgt[i] = -1; this.feed[i] = 0; this.home[i] = s.i; this.cnt[s.i * MAX_PLAYERS + this.own[i]]++; } }
   /** The end of a collapse: a plain sun again, and the birds around it thrown out in all directions. */
   _burst(s) {
     s.att = s.tier = 0; s.level = 1; s.hp = Math.min(s.hp, this.hpOf(s)); s.acc = 0;
@@ -433,7 +433,7 @@ class Sim {
         const s = S[home[i]];
         x[i] += s.dx; y[i] += s.dy;
         const dx = x[i] - s.x, dy = y[i] - s.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
-        const lane = (s.fall ? 0.3 + 0.7 * s.fall / RULES.fallTime : 1) * (s.r + 13 + ph[i] * (16 + s.size * 9 + Math.min(110, Math.sqrt(this.cnt[home[i] * MAX_PLAYERS + own[i]]) * 2.1)) + 5 * dsin(tt * 0.31 + ph[i] * 7));
+        const lane = (s.fall ? 0.3 + 0.7 * s.fall / RULES.fallTime : 1) * (s.r + 13 + ph[i] * (16 + s.size * 9 + Math.min(110, Math.sqrt(Math.max(0, this.cnt[home[i] * MAX_PLAYERS + own[i]])) * 2.1)) + 5 * dsin(tt * 0.31 + ph[i] * 7));
         const w = RULES.orbitSpeed * (0.85 + 0.3 * ph[i]), pull = Math.max(-2, Math.min(2, (lane - d) * 0.06));
         ax = (-dy / d + dx / d * pull) * w; ay = (dx / d + dy / d * pull) * w; k = 0.12;
       } else {
@@ -678,6 +678,8 @@ class Sim {
     }
     const alive = new Set(), all = new Set(); for (let p = 0; p < this.np; p++) if (!this.wild[p]) { all.add(this.team[p]); if (!this.pl[p].out) alive.add(this.team[p]); }
     if (alive.size === 1 && all.size > 1) this.over = [...alive][0];
+    // The last birds took each other out: whoever beat the most wins, so that there is an end to it.
+    if (alive.size === 0 && !this.goal) { let b = 0; for (let p = 1; p < this.np; p++) if (this.pl[p].kills > this.pl[b].kills) b = p; this.over = this.team[b]; }
     if (this.goal) this._goal(this.goal, this.team[0], alive);
     if (this.cfg.mode === 'dominion') {
       const all = this.suns.filter(s => s.kind === KIND.SUN).length, sum = {};
@@ -699,13 +701,6 @@ class Sim {
     if (g.k === 'survive') { if (!S.some(s => s.owner >= 0 && this.team[s.owner] === me)) this.over = NOBODY; else if (b >= g.beats) this.over = me; }
     if (g.k === 'comets') for (let p = 0; p < this.np; p++) if (this.pl[p].comets >= g.n) { this.over = this.team[p]; break; }
     if (g.k === 'light') { if (S.every(s => s.kind !== KIND.SUN || mine(s.i))) this.over = me; else if (b >= g.beats || this.n === 0) this.over = NOBODY; }
-  }
-
-  /** The player gives up; their suns go dark and their birds scatter. */
-  resign(p) {
-    for (const s of this.suns) if (s.owner === p) { s.owner = -1; s.level = 0; s.claim = 0; s.by = -1; s.job = null; s.stream = -1; s.need = RULES.need[s.size]; }
-    for (let i = 0; i < this.n; i++) if (this.own[i] === p) this.hp[i] = 0;
-    this._sweep(); this._recount();
   }
 
   // ---- sync ------------------------------------------------------------------

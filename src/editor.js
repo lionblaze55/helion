@@ -192,7 +192,7 @@ const Editor = (() => {
   const seg = (k, opts, v) => `<div class="seg fit">${opts.map(o => `<button data-e="${k}" data-v="${o[0]}" aria-pressed="${String(o[0]) === String(v)}" ${o[2] ? `aria-label="${o[2]}" title="${o[2]}"` : ''}>${o[1]}</button>`).join('')}</div>`;
   const say = (v, f) => f === 'crowd' ? v * CROWD : f === 'time' ? clock(v) : f === 'pct' ? Math.round(v * 100) + '%' : f === 'beats' ? (v * BEAT / TPS).toFixed(v < 13 ? 1 : 0) + ' s' : f === 'spin' ? (+v ? (v < 0 ? 'left ' : 'right ') + Math.abs(v) : 'still') : v;
   const range = (k, t, lo, hi, st, v, f) => `<label class="rg"><span>${t}<b data-f="${f || ''}">${say(v, f)}</b></span><input type="range" data-r="${k}" min="${lo}" max="${hi}" step="${st}" value="${v}"></label>`;
-  const tick = (k, t, v) => `<label class="ck"><input type="checkbox" data-c="${k}" ${v ? 'checked' : ''}><span>${t}</span></label>`;
+  const tick = (k, t, v) => `<label class="ck"><span>${t}</span><input type="checkbox" role="switch" data-c="${k}" ${v ? 'checked' : ''}></label>`;
   const lb = t => `<p class="lb">${t}</p>`, who = v => lb('Belongs to') + seg('o', [['', 'None'], ...[0, 1, 2, 3].map(i => [i, `<i class="pd" style="--c:${Gfx.HEX[pal(i)]}"></i>`, 'Player ' + (i + 1)])], v == null ? '' : v);
   function selPanel() {
     const q = E.sel, o = arr(q.t)[q.i]; if (!o) { E.sel = null; return mapPanel(); }
@@ -204,15 +204,15 @@ const Editor = (() => {
       + tick('pulse', 'Throws out rings', o.pulse) + (o.pulse ? range('every', 'Time between rings', 6, 60, 1, o.pulse, 'beats') + range('reach', 'Reach of the rings', 80, 700, 10, o.reach) : '') + tide() + (o.o != null ? '<p class="note">Its birds never leave it.</p>' : '');
     if (q.t === 'sun') return head + who(o.o) + lb('Size') + seg('z', [[1, 'Small'], [2, 'Medium'], [3, 'Large']], o.z) + (o.o != null ? range('n', 'Birds at the start', 0, 200, 2, o.n, 'crowd') + (o.z > 1 ? lb('Level') + seg('l', [1, 2, 3].slice(0, o.z).map(v => [v, v]), o.l || 1) : '') : '') + att() + tide() + tick('orb', 'Circles a point', o.orb) + (o.orb ? range('ow', 'Speed', -40, 40, 1, Math.round(o.orb.w * 1000), 'spin') + '<p class="note">Drag the yellow dot to move the point.</p>' : '');
     switch (q.t) {
-      case 'cur': return head + range('w', 'Width', 12, 90, 2, o.w) + '<button class="btn small" data-e="flip">Turn around</button>';
-      case 'reef': return head + (isGap(q.h) ? range('gap', 'Width', 24, 160, 4, o.gaps[+q.h.slice(1)][2]) + '<p class="note">Drag it along the reef.</p>' : range('loss', 'Birds lost', .05, 1, .05, o.loss, 'pct') + `<button class="btn small" data-e="gap+" ${o.gaps.length >= Files.LIMIT.gaps ? 'disabled' : ''}>Add a gap</button>`);
-      case 'comet': return head + range('first', 'First appears at', 1, 400, 1, o.first, 'time') + range('every', 'Comes back every', 20, 300, 1, o.every, 'time') + range('last', 'Crosses in', 8, Math.min(120, o.every), 1, Math.min(o.last, o.every), 'beats') + range('bow', 'Curve', -400, 400, 10, o.bow || 0) + '<button class="btn small" data-e="flip">Turn around</button>';
-      case 'fig': return head + `<label class="f">Name<input type="text" data-t="fn" maxlength="24" value="${esc(o.n)}" autocomplete="off"></label><p class="note">Whoever holds all ${o.s.length} suns hatches 30% faster.</p><button class="btn small" data-e="refig">Change its suns</button>`;
+      case 'cur': return head + range('w', 'Width', 12, 90, 2, o.w) + '<button class="btn" data-e="flip">Turn around</button>';
+      case 'reef': return head + (isGap(q.h) ? range('gap', 'Width', 24, 160, 4, o.gaps[+q.h.slice(1)][2]) + '<p class="note">Drag it along the reef.</p>' : range('loss', 'Birds lost', .05, 1, .05, o.loss, 'pct') + `<button class="btn" data-e="gap+" ${o.gaps.length >= Files.LIMIT.gaps ? 'disabled' : ''}>Add a gap</button>`);
+      case 'comet': return head + range('first', 'First appears at', 1, 400, 1, o.first, 'time') + range('every', 'Comes back every', 20, 300, 1, o.every, 'time') + range('last', 'Crosses in', 8, Math.min(120, o.every), 1, Math.min(o.last, o.every), 'beats') + range('bow', 'Curve', -400, 400, 10, o.bow || 0) + '<button class="btn" data-e="flip">Turn around</button>';
+      case 'fig': return head + `<label class="f">Name<input type="text" data-t="fn" maxlength="24" value="${esc(o.n)}" autocomplete="off"></label><p class="note">Whoever holds all ${o.s.length} suns hatches 30% faster.</p><button class="btn" data-e="refig">Change its suns</button>`;
       default: return head + `<p class="note">${q.t === 'gate' ? 'Drag either end to move it.' : HOW.well[1].split('. ').slice(1).join('. ')}</p>`;
     }
   }
   function toolPanel() {
-    if (E.tool === 'fig') { const n = E.fig ? E.fig.s.length : 0; return `<div class="ph"><h3>Constellation</h3></div><p>${n ? `${n} ${n === 1 ? 'sun' : 'suns'} joined.` : 'Tap suns one after another to join them.'}</p>${n ? '<p class="note">Tap a joined sun to take it out.</p>' : '<p class="note">Whoever holds all its suns hatches faster.</p>'}<button class="btn go small" data-e="endfig" ${n > 1 ? '' : 'disabled'}>Done</button>${n ? '<button class="btn small" data-e="nofig">Cancel</button>' : ''}`; }
+    if (E.tool === 'fig') { const n = E.fig ? E.fig.s.length : 0; return `<div class="ph"><h3>Constellation</h3></div><p>${n ? `${n} ${n === 1 ? 'sun' : 'suns'} joined.` : 'Tap suns one after another to join them.'}</p>${n ? '<p class="note">Tap a joined sun to take it out.</p>' : '<p class="note">Whoever holds all its suns hatches faster.</p>'}<button class="btn go" data-e="endfig" ${n > 1 ? '' : 'disabled'}>Done</button>${n ? '<button class="btn" data-e="nofig">Cancel</button>' : ''}`; }
     const h = HOW[E.tool]; return `<div class="ph"><h3>${h[0]}</h3></div><p class="note">${h[1]}</p>${E.tool === 'sun' ? lb('Size') + seg('nz', [[1, 'Small'], [2, 'Medium'], [3, 'Large']], E.z) : ''}<p class="note">${E.sym ? 'Mirroring is on, so its copies are placed too.' : ''}</p>`;
   }
   function mapPanel() {
@@ -226,7 +226,7 @@ const Editor = (() => {
   function top() {
     if (!$('edtop')) return; const p = problem(), msg = $('edmsg'); $('edundo').disabled = !E.undo.length; $('edredo').disabled = !E.redo.length; $('edplay').disabled = !!p; msg.textContent = p ? p[0] : ''; msg.classList.toggle('err', !!(p && p[1]));
     for (const b of $('edtools').children) b.setAttribute('aria-pressed', b.dataset.v === E.tool); const b = $('edsym'), H = Files.homes(E.map); if (!H.includes(E.as) && H.length) E.as = H[0];
-    b.innerHTML = symIcon(E.kind) + `<span>Mirror<b>${E.sym ? 'On' : 'Off'}</b></span>`; b.setAttribute('aria-pressed', !!E.sym); b.parentElement.classList.toggle('on', !!E.sym); $('edas').innerHTML = `<span>Play as</span><i class="pd" style="--c:${Gfx.HEX[pal(E.as)]}"></i>`; $('edas').disabled = H.length < 2;
+    b.innerHTML = symIcon(E.kind) + `<span>Mirror<b>${E.sym ? 'On' : 'Off'}</b></span>`; b.setAttribute('aria-pressed', !!E.sym); $('edas').innerHTML = `<i class="pd" style="--c:${Gfx.HEX[pal(E.as)]}"></i><span>Play as<b>Player ${E.as + 1}</b></span>`; $('edas').disabled = H.length < 2;
     for (const [k, id] of [['kind', 'edkind'], ['as', 'edas']]) $(id).setAttribute('aria-expanded', E.pop === k); const el = $('edpop'); el.hidden = !E.pop; el.className = E.pop || '';
     if (E.pop === 'kind') el.innerHTML = SYMS.map(y => `<button data-e="sym" data-v="${y[0]}" aria-pressed="${y[0] === E.kind}">${symIcon(y[0])}<span><b>${y[1]}</b>${y[2]}</span></button>`).join('');
     if (E.pop === 'as') el.innerHTML = '<p class="lb">Play as</p>' + H.map(p => `<button data-e="as" data-v="${p}" aria-pressed="${p === E.as}" aria-label="Player ${p + 1}"><i class="pd" style="--c:${Gfx.HEX[pal(p)]}"></i><span><b>Player ${p + 1}</b></span></button>`).join(''); E.dirty = true;
@@ -314,7 +314,8 @@ const Editor = (() => {
   }
   function key(e) {
     if (!E || screen !== 'editor') return false; const k = e.key.toLowerCase(), c = e.ctrlKey || e.metaKey; if (c && k === 'z') { e.preventDefault(); act(e.shiftKey ? 'redo' : 'undo'); return true; } if (c && k === 'y') { e.preventDefault(); act('redo'); return true; } if ((k === 'delete' || k === 'backspace') && E.sel) { e.preventDefault(); remove(E.sel); return true; }
-    if (/^arrow/.test(k) && E.sel && E.sel.t !== 'fig') { e.preventDefault(); const p = getP(E.sel), s = E.snap ? 20 : 2; move(E.sel, p[0] + (k === 'arrowleft' ? -s : k === 'arrowright' ? s : 0), p[1] + (k === 'arrowup' ? -s : k === 'arrowdown' ? s : 0), copies(E.sel.t, E.sel.i)); commit(); return true; }
+    if (/^arrow/.test(k) && E.sel && E.sel.t !== 'fig') { e.preventDefault(); const p = getP(E.sel), s = E.snap ? 20 : 2, edge = SEG[E.sel.t] && !isGap(E.sel.h) ? -200 : 20, inside = (v, L) => Math.max(edge, Math.min(L - edge, v));
+      move(E.sel, inside(p[0] + (k === 'arrowleft' ? -s : k === 'arrowright' ? s : 0), E.map.w), inside(p[1] + (k === 'arrowup' ? -s : k === 'arrowdown' ? s : 0), E.map.h), copies(E.sel.t, E.sel.i)); commit(); return true; }
     if (k === 'escape') return back(); return true;
   }
   /** One step back: close the list, let go of what is selected, put the tool away. False when there is nothing left to undo but leaving. */
@@ -328,7 +329,7 @@ const Editor = (() => {
   }
   function enter() {
     demo = null; view.me = -1; fingers.clear(); G = null; Snd.setSky(E.map.sky); E.sim = new Sim({ ...E.map, suns: E.map.suns.map(s => ({ ...s, n: 0 })) }, [{}, {}, {}, {}], { seed: 1 });
-    open(`<div class="screen edit"><svg id="edpad"><g id="edlines"></g></svg><div id="edtop"><button class="back" data-do="edleave" aria-label="Back to your maps">${icon('back')}</button><input type="text" id="edname" maxlength="32" value="${esc(E.map.name)}" aria-label="Name of the map" autocomplete="off"><div id="edmir"><button id="edsym" data-e="mirror"></button><button id="edkind" data-e="pop" data-v="kind" aria-label="Kind of mirroring">${icon('down')}</button></div><button class="back" id="edundo" data-e="undo" aria-label="Undo">${icon('undo')}</button><button class="back" id="edredo" data-e="redo" aria-label="Redo">${icon('redo')}</button><button id="edas" data-e="pop" data-v="as" aria-label="Play as" title="Play as"></button><button class="btn go small" id="edplay" data-e="play">Try it</button></div><div id="edpop" role="group" hidden></div><p id="edmsg" class="note" role="status"></p><div id="edtools" role="group" aria-label="Tools">${TOOLS.map(t => `<button data-e="tool" data-v="${t[0]}">${icon(t[1])}<span>${t[2]}</span></button>`).join('')}</div><div id="edpanel"></div></div>`, 'editor');
+    open(`<div class="screen edit"><svg id="edpad"><g id="edlines"></g></svg><div id="edtop"><button class="back" data-do="edleave" aria-label="Back to your maps">${icon('back')}</button><input type="text" id="edname" maxlength="32" value="${esc(E.map.name)}" aria-label="Name of the map" autocomplete="off"><div id="edmir"><button id="edsym" data-e="mirror"></button><button id="edkind" data-e="pop" data-v="kind" aria-label="Kind of mirroring">${icon('down')}</button></div><button class="back" id="edundo" data-e="undo" aria-label="Undo">${icon('undo')}</button><button class="back" id="edredo" data-e="redo" aria-label="Redo">${icon('redo')}</button><button id="edas" data-e="pop" data-v="as" aria-label="Play as" title="Play as"></button><button class="btn go" id="edplay" data-e="play">Try it</button></div><div id="edpop" role="group" hidden></div><p id="edmsg" class="note" role="status"></p><div id="edtools" role="group" aria-label="Tools">${TOOLS.map(t => `<button data-e="tool" data-v="${t[0]}">${icon(t[1])}<span>${t[2]}</span></button>`).join('')}</div><div id="edpanel"></div></div>`, 'editor');
     const p = $('edpad'); p.addEventListener('pointerdown', down); p.addEventListener('pointermove', moved); p.addEventListener('pointerup', up); p.addEventListener('pointercancel', up); p.addEventListener('pointerleave', () => { if (E && E.ghost) { E.ghost = null; E.dirty = true; } }); p.addEventListener('contextmenu', e => e.preventDefault()); p.addEventListener('wheel', e => { e.preventDefault(); Gfx.zoomAt(Math.exp(-e.deltaY * .0013), e.clientX, e.clientY); }, { passive: false });
     const root = document.querySelector('.edit');
     root.addEventListener('click', e => { const b = e.target.closest('[data-e]'); if (b && !b.disabled) { Snd.play('tap'); act(b.dataset.e, b.dataset.v); } });
@@ -339,5 +340,7 @@ const Editor = (() => {
   function play() { store(); Workshop.trial({ ...clone(E.map), id: E.id }, E.as); }
   function leave() { store(); E = null; startDemo(); show2(); }
   const show2 = () => SCREENS.workshop();
-  return { edit, pal, whole, resume: enter, leave, draw, key, back, layout: pad, store, get on() { return !!E && screen === 'editor'; }, get state() { return E; } };
+  /** Fingers that were down when the game was put away never say that they left. */
+  function letGo() { fingers.clear(); G = null; if (E) { E.rub = null; E.dirty = true; } }
+  return { edit, pal, whole, letGo, resume: enter, leave, draw, key, back, layout: pad, store, get on() { return !!E && screen === 'editor'; }, get state() { return E; } };
 })();
