@@ -11,6 +11,7 @@ Pages:
   download.html     latest release + every release, from the GitHub API
   changelog.html    CHANGELOG.md
   privacy.html      site/pages/privacy.md
+  licenses.html     vendor/licenses.py, the same texts as in the game
   wiki/*.html       every file in docs/ (Home.md becomes wiki/index.html)
   play/index.html   the game itself, built by build.py
 
@@ -245,6 +246,16 @@ def build_privacy():
     page("privacy.html", "Privacy - Helion", body)
 
 
+def build_licenses():
+    sys.path.insert(0, str(ROOT / "vendor"))
+    from licenses import licenses
+    items = "".join(f'<details><summary><strong>{html.escape(l["name"])}</strong> <span class="muted">{html.escape(l["what"])}, {html.escape(l["kind"])}</span></summary>'
+                    f'<pre class="license">{html.escape(l["text"])}</pre></details>' for l in licenses())
+    page("licenses.html", "Licenses - Helion", f'''<section class="wrap narrow prose-page"><h1>Licenses</h1>
+<p>Helion is free software. You may use, change and share it under the GNU General Public License, version 3. The <a href="{REPO_URL}">source code</a>
+is on GitHub. The other works here come with the game, each under its own license.</p>{items}</section>''')
+
+
 def build_wiki():
     nav = []
     for name, label in WIKI:
@@ -287,6 +298,7 @@ def main():
     build_download(releases)
     build_changelog()
     build_privacy()
+    build_licenses()
     build_wiki()
     print(f"built {sum(1 for _ in OUT.rglob('*.html'))} pages into {OUT}")
 

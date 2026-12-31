@@ -45,4 +45,5 @@ If you enjoy Helion, you can support its development on [Ko-fi](https://ko-fi.co
 ## License
 
 GPL-3.0. See [LICENSE](LICENSE). The fonts, Marcellus and Alegreya Sans, are under the SIL Open Font License, and
-[PeerJS](https://peerjs.com) is MIT.
+[PeerJS](https://peerjs.com) is MIT. The texts for these and the libraries inside them are in [vendor/licenses](vendor/licenses), in the game
+under Settings, and on the [website](https://joshfaber.com/helion/licenses.html).

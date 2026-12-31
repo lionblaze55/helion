@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.9.1
+
+- **Licenses** in Settings: the game's own license, and those of the fonts and libraries it uses.
+- Works online with 3.9.0.
+
 ## 3.9.0
 
 - **Upgraded suns in the map editor.** Give a sun a path and choose how far along it already is: step I, II or III, as far as its size allows. It works for suns that belong to someone and for unlit ones, which keep their upgrades for whoever lights them first.

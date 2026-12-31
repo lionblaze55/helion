@@ -1,5 +1,5 @@
 """Plays with a real pointer: drag, multi-drag, loop, stream, ring menu, powers, pause, and the first campaign level."""
-import asyncio, os, sys, tempfile
+import asyncio, os, pathlib, sys, tempfile
 from playwright.async_api import async_playwright
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); ARGS=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']
 bad=0
@@ -114,6 +114,8 @@ async def main():
                 if stop==4: check('stop five is a titan',await g.locator('[data-do=vgo]').count()==1 and 'titan' in (await g.inner_text('.card')).lower())
             check('the journey reached stop seven',await ev("HELION.Save.d.run.stop")==7)
             await g.locator('[data-do=vgo]').first.click(); await asyncio.sleep(.5); check('boons are in force',await ev("()=>{const a=HELION.match.sim.mod[0];return Object.entries(a).some(([k,v])=>v!==(['tough','ward','recruit','hardy','start','suns','early'].includes(k)?0:1))}")); await g.click('#pause'); await g.click('[data-do=vquit]'); check('giving up costs a lantern',await ev("HELION.Save.d.run.lanterns")<=3 and await ev("HELION.Save.d.run.tries")==1)
-            await g.reload(); await g.click('[data-do=voyage]'); await asyncio.sleep(.5);  check('the journey is saved',"Stop 7" in await g.inner_text('.run')); await b.close()
+            await g.reload(); await g.click('[data-do=voyage]'); await asyncio.sleep(.5);  check('the journey is saved',"Stop 7" in await g.inner_text('.run'));
+            sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent.parent/'vendor')); from licenses import licenses
+            await ev("HELION.show('settings')"); await g.click('[data-do=licenses]'); say=await ev("[...document.querySelectorAll('.notes')].map(e=>e.textContent.trim())"); check('every license is in the game, word for word',say==[l['text'] for l in licenses()] and 'Reserved Font Names' in say[1]); await g.click('summary >> nth=1'); check('and opens to read',await g.is_visible('.notes >> nth=1')); await g.click('.back'); check('back leads to Settings',await ev("HELION.screen")=='settings'); await b.close()
     sys.exit(1 if bad else 0)
 asyncio.run(main())

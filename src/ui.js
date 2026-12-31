@@ -1,5 +1,5 @@
 /* ui.js - menus, touch and mouse controls, the in-match display, saved progress. */
-const VERSION = '3.9.0';   // the app and the release take their version from here
+const VERSION = '3.9.1';   // the app and the release take their version from here
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // Line icons, 24 x 24.
@@ -227,7 +227,12 @@ const SCREENS = {
     <section class="list"><h3>Match</h3>${line('Select with', choose('select', [['box', 'Square'], ['circle', 'Circle'], ['free', 'Loop']], D.select))}${line('Solo speed', choose('speed', SPEEDS, D.speed))}${onoff('Bird counts', 'counts', D.counts)}${onoff('Path emblems', 'emblems', D.emblems)}
     <h3>Picture</h3>${line('Graphics', choose('quality', [['auto', 'Auto'], ['1', 'High'], ['.6', 'Low']], D.quality))}${line('Frame rate', choose('fps', [['max', 'Highest'], ['60', '60']], D.fps === '60' ? '60' : 'max'))}${onoff('Show frame rate', 'showfps', D.showFps)}</section>
     ${from === 'pause' ? '' : `<section class="stack"><h3>Move to another device</h3><p class="note">Settings alone, or everything: settings, medals, journey and maps.</p><div class="row"><button class="btn" data-do="export1">Export settings</button><button class="btn" data-do="export2">Export everything</button><button class="btn" data-do="import" data-from="settings">Import</button></div></section>
-    <section class="stack"><h3>Version ${VERSION}</h3>${Updates.available() ? onoff('Look for updates when the game opens', 'updauto', D.updates) : ''}<div class="row">${Updates.available() ? '<button class="btn" data-do="updcheck">Check now</button>' : ''}<button class="btn bad" data-do="wipe" id="wipe">Reset progress</button></div></section>`}</div></div></div>`, 'settings');
+    <section class="stack"><h3>Version ${VERSION}</h3>${Updates.available() ? onoff('Look for updates when the game opens', 'updauto', D.updates) : ''}<div class="row">${Updates.available() ? '<button class="btn" data-do="updcheck">Check now</button>' : ''}<button class="btn" data-do="licenses">Licenses</button><button class="btn bad" data-do="wipe" id="wipe">Reset progress</button></div></section>`}</div></div></div>`, 'settings');
+  },
+  licenses() {
+    const L = JSON.parse($('licenses').textContent);
+    open(`<div class="screen solid"><div class="wrap">${bar('Licenses', 'settings')}<div class="stack"><p>Helion is free software. You may use, change and share it under the GNU General Public License, version 3. Its source code is at github.com/lionblaze55/helion. The other works here come with the game, each under its own license.</p>
+    <div class="list">${L.map(l => `<details><summary class="set"><span><b>${esc(l.name)}</b><br><span class="note">${esc(l.what)}</span></span><span class="note">${esc(l.kind)}</span></summary><div class="notes">${esc(l.text)}</div></details>`).join('')}</div></div></div></div>`, 'licenses');
   },
   pause() {
     if (!match) return SCREENS.home(); if (match.sim.over >= 0) return;      // it is over: the result is about to show
@@ -366,7 +371,7 @@ function guestLoses() {
 
 // ---- buttons ----------------------------------------------------------------------------------------------
 const ACT = {
-  home() { dropRoom(); show('home'); }, campaign() { dropRoom(); show('campaign'); }, brief(b) { show('brief', b.k); }, level(b) { playLevel(b.k); }, custom() { customMatch(); }, place(b) { lobby.set.home = +b.v; pushLobby(); }, online() { dropRoom(); show('online'); }, help() { show('help'); }, settings(b) { show('settings', b.from); },
+  home() { dropRoom(); show('home'); }, campaign() { dropRoom(); show('campaign'); }, brief(b) { show('brief', b.k); }, level(b) { playLevel(b.k); }, custom() { customMatch(); }, place(b) { lobby.set.home = +b.v; pushLobby(); }, online() { dropRoom(); show('online'); }, help() { show('help'); }, licenses() { show('licenses'); }, settings(b) { show('settings', b.from); },
   pause() { show('pause'); }, resume() { if (match) match.paused = false; show(''); }, leave() { dropRoom(); if (match) leaveMatch(); show('online'); }, cancel() { dropRoom(); show('online'); }, tolobby: toLobby, again() { startMatch(); },
   hostroom() { host('room'); }, hostlan() { host('lan'); }, joinlan(b) { join('lan', b.v); },
   addbot() { lobby.addBot(1); pushLobby(); }, unseat(b) { const s = lobby.seats[+b.v]; if (s && s.id && room) { room.send(s.id, { k: 'no', why: 'The host removed you from the game.' }); room.kick(s.id); } lobby.seats[+b.v] = null; pushLobby(); },
