@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.7.1
+
+- **Start an upgrade early.** A price you couldn't fully pay yet was red, as if it was out of reach. Now every price sits in a circle that shows how much of it your birds would pay right away. Start whenever you like: a circle fills around the sun as new birds finish it.
+- A sun shows the emblem of its path as soon as you pick it, not only once it is paid for.
+- Works online with 3.7.0.
+
 ## 3.7.0
 
 - **Paths for suns.** A sun's first upgrade picks Brood, Ward, Gale or Anvil, and the other three disappear. Every further upgrade is the next step of that path, each with something new. A card shows what is done, what comes next and what is still ahead, and an emblem shows which path a sun is on.

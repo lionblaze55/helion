@@ -280,9 +280,9 @@ void main(){ mediump vec3 c=(texture(S,uv).rgb+texture(G,uv).rgb*.42)*(1.+lift);
     if (digits) gl.deleteTexture(digits); digits = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, digits); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   }
-  /** The emblem of the path a sun is on, up and to the left of it: pale while unlit, in its owner's colour once lit. */
+  /** The emblem of the path a sun is on, or paying for, up and to the left of it: pale while unlit, in its owner's colour once lit. */
   function badge(s, p, c) {
-    if (B.text.n >= B.text.cap) return; const g = GLYPH['*' + s.att], R = s.r * cam.s, z = Math.max(10.5, Math.min(17, R * .66)), o = R * 1.16 + z * .55, d = B.text.d; let i = B.text.n++ * 12;
+    if (B.text.n >= B.text.cap) return; const g = GLYPH['*' + (s.att || s.job.k)], R = s.r * cam.s, z = Math.max(10.5, Math.min(17, R * .66)), o = R * 1.16 + z * .55, d = B.text.d; let i = B.text.n++ * 12;
     d[i++] = p.x; d[i++] = p.y; d[i++] = -o; d[i++] = -o; d[i++] = g.u0; d[i++] = g.u1; d[i++] = z; d[i++] = z; d[i++] = c[0]; d[i++] = c[1]; d[i++] = c[2]; d[i] = 1;
   }
   /** str centred on a map position, moved by (ox, oy) screen pixels. */
@@ -593,7 +593,7 @@ gl.bindFramebuffer(gl.FRAMEBUFFER, sky.f); paint(skyId, { px: sky.w, map: sw }, 
     use(P.star); gl.uniform1f(P.star.u.k, cam.s * dpr); bindTex(1, sky.t, P.star.u.S); gl.uniform2f(P.star.u.lo, -MX, -MY); gl.uniform2f(P.star.u.sz, sw, sh); gl.bindVertexArray(B.stars.vao); gl.drawArrays(gl.POINTS, 0, B.stars.n); const layer = q => { if (q.heavy.n) { use(P.heavy); q.heavy.draw(); } if (q.ring.n) { use(P.ring); q.ring.draw(); } if (q.thin.n) { use(P.thin); q.thin.draw(); } }; layer(low); use(P.sun); gl.uniform2f(P.sun.u.dn, cam.rot ? -1 : 0, cam.rot ? 0 : 1); B.suns.draw(true); use(P.bird); gl.uniform1f(P.bird.u.calm, calm); B.birds.draw(); layer(high); gl.bindVertexArray(null);
     if (post) finish();
     { // numbers and emblems stay out of the glow, so they are always crisp
-      B.text.n = 0; for (const s of S) if (s.att && !s.gone && s.kind === KIND.SUN) badge(s, ip(s), s.owner >= 0 ? mix(colorOf(s.owner), [1, 1, 1], .45) : [.90, .95, .98]); if (view.tally) text(view.tally.x, view.tally.y, 0, view.tally.up, String(view.tally.n), 24, [1, 1, 1]); if (view.labels) for (const s of S) { const l = view.labels[s.i]; if (!l || !l.t) continue; const p = ip(s); text(p.x, p.y, 0, 0, l.t, 17, [1, 1, 1]); if (l.up.length) { let x = -(l.up.length - 1) * 15; for (const v of l.up) { text(p.x, p.y, x, -s.r * cam.s * 1.9 - 12, v[0], 15, colorOf(v[1])); x += 30; } } }
+      B.text.n = 0; for (const s of S) if ((s.att || s.job && s.job.k) && !s.gone && s.kind === KIND.SUN) badge(s, ip(s), s.owner >= 0 ? mix(colorOf(s.owner), [1, 1, 1], .45) : [.90, .95, .98]); if (view.tally) text(view.tally.x, view.tally.y, 0, view.tally.up, String(view.tally.n), 24, [1, 1, 1]); if (view.labels) for (const s of S) { const l = view.labels[s.i]; if (!l || !l.t) continue; const p = ip(s); text(p.x, p.y, 0, 0, l.t, 17, [1, 1, 1]); if (l.up.length) { let x = -(l.up.length - 1) * 15; for (const v of l.up) { text(p.x, p.y, x, -s.r * cam.s * 1.9 - 12, v[0], 15, colorOf(v[1])); x += 30; } } }
       if (B.text.n) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(P.text.p); u = P.text.u; gl.uniformMatrix2fv(u.uM, false, M); gl.uniform2f(u.uC, cam.x, cam.y); gl.uniform2f(u.scr, W, H); bindTex(0, digits, u.S); B.text.draw(); gl.bindVertexArray(null); }
     }
     pace(view.raw);

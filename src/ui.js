@@ -1,5 +1,5 @@
 /* ui.js - menus, touch and mouse controls, the in-match display, saved progress. */
-const VERSION = '3.7.0';   // the app and the release take their version from here
+const VERSION = '3.7.1';   // the app and the release take their version from here
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // Line icons, 24 x 24.
@@ -471,11 +471,11 @@ function setLabels() {
 /* A tapped sun gets a small button, out of the way of the suns its birds may be sent to. It opens the card: four paths to
  * pick from, then the steps of the one it took. */
 function openRing(i, full) {
-  closeRing(); const m = match, s = m && m.sim.suns[i]; if (!s || s.owner !== m.me || s.kind !== KIND.SUN || s.fall) return; const A = ATTS[s.att], plain = m.cfg.attune === false, now = m.sim.count(i, m.me); let h = '';
-  const price = n => `<em class="${n > now ? 'dear' : ''}">${n}</em>`, row = (a, ic, t, d, n) => `<button data-a="${a}" aria-label="${t}${d ? ': ' + d : ''}, ${n} birds">${ic}<span><b>${t}</b>${d}</span>${price(n)}</button>`;
+  closeRing(); const m = match, s = m && m.sim.suns[i]; if (!s || s.owner !== m.me || s.kind !== KIND.SUN || s.fall) return; const A = ATTS[s.att], plain = m.cfg.attune === false; let h = '';
+  const price = n => `<em data-n="${n}">${n}</em>`, row = (a, ic, t, d, n) => `<button data-a="${a}" aria-label="${t}${d ? ': ' + d : ''}, ${n} birds">${ic}<span><b>${t}</b>${d}</span>${price(n)}</button>`;
   if (s.job) h = `<button data-a="stop">${icon('x')}<span><b>Cancel</b><i class="go"></i></span></button>`;
   else if (plain) { if (m.sim.canUp(s)) h = row('up0', icon('grow'), 'Grow', 'a bigger sun hatches faster', m.sim.upCost(m.me, s)); }
-  else if (!A) { if (m.sim.canUp(s)) h = '<p>Pick a path. This sun is stuck with it.</p> ' + ATTS.slice(1).map((a, k) => row('up' + (k + 1), icon(a.i), a.n, a.d, m.sim.upCost(m.me, s, k + 1))).join(''); }
+  else if (!A) { if (m.sim.canUp(s)) h = '<p>Pick a path for good. You can start early, new birds finish it.</p> ' + ATTS.slice(1).map((a, k) => row('up' + (k + 1), icon(a.i), a.n, a.d, m.sim.upCost(m.me, s, k + 1))).join(''); }
   if (A && !plain && !s.titan) {        // the ladder: done, next, later
     const room = m.sim.roomOf(s); h = `<h3>${icon(A.i)}${A.n}</h3>` + A.up.map((u, k) => k < s.tier ? `<p class="step had">${icon('check')}<span><b>${ROMAN[k + 1]}</b>${u}</span></p>` : k >= room ? '' : k === s.tier && !s.job ? row('up' + s.att, `<b class="num">${ROMAN[k + 1]}</b>`, 'Upgrade', u, m.sim.upCost(m.me, s)) : `<p class="step"><b class="num">${ROMAN[k + 1]}</b><span>${u}</span></p>`).join('') + (s.job ? h : '');
   }
@@ -487,8 +487,12 @@ function openRing(i, full) {
   }
   if (!h) return; const el = $('ring'); el.innerHTML = `<div class="${full ? 'card' : 'pills'}">${h}</div>`; el.full = !!full; const c = el.firstChild; el.box = [c.offsetWidth, c.offsetHeight]; ringNews(); placeRing();
 }
-/** While an upgrade is being paid for, the card counts down. */
-function ringNews() { if (ringSun < 0) return; const g = $('ring').querySelector('.go'), j = match.sim.suns[ringSun].job; if (g && j) g.textContent = `${Math.max(0, j.need - j.got)} to go`; }
+/** The circle round a price is as full as the birds here would make it. An upgrade can start before that: new birds finish it.
+ *  While one is being paid for, the card counts down. */
+function ringNews() {
+  if (ringSun < 0) return; const el = $('ring'), g = el.querySelector('.go'), j = match.sim.suns[ringSun].job; if (g && j) g.textContent = `${Math.max(0, j.need - j.got)} to go`;
+  const now = match.sim.count(ringSun, match.me); if (el.full) for (const e of el.querySelectorAll('em')) e.style.setProperty('--p', Math.min(100, Math.round(now / e.dataset.n * 100)) + '%');
+}
 /** Beside the sun where there is room, never over the sun, the top bar or the powers. */
 function placeRing() {
   const b = $('ring').box; if (ringSun < 0 || !match || !b || !$('ring').firstChild) return; const s = match.sim.suns[ringSun], p = Gfx.toScreen(s.x, s.y), z = Gfx.size, r = s.r * Gfx.cam.s * 2 + 14, tall = z.H > z.W, right = z.W - (tall || match.cfg.powers === false ? 10 : 84), top = 48, foot = z.H - (tall ? 90 : 10); let x, y;

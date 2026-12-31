@@ -53,6 +53,9 @@ Tap a sun and then the small button under it. The first upgrade picks one of fou
 the next step of the path you took. Each upgrade also makes the sun a level bigger, as far as its size allows. The sun's own birds dive in until it is paid for,
 and you can cancel until then.
 
+You can start an upgrade before you have the birds for it. The circle around a price shows how much of it the birds at that sun would pay now. Once you
+start, a circle fills around the sun, and every bird it hatches goes in until the circle is full.
+
 | | I | II | III | Price in birds |
 |---|---|---|---|---|
 | **Brood** | hatches 50% faster | hatches twice as fast | your other suns nearby hatch 30% faster | 120, 220, 320 |
