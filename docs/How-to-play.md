@@ -10,7 +10,7 @@
 | Drag from your sun to another | send all its birds |
 | Drag through several of your suns | send from all of them |
 | Hold on the target for a moment | set up a stream that keeps sending |
-| Tap your sun | select its birds. A small button under it opens its upgrades |
+| Tap your sun | select its birds. A small round button beside it opens its upgrades |
 | Double-tap your sun, or tap with three fingers | select every bird you have |
 | Pinch or scroll | zoom |
 
@@ -49,11 +49,11 @@ health down. When it changes hands it drops a level and forgets its path, so its
 
 ## Upgrades
 
-Tap a sun and then the small button under it. The first upgrade picks one of four paths. The other three are then gone, and every further upgrade is
+Tap a sun and then the small round button beside it. Hold a path to read what it does, tap it to pick it. The first upgrade picks one of four paths. The other three are then gone, and every further upgrade is
 the next step of the path you took. Each upgrade also makes the sun a level bigger, as far as its size allows. The sun's own birds dive in until it is paid for,
 and you can cancel until then.
 
-You can start an upgrade before you have the birds for it. The circle around a price shows how much of it the birds at that sun would pay now. Once you
+You can start an upgrade before you have the birds for it. The rim of a button shows how much of it the birds at that sun would pay now. Once you
 start, a circle fills around the sun, and every bird it hatches goes in until the circle is full.
 
 | | I | II | III | Price in birds |
@@ -71,7 +71,7 @@ every ray.
 
 ### Collapse
 
-You are stuck with a path unless you collapse the sun. Open its card, choose **Collapse** and tap again to confirm. The sun caves in for a second and then
+You are stuck with a path unless you collapse the sun. Tap the sun and its small button, choose **Collapse** and tap again to confirm. The sun caves in for a second and then
 bursts. It is a plain sun of level 1 again, free to take another path. The birds you spent on it are gone. The birds circling it stay yours.
 
 ## Constellations

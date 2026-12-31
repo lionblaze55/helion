@@ -1,5 +1,5 @@
 /* ui.js - menus, touch and mouse controls, the in-match display, saved progress. */
-const VERSION = '3.9.3';   // the app and the release take their version from here
+const VERSION = '3.9.4';   // the app and the release take their version from here
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // Line icons, 24 x 24.
@@ -156,7 +156,7 @@ const HINTS = {
   'first-light': [[() => true, 'Press your sun and drag to an unlit one', m => m.sim.n && Array.prototype.some.call(m.sim.tgt.subarray(0, m.sim.n), (t, i) => t >= 0 && m.sim.own[i] === 0)], [() => true, 'When it is full, the sun is yours', m => m.sim.pl[0].suns > 1], [() => true, 'Each sun you light hatches more birds. Light another', m => m.sim.pl[0].suns > 2], [() => true, 'Now drag across the sky over some of your birds, then tap a sun to send just those', () => zoned], [() => true, 'Birds in flight can be selected and sent elsewhere too. Take the rival sun', m => m.sim.suns[4].hp < 30 || m.sim.suns[4].owner !== 1]],
   'taller-flames': [[() => true, 'Tap your sun and pick a path', m => m.sim.suns[0].job || m.sim.suns[0].tier > 0], [() => true, 'Birds dive in until it is paid for', m => m.sim.suns[0].tier > 0], [() => true, 'It grew as well: bigger suns hatch faster. Now spread out', m => m.sim.pl[0].suns > 3]],
 };
-function tellHint() { const h = level && HINTS[level.id]; let t = ''; if (h && match) { while (h[hintStep] && h[hintStep][2](match)) hintStep++; if (h[hintStep]) t = h[hintStep][1]; } if (aiming) t = aiming === 'veil' ? 'Tap the sun to veil' : 'Tap where the flare should land'; else if (lacking && performance.now() - lackAt < 2200) t = lackSay; if (!t) t = firstGlass(); if ($('hint').textContent !== t) $('hint').textContent = t; }
+function tellHint() { const h = level && HINTS[level.id]; let t = ''; if (h && match) { while (h[hintStep] && h[hintStep][2](match)) hintStep++; if (h[hintStep]) t = h[hintStep][1]; } if (aiming) t = aiming === 'veil' ? 'Tap the sun to veil' : 'Tap where the flare should land'; else if (lacking && performance.now() - lackAt < 2200) t = lackSay; else if (ringTip || ringSaid) t = ringTip || ringSaid; if (!t) t = firstGlass(); if ($('hint').textContent !== t) $('hint').textContent = t; }
 /** The first time Gust lights up, on the first few matches, one line explains the glass. */
 let glassAt = 0;
 function firstGlass() {
@@ -213,7 +213,7 @@ const SCREENS = {
     O.forEach((o, i) => { const g = Voyage.sky(r, o); preview($('v' + i), g.map, dress(g.seats).map(q => Gfx.HEX[q.color]), g.cfg.goal); });
   },
   help() {
-    const H = [['zone', 'Select', 'Drag across the sky to open a square. Every bird of yours inside it is selected, whether it is circling a sun or already flying. Settings can turn the square into a circle or a loop.'], ['send', 'Send', 'Tap any sun and the selected birds go there. Tap one of your own to call them back. A flock can change its mind as often as you like.'], ['drag', 'All at once', 'Drag from your sun to another to send everything that circles it. Drag through several of your suns to send from all of them. Tap a sun twice, or the screen with three fingers, to select every bird you have.'], ['stream', 'Streams', 'Hold the drag over its target for a moment. Birds will keep flying there on their own.'], ['grow', 'Upgrade', 'Tap your sun to upgrade it. The first upgrade picks a path. Each upgrade also makes it bigger, as far as its size allows. The dots under a sun show how many it has room for.'], ...ATTS.slice(1).map((a, k) => [a.i, a.n, a.up.map((u, j) => `${ROMAN[j + 1]}: ${u}`).join('. ') + `. Costs ${RULES.upCost[k + 1].join(', ')} birds.`]), ['x', 'Losing a sun', 'A captured sun shrinks by a level and forgets its path, so its new owner can pick one.'], ['collapse', 'Collapse', 'Changed your mind? Open the card of an upgraded sun and choose Collapse. It caves in, bursts a second later and is a plain sun of level 1 again. The birds you spent on it are gone.'], ['figure', 'Constellations', 'Dotted lines join suns into constellations. Hold every sun in one and they all hatch 30% faster.'], ['gust', 'Gust', 'One step of charge. Everything you have in flight goes twice as fast for eight beats.'], ['veil', 'Veil', 'Two steps of charge. No rival bird can reach the chosen sun for twelve beats.'], ['flare', 'Flare', 'The whole glass. After a beat of warning, it burns every rival bird in a circle.'], ['titan', 'Titans', 'Huge suns whose guard never leaves them. Wear one down with everything you have, and it becomes yours.'], ['tide', 'Sleeping suns', 'Suns with a small moon sleep half the time. Asleep they hatch nothing and take double damage.'], ['reef', 'Reefs', 'Part of any flock that crosses the rocks is lost. The gaps are safe.']];
+    const H = [['zone', 'Select', 'Drag across the sky to open a square. Every bird of yours inside it is selected, whether it is circling a sun or already flying. Settings can turn the square into a circle or a loop.'], ['send', 'Send', 'Tap any sun and the selected birds go there. Tap one of your own to call them back. A flock can change its mind as often as you like.'], ['drag', 'All at once', 'Drag from your sun to another to send everything that circles it. Drag through several of your suns to send from all of them. Tap a sun twice, or the screen with three fingers, to select every bird you have.'], ['stream', 'Streams', 'Hold the drag over its target for a moment. Birds will keep flying there on their own.'], ['grow', 'Upgrade', 'Tap your sun to upgrade it. The first upgrade picks a path. Each upgrade also makes it bigger, as far as its size allows. The dots under a sun show how many it has room for.'], ...ATTS.slice(1).map((a, k) => [a.i, a.n, a.up.map((u, j) => `${ROMAN[j + 1]}: ${u}`).join('. ') + `. Costs ${RULES.upCost[k + 1].join(', ')} birds.`]), ['x', 'Losing a sun', 'A captured sun shrinks by a level and forgets its path, so its new owner can pick one.'], ['collapse', 'Collapse', 'Changed your mind? Tap an upgraded sun, then its small button, and choose Collapse. It caves in, bursts a second later and is a plain sun of level 1 again. The birds you spent on it are gone.'], ['figure', 'Constellations', 'Dotted lines join suns into constellations. Hold every sun in one and they all hatch 30% faster.'], ['gust', 'Gust', 'One step of charge. Everything you have in flight goes twice as fast for eight beats.'], ['veil', 'Veil', 'Two steps of charge. No rival bird can reach the chosen sun for twelve beats.'], ['flare', 'Flare', 'The whole glass. After a beat of warning, it burns every rival bird in a circle.'], ['titan', 'Titans', 'Huge suns whose guard never leaves them. Wear one down with everything you have, and it becomes yours.'], ['tide', 'Sleeping suns', 'Suns with a small moon sleep half the time. Asleep they hatch nothing and take double damage.'], ['reef', 'Reefs', 'Part of any flock that crosses the rocks is lost. The gaps are safe.']];
     open(`<div class="screen solid"><div class="wrap">${bar('How to play')}<div class="help">${H.map(h => `<div>${icon(h[0])}<h3>${h[1]}</h3><p>${h[2]}</p></div>`).join('')}</div>
     <p class="note foot">Birds of rival colours destroy each other one for one. Powers share one glass that fills in three equal steps, about 20 seconds each. Gust takes one step, Veil takes two, and Flare takes the whole glass. Holding a constellation fills it a third faster, and a comet gives a whole step. Pinch or scroll to zoom. With a mouse, the right button sends too, and Shift adds to what is selected. On a keyboard: Q, W, E are the powers, Space selects everything, Esc lets go or pauses.</p></div></div>`, 'help');
   },
@@ -410,6 +410,7 @@ function charge(me) {
   // Bright: whole steps, which can be spent. Dull: the step that is filling. Striped: what an armed power will take, or what one tapped too early still needs.
   const say = [c, arm ? c - arm.cost() : c, lack ? Math.max(c, lack.cost()) : c, Math.floor(c / RULES.step + 1e-6) * RULES.step].map(v => (Math.max(0, v) / RULES.chargeMax).toFixed(3)).join();
   if (box.say !== say) { box.say = say; const v = say.split(','); ['--c', '--from', '--to', '--lit'].forEach((k, i) => box.style.setProperty(k, v[i])); box.setAttribute('aria-valuenow', Math.floor(c)); } box.classList.toggle('lack', !!lack);
+  $('powers').classList.toggle('full', c >= RULES.chargeMax);
   POWERS.forEach((p, i) => {
     const b = $('powers').lastChild.children[i], can = c >= p.cost(), live = p.k === 'gust' && me.gust > 0 ? Math.ceil(me.gust / (RULES.gustBeats * BEAT) * 100) : 0;
     if (b.can !== can) { if (can && b.can === false) { b.classList.remove('ready'); void b.offsetWidth; b.classList.add('ready'); } b.can = can; b.classList.toggle('can', can); b.setAttribute('aria-label', `${p.n}, takes ${i + 1} of 3 steps of charge, ${can ? 'ready' : 'not ready yet'}`); }
@@ -448,7 +449,7 @@ function goalLine(m, s) {
   }
   if (el.dataset.t !== t) { el.dataset.t = t; el.firstChild.textContent = t; } el.hidden = !t; el.lastChild.hidden = u < 0; el.lastChild.firstChild.style.transform = `scaleX(${Math.max(0, Math.min(1, u)).toFixed(3)})`;
 }
-$('hud').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !match) return; if (b.id === 'pause') show('pause'); if (b.id === 'flock') { dropFlock(); Snd.play('tap'); } if (b.dataset.a) ringPick(b.dataset.a); });
+$('hud').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !match) return; if (b.id === 'pause') show('pause'); if (b.id === 'flock') { dropFlock(); Snd.play('tap'); } if (b.dataset.a) ringPick(b.dataset.a, b); });
 $('toedit').addEventListener('click', () => ACT.edback());
 $('powers').addEventListener('pointerdown', e => { const b = e.target.closest('.pw'); if (b) { e.preventDefault(); usePower(b.dataset.p, e); } });
 /* A power never takes the controls over. Drag it from its button, or tap the button and then tap a place. Any drag
@@ -474,42 +475,70 @@ function setLabels() {
     for (let p = 0; p < s.np; p++) { const c = s.count(i, p); if (p !== q.owner && c > 1) l.up.push([String(c), p]); }
   });
 }
-/* A tapped sun gets a small button, out of the way of the suns its birds may be sent to. It opens the card: four paths to
- * pick from, then the steps of the one it took. */
+/* A tapped sun gets one small round button beside it, on whichever side has room. That opens the choices as round buttons
+ * around the sun: four paths to pick from, or the next step and Collapse. What they do is told in the line at the bottom,
+ * for a path while it is held. A drag that begins on one of these buttons is meant for the sky and goes there. */
+let ringTip = '', ringSaid = '', ringHeld = null;
 function openRing(i, full) {
-  closeRing(); const m = match, s = m && m.sim.suns[i]; if (!s || s.owner !== m.me || s.kind !== KIND.SUN || s.fall) return; const A = ATTS[s.att], plain = m.cfg.attune === false; let h = '';
-  const price = n => `<em data-n="${n}">${n}</em>`, row = (a, ic, t, d, n) => `<button data-a="${a}" aria-label="${t}${d ? ': ' + d : ''}, ${n} birds">${ic}<span><b>${t}</b>${d}</span>${price(n)}</button>`;
-  if (s.job) h = `<button data-a="stop">${icon('x')}<span><b>Cancel</b><i class="go"></i></span></button>`;
-  else if (plain) { if (m.sim.canUp(s)) h = row('up0', icon('grow'), 'Grow', 'a bigger sun hatches faster', m.sim.upCost(m.me, s)); }
-  else if (!A) { if (m.sim.canUp(s)) h = '<p>Pick a path for good. You can start early, new birds finish it.</p> ' + ATTS.slice(1).map((a, k) => row('up' + (k + 1), icon(a.i), a.n, a.d, m.sim.upCost(m.me, s, k + 1))).join(''); }
-  if (A && !plain && !s.titan) {        // the ladder: done, next, later
-    const room = m.sim.roomOf(s); h = `<h3>${icon(A.i)}${A.n}</h3>` + A.up.map((u, k) => k < s.tier ? `<p class="step had">${icon('check')}<span><b>${ROMAN[k + 1]}</b>${u}</span></p>` : k >= room ? '' : k === s.tier && !s.job ? row('up' + s.att, `<b class="num">${ROMAN[k + 1]}</b>`, 'Upgrade', u, m.sim.upCost(m.me, s)) : `<p class="step"><b class="num">${ROMAN[k + 1]}</b><span>${u}</span></p>`).join('') + (s.job ? h : '');
-  }
-  if (m.sim.canFall(s) && !s.job) h += `<button data-a="collapse" class="bad">${icon('collapse')}<span><b>Collapse</b>back to level 1, no birds back</span></button>`;
-  ringSun = i; sel.clear(); sel.add(i); const up = m.sim.canUp(s);
+  closeRing(); const m = match, s = m && m.sim.suns[i]; if (!s || s.owner !== m.me || s.kind !== KIND.SUN || s.fall) return;
+  const A = ATTS[s.att], j = s.job, plain = m.cfg.attune === false, up = !j && m.sim.canUp(s), falls = !j && m.sim.canFall(s), cost = k => m.sim.upCost(m.me, s, k), L = []; ringSun = i; sel.clear(); sel.add(i);
   if (!full) {
-    const t = s.job ? '<span class="go"></span>' : A ? `${A.n} ${ROMAN[up ? s.tier + 1 : s.tier]}${up ? price(m.sim.upCost(m.me, s)) : ''}` : 'Upgrade';
-    h = (h && !s.titan ? `<button data-a="open" class="pill">${icon(A ? A.i : 'grow')}<span>${t}</span></button>` : '') + (s.stream >= 0 ? `<button data-a="nostream" class="pill">${icon('stream')}<span>Stop stream</span></button>` : '');
+    if (!s.titan && (j || up || falls)) L.push({ a: up && plain && !falls ? 'up0' : 'open', ic: A ? A.i : j && j.k ? ATTS[j.k].i : 'grow', t: j ? 'Upgrading' : up ? 'Upgrade' : 'Collapse', n: !up ? 0 : A || plain ? cost(s.att) : Math.min(cost(1), cost(2), cost(3), cost(4)), c: up || j ? 'mini' : 'mini idle' });
+    if (s.stream >= 0) L.push({ a: 'nostream', ic: 'stream', t: 'Stop stream', c: 'mini idle' });
+  } else if (j) L.push({ a: 'stop', ic: 'x', t: 'Cancel' });
+  else {
+    if (up && plain) { L.push({ a: 'up0', ic: 'grow', t: 'Grow', n: cost(0) }); ringSaid = 'A bigger sun hatches faster'; }
+    else if (up && A) { L.push({ a: 'up' + s.att, ic: A.i, t: `${A.n} ${ROMAN[s.tier + 1]}`, n: cost(s.att) }); ringSaid = `${A.n} ${ROMAN[s.tier + 1]}: ${A.up[s.tier]}`; }
+    else if (up) { ATTS.slice(1).forEach((a, k) => L.push({ a: 'up' + (k + 1), ic: a.i, t: a.n, n: cost(k + 1), tip: `${a.n}: ${a.d}` })); ringSaid = 'Pick a path for good. Hold one to see what it does'; }
+    else if (A) ringSaid = `${A.n} ${ROMAN[s.tier]}: ${A.up[s.tier - 1]}`;
+    if (falls) L.push({ a: 'collapse', ic: 'collapse', t: 'Collapse', c: 'bad' });
   }
-  if (!h) return; const el = $('ring'); el.innerHTML = `<div class="${full ? 'card' : 'pills'}">${h}</div>`; el.full = !!full; const c = el.firstChild; el.box = [c.offsetWidth, c.offsetHeight]; ringNews(); placeRing();
+  if (!L.length) return; const el = $('ring'), at = full ? around(s, L.length) : beside(i, L.length);
+  el.innerHTML = L.map((l, k) => `<button data-a="${l.a}" class="${l.c || ''}${full && at[k][1] < -30 ? ' high' : ''}"${l.n ? ` data-n="${l.n}"` : ''}${l.tip ? ` data-tip="${l.tip}"` : ''} style="left:${at[k][0]}px;top:${at[k][1]}px" aria-label="${l.tip || l.t}${l.n ? `, ${l.n} birds` : ''}">${icon(l.ic)}${full ? `<span>${l.t}${l.n ? `<em>${l.n}</em>` : ''}</span>` : ''}</button>`).join('');
+  const xs = at.map(a => a[0]), ys = at.map(a => a[1]); el.box = full ? [Math.min(...xs) - 34, Math.max(...xs) + 34, Math.min(...ys.map(y => y - (y < -30 ? 62 : 28))), Math.max(...ys.map(y => y + (y < -30 ? 28 : 62)))] : [Math.min(...xs) - 22, Math.max(...xs) + 22, Math.min(...ys) - 22, Math.max(...ys) + 22]; ringNews(); placeRing(); tellHint();
 }
-/** The circle round a price is as full as the birds here would make it. An upgrade can start before that: new birds finish it.
- *  While one is being paid for, the card counts down. */
+/** The part of the screen that is free of bars and powers. */
+function clearArea() { const z = Gfx.size, tall = z.H > z.W, bare = match.cfg.powers === false; return { l: 6, r: z.W - (tall || bare ? 6 : 82), t: 46, b: z.H - (tall && !bare ? 86 : 6) }; }
+/** Places for n small buttons: the sides of this sun that are clearest of other suns, since those are what gets tapped next. */
+function beside(i, n) {
+  const S = match.sim.suns, s = S[i], p = Gfx.toScreen(s.x, s.y), z = clearArea(), R = Math.max(42, s.r * Gfx.cam.s * 2 + 22), all = [];
+  for (let k = 0; k < 8; k++) {
+    const a = -Math.PI / 2 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 4, x = Math.cos(a) * R, y = Math.sin(a) * R, X = p.x + x, Y = p.y + y; let free = 60;
+    S.forEach((q, o) => { if (o === i || q.gone) return; const c = Gfx.toScreen(q.x, q.y); free = Math.min(free, Math.hypot(c.x - X, c.y - Y) - q.r * Gfx.cam.s - 20); });
+    if (X < z.l + 22 || X > z.r - 22 || Y < z.t + 22 || Y > z.b - 22) free -= 200; all.push({ at: [Math.round(x), Math.round(y)], v: Math.min(free, 34) - k * 1.5 });
+  }
+  all.sort((a, b) => b.v - a.v); const L = [all[0].at]; for (const q of all) if (L.length < n && L.every(o => Math.hypot(o[0] - q.at[0], o[1] - q.at[1]) > 46)) L.push(q.at); while (L.length < n) L.push([L[0][0], L[0][1] + 48]); return L;
+}
+/** Places for the choices: all the way round, or fanned out towards the middle when the sun is near an edge. */
+function around(s, n) {
+  const z = clearArea(), p = Gfx.toScreen(s.x, s.y), sr = s.r * Gfx.cam.s * 2; let R = Math.max(72, sr + 32), at;
+  if (p.x > z.l + R + 34 && p.x < z.r - R - 34 && p.y > z.t + R + 62 && p.y < z.b - R - 62) at = k => -Math.PI / 2 + (n < 3 ? (k - (n - 1) / 2) * 1.35 : k / n * 6.2832);
+  else { const h = z.b - z.t, span = p.y > z.t + h * .25 && p.y < z.t + h * .7 ? 2.5 : 3, mid = Math.atan2(z.t + h * .45 - p.y, ((z.l + z.r) / 2 - p.x) * .8 || .01); if (n > 1) R = Math.max(R, 80 * (n - 1) / span); at = k => mid + (n < 2 ? 0 : (k / (n - 1) - .5) * Math.min(span, 80 * (n - 1) / R)); }
+  return Array.from({ length: n }, (_, k) => [Math.round(Math.cos(at(k)) * R), Math.round(Math.sin(at(k)) * R)]);
+}
+/** The rim of a button is as full as the birds here would make its price. An upgrade can start before that: new birds finish
+ *  it, and while they do, the rim shows how much is paid. */
 function ringNews() {
-  if (ringSun < 0) return; const el = $('ring'), g = el.querySelector('.go'), j = match.sim.suns[ringSun].job; if (g && j) g.textContent = `${Math.max(0, j.need - j.got)} to go`;
-  const now = match.sim.count(ringSun, match.me); if (el.full) for (const e of el.querySelectorAll('em')) e.style.setProperty('--p', Math.min(100, Math.round(now / e.dataset.n * 100)) + '%');
+  if (ringSun < 0) return; const j = match.sim.suns[ringSun].job, now = match.sim.count(ringSun, match.me);
+  for (const b of $('ring').children) { const n = +b.dataset.n, v = n ? now / n : j && /open|stop/.test(b.dataset.a) ? j.got / j.need : -1; if (v < 0) continue; b.style.setProperty('--p', Math.min(100, Math.round(v * 100)) + '%'); b.classList.toggle('can', v >= 1); }
+  if (j) ringSaid = $('ring').querySelector('[data-a=stop]') ? `${Math.max(0, j.need - j.got)} birds to go` : '';
 }
-/** Beside the sun where there is room, never over the sun, the top bar or the powers. */
+/** Keep the buttons at their sun while the view moves, and on the screen. */
 function placeRing() {
-  const b = $('ring').box; if (ringSun < 0 || !match || !b || !$('ring').firstChild) return; const s = match.sim.suns[ringSun], p = Gfx.toScreen(s.x, s.y), z = Gfx.size, r = s.r * Gfx.cam.s * 2 + 14, tall = z.H > z.W, right = z.W - (tall || match.cfg.powers === false ? 10 : 84), top = 48, foot = z.H - (tall ? 90 : 10); let x, y;
-  if (!$('ring').full) { x = p.x - b[0] / 2; y = p.y + r + b[1] > foot ? p.y - r - b[1] : p.y + r - 4; } else
-  if (p.x + r + b[0] <= right) x = p.x + r; else if (p.x - r - b[0] >= 10) x = p.x - r - b[0];
-  if (y != null) ; else if (x != null) y = p.y - b[1] / 2; else { x = p.x - b[0] / 2; y = p.y > z.H / 2 ? p.y - r - b[1] : p.y + r; }
-  $('ring').style.transform = `translate(${Math.round(Math.max(10, Math.min(right - b[0], x)))}px,${Math.round(Math.max(top, Math.min(foot - b[1], y)))}px)`;
+  const b = $('ring').box; if (ringSun < 0 || !match || !b || !$('ring').firstChild) return; const s = match.sim.suns[ringSun], p = Gfx.toScreen(s.x, s.y), z = clearArea();
+  $('ring').style.transform = `translate(${Math.round(Math.max(z.l - b[0], Math.min(z.r - b[1], p.x)))}px,${Math.round(Math.max(z.t - b[2], Math.min(z.b - b[3], p.y)))}px)`;
 }
-function closeRing() { ringSun = -1; sel.clear(); $('ring').textContent = ''; }
-function ringPick(a) { const i = ringSun; if (i < 0) return; Snd.play('select'); if (a === 'open') return openRing(i, true);
-  if (a === 'collapse') { const b = $('ring').querySelector('.bad'); b.dataset.a = 'sure'; b.querySelector('span').innerHTML = '<b>Tap again to collapse</b>this cannot be undone'; b.setAttribute('aria-label', 'Tap again to collapse. This cannot be undone'); return; } if (a === 'stop') match.order('stop', i); else if (a === 'sure') match.order('collapse', i); else if (a === 'nostream') match.order('stream', [i], -1); else match.order('up', i, +a.slice(2)); closeRing(); dropFlock(); }
+function closeRing() { ringSun = -1; sel.clear(); $('ring').textContent = ''; ringTip = ringSaid = ''; }
+$('ring').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b) return; ringHeld = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), shiftKey: e.shiftKey }; ringTip = b.dataset.tip || ''; tellHint(); });
+$('ring').addEventListener('pointerover', e => { const b = e.target.closest('button'); if (e.pointerType === 'mouse' && b) { ringTip = b.dataset.tip || ''; tellHint(); } });
+$('ring').addEventListener('contextmenu', e => e.preventDefault());
+/** A finger that began on a button and moves on was after the sky behind it. */
+function letThrough(e) {
+  const h = ringHeld; if (!h || h.id !== e.pointerId || !e.buttons || Math.hypot(e.clientX - h.x, e.clientY - h.y) < 12) return;
+  ringHeld = null; touch({ pointerId: h.id, clientX: h.x, clientY: h.y, button: 0, shiftKey: h.shiftKey, preventDefault() { } }); closeRing();
+}
+function ringPick(a, b) { const i = ringSun, h = ringHeld; ringHeld = null; if (i < 0 || h && b.dataset.tip && performance.now() - h.t > 450) return; Snd.play('select'); if (a === 'open') return openRing(i, true);
+  if (a === 'collapse') { b.dataset.a = 'sure'; b.classList.add('sure'); b.querySelector('span').textContent = 'Sure?'; b.setAttribute('aria-label', 'Tap again to collapse'); ringSaid = 'Tap again to collapse. No birds come back'; tellHint(); return; } if (a === 'stop') match.order('stop', i); else if (a === 'sure') match.order('collapse', i); else if (a === 'nostream') match.order('stream', [i], -1); else match.order('up', i, +a.slice(2)); closeRing(); dropFlock(); }
 
 // ---- touch and mouse --------------------------------------------------------------------------------------------
 const mineAt = i => match && match.me >= 0 && i >= 0 && !match.sim.suns[i].gone && (match.sim.suns[i].owner === match.me || match.sim.count(i, match.me) > 0);
@@ -546,7 +575,8 @@ function give(from, to, stream) {
   buzz(8); dropFlock(); closeRing();
 }
 const cv = $('sky');
-cv.addEventListener('pointerdown', e => {
+cv.addEventListener('pointerdown', touch);
+function touch(e) {
   Snd.wake(); if (!match || screen) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) { } press.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (press.size === 2) { input = { mode: 'pinch', at: performance.now() }; view.drag = view.lasso = view.aim = null; return; } if (press.size > 2) { if (press.size === 3 && input && input.mode === 'pinch' && performance.now() - input.at < 260) { closeRing(); selectAll(); } return; }      // three fingers: everything
   if (e.button === 1 || (e.button === 2 && !flock.size)) { input = { mode: 'pan', id: e.pointerId, x: e.clientX, y: e.clientY }; return; }
@@ -558,12 +588,12 @@ cv.addEventListener('pointerdown', e => {
   else if (i >= 0 && flockSize()) input = { ...base, mode: 'target' };
   else input = { ...base, mode: 'lasso', zone: D.select, add: e.shiftKey ? new Set(flock) : null, path: [Gfx.toWorld(x, y)] };
   if (aiming) { input.arm = true; aimAt(x, y); }       // a tap will place the power, a drag will not
-});
+}
 /** Are some of the birds circling this sun selected? Then a drag from it takes only the selected ones. */
 function partOf(i) { const s = match.sim; for (let k = 0; k < s.n; k++) if (s.tgt[k] < 0 && s.home[k] === i && flock.has(s.id[k])) return true; return false; }
 function aimAt(x, y) { const w = Gfx.toWorld(x, y), c = view.colorOf(match.me); if (aiming === 'flare') view.aim = { x: w.x, y: w.y, r: RULES.flareRadius * match.sim.mod[match.me].flare, col: c }; else { const s = match.sim.suns[veilAt(x, y)]; view.aim = s ? { x: s.x, y: s.y, r: s.r + RULES.veilRadius, col: c } : { x: w.x, y: w.y, r: 26, col: [.8, .9, .9] }; } }
 addEventListener('pointermove', e => {
-  if (e.pointerType === 'mouse') mouse = { x: e.clientX, y: e.clientY }; if (!match) return;
+  letThrough(e); if (e.pointerType === 'mouse') mouse = { x: e.clientX, y: e.clientY }; if (!match) return;
   if (press.has(e.pointerId)) {
     const p = press.get(e.pointerId); if (input && input.mode === 'pinch' && press.size === 2) { const [a, b] = [...press.values()], d0 = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2; p.x = e.clientX; p.y = e.clientY; const d1 = Math.hypot(a.x - b.x, a.y - b.y), nx = (a.x + b.x) / 2, ny = (a.y + b.y) / 2; if (d0 > 10) Gfx.zoomAt(d1 / d0, nx, ny); Gfx.pan(nx - mx, ny - my); return; } p.x = e.clientX; p.y = e.clientY;
   }

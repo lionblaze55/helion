@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.9.4
+
+- **Small round buttons at your suns again**, in place of the wide one and the card that covered half the map. The button sits on a side with no other sun near, and the four paths open around the sun.
+- Hold a path to read what it does. A tap picks it.
+- The rim of a button shows how much of the price your birds there can pay.
+- A drag that starts on one of these buttons goes through to the sky, so it no longer gets in the way of selecting birds.
+- **A full Flare bar looks full.** A dark line at the top made it look like something was missing.
+- Works online with 3.9.0 and later.
+
 ## 3.9.3
 
 - **Lighter to draw, most of all in big fights.** The rays when a sun changes hands took the most work, right when a lot was going on. They now cost very little.

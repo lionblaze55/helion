@@ -54,6 +54,7 @@ These drive the built page in Chrome. They need `pip install playwright numpy pi
 | `python3 test/pace.py` | frame pacing |
 | `python3 test/idle.py` | menus draw at the full frame rate, and a pause left alone rests |
 | `python3 test/flicker.py` | the picture stays steady while zooming, resizing and around menus |
+| `python3 test/sunbuttons.py` | the round buttons at a sun keep off other suns, fit the screen and let drags through |
 | `python3 test/lan.py` | LAN play, against the app's server |
 | `python3 test/online.py` | four browsers in a room. Also needs `npm i peer`, with `PEER_DIR` pointing at that folder |
 

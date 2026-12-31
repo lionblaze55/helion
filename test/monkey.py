@@ -34,7 +34,7 @@ async def main():
             # what must always hold
             bad=await g.evaluate("""()=>{const out=[],S=HELION.screen,m=HELION.match; if(!m&&!HELION.demo&&S!=='editor')out.push('no sky running on '+S); const el=document.querySelector('#ui .screen'); if(el){ if(el.scrollWidth>el.clientWidth+1)out.push('too wide: '+S); if(/undefined|NaN|\\[object|null/.test(el.innerText))out.push('odd text on '+S+': '+(el.innerText.match(/.{0,30}(undefined|NaN|\\[object|null).{0,20}/)||[''])[0]); }
               for(const e of document.querySelectorAll('#ui button,#ring button')){const r=e.getBoundingClientRect(); if(r.width&&e.scrollWidth>e.clientWidth+2&&!e.closest('#edtools'))out.push('text spills on '+S+': '+(e.dataset.do||e.dataset.e||e.id)+' '+e.innerText.slice(0,30)); if(r.width&&r.right>innerWidth+1&&!e.closest('#edtools'))out.push('button off screen on '+S+': '+(e.dataset.do||e.dataset.e||e.dataset.a||e.id));}
-              if(document.querySelector('#ring .card')){const r=document.querySelector('#ring .card').getBoundingClientRect(); if(r.top<0||r.bottom>innerHeight+1||r.left<0)out.push('card off screen '+[r.top|0,r.bottom|0,innerWidth,innerHeight])}
+              for(const b of document.querySelectorAll('#ring button')){const r=b.getBoundingClientRect(); if(r.top<0||r.bottom>innerHeight+1||r.left<0)out.push('sun button off screen '+[r.top|0,r.bottom|0,innerWidth,innerHeight])}
               return out}""")
             for q in bad: errs.setdefault(q,list(trail[-4:]))
         print('seed',seed,n,'steps',seen); [print('  !!',k,'<-',v) for k,v in errs.items()]; await b.close(); sys.exit(1 if errs else 0)
