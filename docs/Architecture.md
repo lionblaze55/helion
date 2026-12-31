@@ -68,7 +68,9 @@ UDP port 8788.
 Each frame goes from back to front: the painted sky (once per match, into a texture), glowing dust that birds leave behind, map
 furniture, suns, birds, effects, then bloom. Birds and shapes are drawn as instances, one draw call per kind.
 
-`RUNGS` and `pace` keep it smooth. If a device cannot keep up, the resolution drops step by step, and climbs again when there is room.
+`RUNGS` and `pace` keep it smooth. If a device cannot keep up, the resolution drops step by step, and climbs again when there is room. The few longest frames of every measurement are ignored, so one hitch changes nothing. If even the lightest picture is too slow, every second refresh is drawn, and the full rate is tried again later. In the app, `Native.rate()` tells whether Android has slowed the screen itself; then the picture is left alone.
+
+The app must not declare `appCategory="game"`: from Android 15 on, that can hold it at 60 frames a second.
 
 ## Saving
 

@@ -58,7 +58,7 @@ class MainActivity : Activity() {
                 override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest) = true      // the game never leaves its page
                 override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean { recreate(); return true }
             }
-            if (Build.VERSION.SDK_INT >= 35) requestedFrameRate = View.REQUESTED_FRAME_RATE_CATEGORY_HIGH
+            if (Build.VERSION.SDK_INT >= 35) requestedFrameRate = topRate      // a plain number: Android holds games that name none at 60
             loadUrl("file:///android_asset/index.html")
         }
         setContentView(web); fullScreen()
@@ -134,6 +134,8 @@ class MainActivity : Activity() {
         @JavascriptInterface fun load(): String = store.getString("save", "") ?: ""
         /** The fastest this screen can refresh, which is what we asked for above. */
         @JavascriptInterface fun hz(): Float = topRate
+        /** What the screen gives us right now. Less than hz() while Android saves power or holds the app back. */
+        @JavascriptInterface fun rate(): Float { @Suppress("DEPRECATION") return windowManager.defaultDisplay.refreshRate }
         // Files and the clipboard. Answers come back as 'saved' and 'file'.
         @JavascriptInterface fun saveFile(name: String, text: String) = runOnUiThread { outgoing = text; pickWith(Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").putExtra(Intent.EXTRA_TITLE, name), SAVE) { tell("saved", "", "failed") } }
         @JavascriptInterface fun openFile() = runOnUiThread { pickWith(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/json", "text/plain", "application/octet-stream")), OPEN) {} }

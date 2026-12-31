@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.9.2
+
+- **Menus run at your screen's full frame rate**, and so does the sky behind them. They were held at about 30.
+- The sky keeps moving behind the pause menu. If nobody touches the screen for a minute it rests, to spare the battery.
+- **No more getting stuck at 60 on a 120 Hz phone.** Android limits apps that are filed as games to 60 unless they ask for more, so Helion now asks and is no longer filed as one. A short hitch no longer counts as a slow phone, and if the game does have to drop to half the rate, it tries the full rate again after a while.
+- If the phone itself slows its screen, to save power for example, the picture stays sharp. "Show frame rate" in Settings then says what the screen could do.
+- Works online with 3.9.0 and 3.9.1.
+
 ## 3.9.1
 
 - **Licenses** in Settings: the game's own license, and those of the fonts and libraries it uses.

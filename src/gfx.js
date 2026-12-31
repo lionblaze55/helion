@@ -614,25 +614,41 @@ gl.bindFramebuffer(gl.FRAMEBUFFER, sky.f); paint(skyId, { px: sky.w, map: sw }, 
   /* Keeping pace with the screen. The game aims for one drawing per screen refresh, whatever the
    * rate. Each rung draws a little less; the last two also give up the glow. If even the bottom rung
    * cannot keep up with a fast screen, it draws every second refresh instead: an even 60 looks
-   * better than an uneven 80. A rung that worked is tried again now and then, less often each time. */
-  const RUNGS = [[1, 1], [.86, 1], [.74, 1], [.64, 1], [.58, 0], [.48, 0]];
-  let glowOn = true, fixed = false, rung = 1, hz = 60, every = 1, only60 = false, sum = 0, sq = 0, seen = 0, good = 0, fails = 0, tried = false, stale = false, load = 1, odd = 0, onRung = () => { };
-  function setRung(r) { rung = Math.max(0, Math.min(RUNGS.length - 1, r)); quality = RUNGS[rung][0]; glowOn = !!RUNGS[rung][1]; stale = true; sum = sq = seen = 0; onRung(rung); }
+   * better than an uneven 80. Nothing here is for good: a better rung, and the full rate, are tried
+   * again now and then, less often each time it does not work out. */
+  const RUNGS = [[1, 1], [.86, 1], [.74, 1], [.64, 1], [.58, 0], [.48, 0]], SPAN = 48, SPIKES = 3;
+  let glowOn = true, fixed = false, rung = 1, hz = 60, top = 60, every = 1, only60 = false, stale = false, load = 1, odd = 0, onRung = () => { }, ask = () => 0;
+  let seen = 0, rest = 0, good = 0, bad = 0, fails = 0, tried = false, halved = false, falls = 0, held = 1; const took = new Float32Array(SPAN);
+  /** Forget what was measured, and leave out the next few frames: what just happened makes them slow. */
+  function restart(n = 10) { seen = 0; rest = n; }
+  function setRung(r) { rung = Math.max(0, Math.min(RUNGS.length - 1, r)); quality = RUNGS[rung][0]; glowOn = !!RUNGS[rung][1]; stale = true; restart(); onRung(rung); }
+  function setRate(v) { if (v) hz = Math.max(30, Math.min(240, v)); every = (halved || only60) && hz > 100 ? 2 : 1; }
   function pace(raw) {
-    if (raw > .25 || raw <= 0) { sum = sq = seen = 0; return; } sum += raw; sq += raw * raw; if (++seen < 48) return;
-    const avg = sum / seen, even = Math.sqrt(Math.max(0, sq / seen - avg * avg)) < avg * .1; sum = sq = seen = 0;
-    if (avg * hz / every < .88) hz = every / avg;                    // the screen turned out to be faster than thought
-    load = avg * hz / every; if (fixed) return;
+    if (raw > .25 || raw <= 0) return restart(); if (rest > 0) { rest--; return; } took[seen] = raw; if (++seen < SPAN) return; seen = 0;
+    // The few longest frames are left out: one hitch says nothing about what the device can keep up.
+    took.sort(); let sum = 0, sq = 0; const n = SPAN - SPIKES; for (let i = 0; i < n; i++) { sum += took[i]; sq += took[i] * took[i]; }
+    const avg = sum / n, even = Math.sqrt(Math.max(0, sq / n - avg * avg)) < avg * .1;
+    if (avg * hz / every < .88) { setRate(every / avg); top = Math.max(top, hz); }      // the screen is faster than thought
+    load = avg * hz / every;
+    // Slow, but not our doing: the device runs its screen slower for now, to save power for example. Drawing less would not help.
+    if (load > 1.3) { const now = ask(); if (now && now < hz * .9) { setRate(now); load = avg * hz / every; bad = 0; return; } }
+    if (fixed) return;
     if (load > 1.1) {
-      good = 0; if (tried) { fails++; tried = false; }
-      if (rung < RUNGS.length - 1) setRung(rung + (load > 1.7 ? 2 : 1)); else if (load > 1.3 && even) { hz = every / avg; setRung(1); }      // perfectly even: this is simply how fast the screen runs
-      else if (load > 1.3 && every === 1 && hz > 100) { every = 2; setRung(1); }
-    } else if (load < 1.04) { tried = false; if (rung > 0 && ++good >= 20 << Math.min(5, fails)) { good = 0; tried = true; setRung(rung - 1); } }
+      good = 0; if (++bad < 2 && !tried) return; bad = 0; if (tried) { fails++; tried = false; }
+      if (rung < RUNGS.length - 1) setRung(rung + (load > 1.7 ? 2 : 1)); else if (load > 1.3 && !halved) giveUp(avg, even);
+    } else {
+      bad = 0; if (load > 1.04) return; tried = false; good++;
+      if (top > hz * 1.2) { const now = ask(); if (now > hz * 1.1) { good = 0; return setRate(Math.min(now, top)); } }      // the screen is back at its full rate
+      if (halved) { if (good >= 10 << Math.min(6, falls * 2)) { halved = false; good = 0; held = rung; setRate(top); setRung(Math.max(rung, 3)); } }      // the full rate again, starting with a lighter picture
+      else if (rung > 0 && good >= 20 << Math.min(5, fails)) { good = 0; tried = true; setRung(rung - 1); }
+    }
   }
-  const auto = () => { fixed = false; every = only60 && hz > 100 ? 2 : 1; good = fails = 0; };
-  return { pace, init, resize, setMap, refresh, setPad, thumb, draw, events, toWorld, toScreen, zoomAt, pan, resetCam, cam, COLORS, HEX, COLOR_NAMES, WINGS, SKIES, get size() { return { W, H }; }, get quality() { return quality; }, get every() { return every; }, get hz() { return hz; }, get rung() { return rung; }, get stats() { return `${Math.round(hz / every / Math.max(1, load))} fps of ${Math.round(hz)} Hz, ${cv.width} x ${cv.height}${glowOn ? '' : ', no glow'}`; },
+  /** Even the lightest picture is too slow for this screen, so settle for a steady part of its rate. */
+  function giveUp(avg, even) { if (hz <= 100 || even && !ask()) { if (!even) return; if (hz > 100) { halved = true; falls++; } setRate(every / avg); } else { halved = true; falls++; setRate(); } setRung(held); held = 1; }
+  const auto = () => { fixed = false; halved = false; setRate(); good = bad = fails = falls = 0; held = 1; };
+  return { pace, init, resize, setMap, refresh, setPad, thumb, draw, events, toWorld, toScreen, zoomAt, pan, resetCam, cam, COLORS, HEX, COLOR_NAMES, WINGS, SKIES, get size() { return { W, H }; }, get quality() { return quality; }, get every() { return every; }, get hz() { return hz; }, get rung() { return rung; }, get stats() { return `${Math.round(hz / every / Math.max(1, load))} fps of ${Math.round(hz)} Hz${top > hz * 1.2 ? ` (screen can do ${Math.round(top)})` : ''}, ${cv.width} x ${cv.height}${glowOn ? '' : ', no glow'}`; },
     /** q: 1 high, below 1 low, 0 let the game decide. */
-    fixQuality(q) { if (!q) { auto(); setRung(rung); } else { fixed = true; every = only60 && hz > 100 ? 2 : 1; quality = q; glowOn = q > .9; stale = true; } },
-    /** What the screen can do, where to start, and who to tell when the level changes. */
-    setPace(o) { if (o.hz) hz = Math.max(30, Math.min(240, o.hz)); if (o.only60 != null) only60 = o.only60; if (o.onRung) onRung = o.onRung; every = only60 && hz > 100 ? 2 : 1; if (o.rung != null && !fixed) setRung(o.rung); } };
+    fixQuality(q) { if (!q) { auto(); setRung(rung); } else { fixed = true; halved = false; setRate(); quality = q; glowOn = q > .9; stale = true; } },
+    /** What the screen can do, where to start, who to tell when the level changes, and how to ask what the screen does right now (0: nobody knows). */
+    setPace(o) { if (o.only60 != null) only60 = o.only60; if (o.onRung) onRung = o.onRung; if (o.ask) ask = o.ask; if (o.hz) halved = false; setRate(o.hz); if (o.hz) top = hz; if (o.rung != null && !fixed) setRung(o.rung); }, restart };
 })();

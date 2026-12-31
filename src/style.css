@@ -115,9 +115,11 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:22px;height:22px;m
 .lv::before{content:"";position:absolute;inset:9px;border-radius:50%;border:1.5px solid var(--dim);background:var(--card);z-index:-1}
 .lv.boss::before{inset:4px;border-width:2px;outline:1.5px solid currentColor;outline-offset:3px;outline-color:rgba(234,243,236,.45)}
 .lv:disabled{opacity:.75}
-.lv.open::before{border-color:var(--ink);background:var(--fill2);box-shadow:0 0 0 3px rgba(3,8,15,.35)}.lv.next::before{animation:call 1.8s ease-in-out infinite;border-color:var(--sun)}
+.lv.open::before{border-color:var(--ink);background:var(--fill2);box-shadow:0 0 0 3px rgba(3,8,15,.35)}.lv.next::before{border-color:var(--sun)}
+/* only opacity and size move, which needs no repainting */
+.lv.next::after{content:"";position:absolute;inset:2px;border-radius:50%;background:rgba(255,189,69,.2);z-index:-2;will-change:transform,opacity;animation:call 1.8s ease-in-out infinite}
 .lv.won{color:var(--on)}.lv.won::before{background:var(--sun);border-color:var(--sun);box-shadow:var(--glow)}
-@keyframes call{50%{box-shadow:0 0 0 7px rgba(255,189,69,.16)}}
+@keyframes call{0%,100%{opacity:0;transform:scale(.7)}50%{opacity:1;transform:none}}
 .lv .m{position:absolute;top:47px;display:flex;gap:4px}.m i{width:7px;height:7px;border-radius:50%;border:1px solid var(--dim)}.m i.on{background:var(--sun);border-color:var(--sun)}
 .medals{display:grid;gap:5px}.medals div{display:flex;gap:11px;align-items:center;color:var(--dim)}.medals .on{color:var(--ink)}
 

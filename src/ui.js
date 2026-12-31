@@ -1,5 +1,5 @@
 /* ui.js - menus, touch and mouse controls, the in-match display, saved progress. */
-const VERSION = '3.9.1';   // the app and the release take their version from here
+const VERSION = '3.9.2';   // the app and the release take their version from here
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // Line icons, 24 x 24.
@@ -165,8 +165,7 @@ function firstGlass() {
 }
 
 // ---- screens ----------------------------------------------------------------------------------
-let openedAt = 0, covered = false;       // covered: a full menu hides all but a hint of the sky behind it
-function open(html, id) { $('ui').innerHTML = html; screen = id; $('hud').classList.toggle('under', !!html); $('toasts').classList.toggle('over', !!html && id !== 'editor'); openedAt = wokeAt = performance.now(); covered = html.startsWith('<div class="screen solid"'); }
+function open(html, id) { $('ui').innerHTML = html; screen = id; $('hud').classList.toggle('under', !!html); $('toasts').classList.toggle('over', !!html && id !== 'editor'); wokeAt = performance.now(); }
 /** The top of a screen or a panel: the way back, its name, and on the right its main action or how things stand. */
 const bar = (t, to = 'home', end = '') => `<div class="bar">${to ? `<button class="back" data-do="${to}" aria-label="Back">${icon('back')}</button>` : ''}<h2>${t}</h2>${end}</div>`;
 /** One line of a list: what it is, and its control. */
@@ -624,10 +623,10 @@ function overlays() {
   if (I.src && I.moved) for (const i of I.src) if ((!to || i !== to.i) && !(some && i === I.start)) from.push(s.suns[i]);
   view.drag = { col, lines: from.map(a => { const L = Math.hypot(end.x - a.x, end.y - a.y) || 1, u = Math.min(1, a.r * 1.4 / L), v = Math.max(u, 1 - (end.r ? end.r * 1.7 : 4) / L); return { x1: a.x + (end.x - a.x) * u, y1: a.y + (end.y - a.y) * u, x2: a.x + (end.x - a.x) * v, y2: a.y + (end.y - a.y) * v }; }), tip: to ? { x: to.x, y: to.y, r: to.r * 2 + 6, hold: Math.max(0, Math.min(1, (now - I.hovAt - 140) / 380)) } : null };
 }
-let lastT = 0, hudT = 0, drift = 0, skip = 0, owed = 0, drawnAt = 0;
-/** How long this picture may stand, in ms. A paused match does not move, and a full menu lets only a hint of
-  * the sky through, so most of those frames would cost battery and show nothing new. */
-function restFor(m, t) { return m.paused && t - wokeAt > 1200 ? 500 : covered && t - openedAt > 400 ? 30 : 0; }
+let lastT = 0, hudT = 0, drift = 0, skip = 0, owed = 0, drawnAt = 0, restAfter = 60000;
+/** How long this picture may stand, in ms. Behind every menu the sky moves at the full rate, also in a paused
+  * match. Only a pause that nobody has touched for a minute comes to rest, to spare the battery. */
+function restFor(m, t) { return m.paused && t - wokeAt > restAfter ? 500 : 0; }
 for (const e of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'resize', 'visibilitychange']) addEventListener(e, () => { wokeAt = performance.now(); }, { capture: true, passive: true });
 function frame(t) {
   requestAnimationFrame(frame); if (Gfx.every > 1 && (skip ^= 1)) return;
@@ -636,7 +635,7 @@ function frame(t) {
   // screen refreshes and pay the difference back slowly, so movement is as even as the screen.
   const beat = Gfx.every / Gfx.hz, n = Math.max(1, Math.round(raw / beat)); let dt = Math.min(.25, raw);
   if (raw < .1 && Math.abs(raw - n * beat) < beat * .35) { drift += raw - n * beat; const pay = drift * .1; drift -= pay; dt = n * beat + pay; } else drift = 0;
-  if (!ticker || !document.hidden) m.update(dt); owed = m.paused ? 0 : Math.min(.25, owed + dt); const rest = restFor(m, t);
+  if (!ticker || !document.hidden) m.update(dt); const rest = restFor(m, t); owed = rest ? 0 : Math.min(.25, owed + dt);
   if (t - drawnAt >= rest) {
     view.alpha = m.paused ? 1 : m.alpha; view.beat = Math.exp(-(performance.now() - beatAt) / 190); view.raw = rest ? 0 : raw; view.emblems = D.emblems; overlays(); setLabels();
     Gfx.draw(m.sim, view, owed); owed = 0; drawnAt = t; if (ringSun >= 0) placeRing();
@@ -654,7 +653,7 @@ let ticker = null; try { ticker = new Worker(URL.createObjectURL(new Blob(['setI
 if (!Gfx.init(cv)) open('<div class="screen modal"><div class="panel"><h2>Helion needs WebGL 2</h2><p class="note">This browser or device does not support it. An up-to-date Chrome, Firefox or Safari will.</p></div></div>', 'nogl');
 else {
   Snd.setVol(D.music, D.sfx); addEventListener('resize', () => { Gfx.resize(); layout(); closeRing(); if (screen === 'lobby') show('lobby'); }); Save.ready.then(() => { Snd.setVol(D.music, D.sfx); $('fps').hidden = !D.showFps; if (!screen) show('home'); Updates.auto(); });
-  Save.ready.then(() => measure(hz => { Gfx.setPace({ hz, only60: D.fps === '60', rung: D.rung, onRung: r => { D.rung = r; Save.put(); } }); applyQuality(); requestAnimationFrame(frame); }));
+  Save.ready.then(() => measure(hz => { Gfx.setPace({ hz, only60: D.fps === '60', rung: D.rung, onRung: r => { D.rung = r; Save.put(); }, ask: () => { const N = Net.native(); try { return N && N.rate ? N.rate() : 0; } catch (e) { return 0; } } }); applyQuality(); requestAnimationFrame(frame); }));
   Save.ready.then(() => { const code = Net.cleanCode(location.hash.slice(1)); if (Net.canRooms() && code.length === Net.CODE_LEN && location.hash.length === Net.CODE_LEN + 1) join('room', code); else if (Net.onLanPage()) join('lan', location.host); });
 }
-window.HELION = { get match() { return match; }, get lobby() { return lobby; }, get room() { return room; }, get demo() { return demo; }, get screen() { return screen; }, get selected() { return [...flock]; }, pack: Sim.pack, get editor() { return Editor; }, Gfx, Snd, Files, Skies, Workshop, show, Maps, Campaign, sunAt, Save, begin };
+window.HELION = { get match() { return match; }, get lobby() { return lobby; }, get room() { return room; }, get demo() { return demo; }, get screen() { return screen; }, set restAfter(ms) { restAfter = ms; }, get selected() { return [...flock]; }, pack: Sim.pack, get editor() { return Editor; }, Gfx, Snd, Files, Skies, Workshop, show, Maps, Campaign, sunAt, Save, begin };
