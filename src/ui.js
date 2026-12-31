@@ -1,5 +1,5 @@
 /* ui.js - menus, touch and mouse controls, the in-match display, saved progress. */
-const VERSION = '3.9.2';   // the app and the release take their version from here
+const VERSION = '3.9.3';   // the app and the release take their version from here
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // Line icons, 24 x 24.
@@ -165,7 +165,7 @@ function firstGlass() {
 }
 
 // ---- screens ----------------------------------------------------------------------------------
-function open(html, id) { $('ui').innerHTML = html; screen = id; $('hud').classList.toggle('under', !!html); $('toasts').classList.toggle('over', !!html && id !== 'editor'); wokeAt = performance.now(); }
+function open(html, id) { $('ui').innerHTML = html; screen = id; $('hud').classList.toggle('under', !!html); $('toasts').classList.toggle('over', !!html && id !== 'editor'); wokeAt = performance.now(); view.covered = html.startsWith('<div class="screen solid"'); }
 /** The top of a screen or a panel: the way back, its name, and on the right its main action or how things stand. */
 const bar = (t, to = 'home', end = '') => `<div class="bar">${to ? `<button class="back" data-do="${to}" aria-label="Back">${icon('back')}</button>` : ''}<h2>${t}</h2>${end}</div>`;
 /** One line of a list: what it is, and its control. */

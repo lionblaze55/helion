@@ -20,7 +20,7 @@ const Gfx = (() => {
 
   let gl, cv, W = 0, H = 0, quality = 1, dpr = 1, time = 0, ok = false;
   let noise, sky, dust = [], dustW, dustH, dustSrc = 0, half = true, skyId = 0;
-  let P = {}, B = {}, scene = null, glow = [], haze = null, small = false, introT = 9, lift = 0;
+  let P = {}, B = {}, scene = null, glow = [], haze = null, hadGlow = true, small = false, introT = 9, lift = 0;
   const cam = { x: 800, y: 450, s: 1, rot: false, tx: 800, ty: 450, zoom: 1, tzoom: 1, fit: 1, kick: 0 };
   const look = [];          // how each player's birds look this frame
   let map = null, pad = { t: 60, b: 90, l: 20, r: 20 };
@@ -130,8 +130,8 @@ void main(){ float d=length(p), a=0., R=e.x; vec3 c=col.rgb; float add=1.; float
   else if(ty==9){ float x=p.x, y=p.y/e.y; float v=fract((x+abs(p.y)*.9-t*44.)/54.); float ch=smoothstep(.0,.08,v)*smoothstep(.2,.12,v)*smoothstep(1.,.5,abs(y))*.55; float n=texture(N,vec2((x-t*70.)*.0022,y*.16+sd)).r; a=ch+pow(n,3.)*.9*smoothstep(1.,.2,abs(y)); float ed=smoothstep(1.4,.3,abs(abs(p.y)-e.y*.92)); a+=ed*.28; a*=smoothstep(0.,70.,e.x-abs(p.x));}
   else if(ty==10){ float x=p.x/e.x,y=p.y; float core=smoothstep(15.+aa,15.-aa,length(vec2(p.x-e.x*.62,p.y))); float back=e.x*.62-p.x; float n=texture(N,vec2(p.x*.004+t*.5,p.y*.013)).r; float w=13.+back*.05; float tail=back>0.?exp(-back/(e.x*.55))*smoothstep(w,0.,abs(y))*(.4+1.1*n):0.; float hd=length(vec2(p.x-e.x*.62,p.y)); a=core+tail+exp(-hd*.05)*.45; c=mix(c,vec3(1.),core*.75+tail*.3); a*=smoothstep(1.,.8,abs(x))*smoothstep(e.y,e.y*.5,abs(y));}
   else if(ty==11){ float q=d/pr.x; float f=pow(clamp(q,0.,1.),5.)*step(q,1.); float an=atan(p.y,p.x); float hx=texture(N,p*.006+vec2(t*.03,-t*.02)).r; a=f*.5+smoothstep(1.8,.4,abs(d-pr.x))+step(q,1.)*smoothstep(.02,.0,abs(fract(hx*5.)-.5))*.35; a+=exp(-abs(d-pr.x)*.15)*.3; a*=smoothstep(R,R*.9,d);}
-  else if(ty==12){ // light thrown out of a sun as it ignites
-    float an=atan(p.y,p.x)/TAU, q=d/R; float n=texture(N,vec2(an*5.+sd,q*.12-pr.x*.25)).r*.6+texture(N,vec2(an*13.-sd,q*.08-pr.x*.4)).g*.55; float fr=smoothstep(pr.x*1.15,pr.x*.35,q); a=pow(n,3.4)*3.2*fr*(1.-pr.x)*smoothstep(1.,.6,q)+exp(-q*q*30.)*(1.-pr.x)*(1.-pr.x)*1.6; c=mix(c,vec3(1.3),exp(-q*5.)*.7); }
+  else if(ty==12){ // light thrown out of a sun as it ignites. Drawn at a quarter of the size, so -2 keeps the noise as sharp as at full size
+    float an=atan(p.y,p.x)/TAU, q=d/R; float n=texture(N,vec2(an*5.+sd,q*.12-pr.x*.25),-2.).r*.6+texture(N,vec2(an*13.-sd,q*.08-pr.x*.4),-2.).g*.55; float fr=smoothstep(pr.x*1.15,pr.x*.35,q); a=pow(n,3.4)*3.2*fr*(1.-pr.x)*smoothstep(1.,.6,q)+exp(-q*q*30.)*(1.-pr.x)*(1.-pr.x)*1.6; c=mix(c,vec3(1.3),exp(-q*5.)*.7); }
   else if(ty==14){ float an=atan(p.y,p.x); float r=R*(.62+.12*sin(an*3.+sd*7.)+.09*sin(an*5.-sd*13.)+.05*sin(an*8.+sd*3.)); float body=smoothstep(aa,-aa,d-r); vec2 l=vec2(col.a>0.?-.6:0.,-.7); float n=texture(N,p*.02+sd).r; float li=smoothstep(-.7,.9,dot(p/R,vec2(-.7,-.7))+(n-.5)*.9); float fac=smoothstep(.05,.0,abs(fract(n*5.)-.5)); c=mix(vec3(.05,.045,.05),col.rgb,li)+fac*.06; c+=col.rgb*smoothstep(3.*aa+.8,0.,abs(d-r))*.5; o=vec4(c*body,body); return; }
   else if(ty==15){ // the mark over a sun that decides the level: a slow laurel of ticks
     float an=atan(p.y,p.x)/TAU; float u=an*24.+t*.35; float s=abs(fract(u)-.5); float k=mod(floor(u),2.); float dd=abs(d-pr.x-k*3.); a=smoothstep(5.5+aa,5.5-aa,dd)*smoothstep(.17,.10,s)+smoothstep(1.1+aa,1.1-aa,abs(d-pr.x+9.))*.7+exp(-abs(d-pr.x)*.09)*.16; a*=smoothstep(R,R*.93,d); }
@@ -140,8 +140,8 @@ void main(){ float d=length(p), a=0., R=e.x; vec3 c=col.rgb; float add=1.; float
   a*=col.a; o=vec4(c*a,a*(1.-add));}`;
   // Which of three batches draws a shape. Thin things and plain sprites get tiny shaders. Rings are drawn
   // as bands that hug the circle: as squares, a ward's range alone would shade a sixth of a phone's screen.
-  const THIN = [T.GLOW, T.LINE, T.BOLT, T.SPARK], RINGS = [T.RING, T.SHOCK, T.CROWN], HEAVY = [T.STORM, T.WELL, T.GATE, T.LANE, T.COMET, T.VEIL, T.BEAMS, T.AIM, T.ROCK];
-  const ROUTE = []; THIN.forEach(t => ROUTE[t] = 'thin'); RINGS.forEach(t => ROUTE[t] = 'ring'); HEAVY.forEach(t => ROUTE[t] = 'heavy');
+  const THIN = [T.GLOW, T.LINE, T.BOLT, T.SPARK], RINGS = [T.RING, T.SHOCK, T.CROWN], HEAVY = [T.STORM, T.WELL, T.GATE, T.LANE, T.COMET, T.VEIL, T.AIM, T.ROCK], SOFT = [T.BEAMS];
+  const ROUTE = []; THIN.forEach(t => ROUTE[t] = 'thin'); RINGS.forEach(t => ROUTE[t] = 'ring'); HEAVY.forEach(t => ROUTE[t] = 'heavy'); SOFT.forEach(t => ROUTE[t] = 'soft');
   /** The shape shader with only the branches these types need. */
   function shapeShader(types) {
     const [head, rest] = FS_SHAPE.split('//BRANCHES'), [mid, tail] = rest.split('//END');
@@ -299,12 +299,12 @@ void main(){ mediump vec3 c=(texture(S,uv).rgb+texture(G,uv).rgb*.42)*(1.+lift);
     const setup = () => {
       small = !!gl.getExtension('EXT_color_buffer_float'); half = !!gl.getExtension('EXT_color_buffer_half_float') || small; gl.getExtension('OES_texture_float_linear');
       B.quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, B.quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-      P = { sky: program(QUAD, HEAD + Skies.SHADER), dust: program(QUAD, FS_DUST), comp: program(VS_COMP, FS_COMP), thin: program(VS_SHAPE, shapeShader(THIN)), ring: program(VS_RING, shapeShader(RINGS)), heavy: program(VS_SHAPE, shapeShader(HEAVY)), veil: program(QUAD, FS_VEIL), text: program(VS_TEXT, FS_TEXT), postLite: program(QUAD, FS_LITE), sun: program(VS_SUN, FS_SUN), corona: program(VS_CORONA, FS_CORONA), bird: program(VS_BIRD, FS_BIRD), point: program(VS_POINT, FS_POINT), star: program(VS_STAR, FS_STAR), down: program(QUAD, FS_DOWN), up: program(QUAD, FS_UP), post: program(QUAD, FS_POST) };
+      P = { sky: program(QUAD, HEAD + Skies.SHADER), dust: program(QUAD, FS_DUST), comp: program(VS_COMP, FS_COMP), thin: program(VS_SHAPE, shapeShader(THIN)), ring: program(VS_RING, shapeShader(RINGS)), heavy: program(VS_SHAPE, shapeShader(HEAVY)), soft: program(VS_SHAPE, shapeShader(SOFT)), veil: program(QUAD, FS_VEIL), text: program(VS_TEXT, FS_TEXT), postLite: program(QUAD, FS_LITE), sun: program(VS_SUN, FS_SUN), corona: program(VS_CORONA, FS_CORONA), bird: program(VS_BIRD, FS_BIRD), point: program(VS_POINT, FS_POINT), star: program(VS_STAR, FS_STAR), down: program(QUAD, FS_DOWN), up: program(QUAD, FS_UP), post: program(QUAD, FS_POST) };
       for (const k in P) P[k] = built(P[k]);
       scene = haze = null; glow = [];
       { const v = []; for (let i = 0; i <= SEGS; i++) v.push(i / SEGS, 0, i / SEGS, 1); B.band = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, B.band); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); }
       const mesh = v => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); return b; };
-      const layer = (thin, heavy) => ({ thin: batch(16, thin), ring: batch(16, 600, B.band, (SEGS + 1) * 2), heavy: batch(16, heavy) }); B.low = layer(800, 1600); B.high = layer(2600, 300);
+      const layer = (thin, heavy) => ({ thin: batch(16, thin), ring: batch(16, 600, B.band, (SEGS + 1) * 2), heavy: batch(16, heavy) }); B.low = layer(800, 1600); B.high = layer(2600, 300); B.haze = { soft: batch(16, 64) };
       B.text = batch(12, 900); B.suns = batch(20, 80, mesh(DISC), 8); B.birds = batch(12, MAX_UNITS, mesh(BIRD), 8);
       const v = gl.createVertexArray(), vb = gl.createBuffer(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, POINTS * 32, gl.DYNAMIC_DRAW);
       gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 16); gl.bindVertexArray(null);
@@ -392,15 +392,15 @@ gl.bindFramebuffer(gl.FRAMEBUFFER, sky.f); paint(skyId, { px: sky.w, map: sw }, 
     gl.bindBuffer(gl.ARRAY_BUFFER, B.stars.vb); gl.bufferData(gl.ARRAY_BUFFER, sd, gl.STATIC_DRAW); B.stars.n = ns; introT = 0;
     dustW = Math.round(sw / 5.6); dustH = Math.round(dustW * sh / sw);
     const o = half ? { internal: gl.RGBA16F, type: gl.HALF_FLOAT } : {}; dust = [target(dustW, dustH, o), target(dustW, dustH, o)];
-    if (!dust[0].good) { half = false; dust = [target(dustW, dustH), target(dustW, dustH)]; }
+    fresh = true; softDt = 0; if (!dust[0].good) { half = false; dust = [target(dustW, dustH), target(dustW, dustH)]; }
     resetCam();
   }
   /** The full-size HDR picture and the ladder of ever smaller ones that make the glow. */
   function targets(post) {
     const w4 = Math.max(2, Math.ceil(cv.width / 4)), h4 = Math.max(2, Math.ceil(cv.height / 4)), drop = g => { if (g) { gl.deleteTexture(g.t); gl.deleteFramebuffer(g.f); } };
-    if (!haze || haze.w !== w4 || haze.h !== h4) { drop(haze); haze = target(w4, h4, half ? { internal: gl.RGBA16F, type: gl.HALF_FLOAT } : {}); }
+    if (!haze || haze.w !== w4 || haze.h !== h4) { fresh = true; drop(haze); haze = target(w4, h4, half ? { internal: gl.RGBA16F, type: gl.HALF_FLOAT } : {}); }
     if (!post || (scene && scene.w === cv.width && scene.h === cv.height)) return;
-    for (const g of [scene, ...glow]) drop(g);
+    fresh = true; for (const g of [scene, ...glow]) drop(g);
     // 11-bit floats hold the same light in half the memory traffic, which is what phones run out of first.
     let o = small ? { internal: gl.R11F_G11F_B10F, format: gl.RGB, type: gl.HALF_FLOAT } : half ? { internal: gl.RGBA16F, type: gl.HALF_FLOAT } : {}; scene = target(cv.width, cv.height, o);
     if (!scene.good && small) { small = false; drop(scene); o = half ? { internal: gl.RGBA16F, type: gl.HALF_FLOAT } : {}; scene = target(cv.width, cv.height, o); }
@@ -487,14 +487,56 @@ gl.bindFramebuffer(gl.FRAMEBUFFER, sky.f); paint(skyId, { px: sky.w, map: sw }, 
 
   // ---- the frame -----------------------------------------------------------------
   /** view: { alpha: 0..1 between ticks, colorOf, wingOf, sel: Set of suns, flock: Set of bird numbers, zone, lasso, tally, drag, aim, beat } */
+  /** One instance for every bird, and a point of dust behind it. By far the busiest loop of a frame: it is a
+   * function of its own, works on plain numbers and makes no objects, so the browser compiles it well and
+   * leaves nothing behind to clean up. half: with very many birds, which half of them leaves dust this time (-1: all). */
+  function drawBirds(sim, view, al, glow, half, size, flock, seen) {
+    const X = sim.x, Y = sim.y, PX = sim.px, PY = sim.py, VX = sim.vx, VY = sim.vy, QX = sim.pvx, QY = sim.pvy, own = sim.own, tgt = sim.tgt, hp = sim.hp, ph = sim.ph, fast = sim.fast, id = sim.id, N = sim.n;
+    const ud = B.birds.d, pd = B.points.d, arc = al * (1 - al) / TPS / 2, still = .020 * glow, going = .060 * glow, room = pd.length, dusty = softTurn; let ui = 0, pi = B.points.n * 8;
+    for (let p = 0; p < sim.np; p++) { const q = look[p] || (look[p] = { r: 0, g: 0, b: 0, wing: 0, gust: false, see: true, mine: false }), c = view.colorOf(p); q.r = c[0]; q.g = c[1]; q.b = c[2]; q.wing = view.wingOf(p); q.gust = !!sim.pl[p].gust; q.see = !seen || !!sim.ally(p, view.me); q.mine = !!flock && p === view.me; }
+    for (let i = 0; i < N; i++) {
+      const wx = VX[i] - QX[i], wy = VY[i] - QY[i], x = PX[i] + (X[i] - PX[i]) * al - wx * arc, y = PY[i] + (Y[i] - PY[i]) * al - wy * arc, q = look[own[i]]; let z = size;
+      if (!q.see) { const see = seen(x, y); if (see <= 0) continue; z *= see; }
+      const vx = QX[i] + wx * al, vy = QY[i] + wy * al, L = Math.sqrt(vx * vx + vy * vy) || 1, fly = tgt[i] >= 0, tough = hp[i] > 1, picked = q.mine && flock.has(id[i]); if (tough) z *= 1.15; if (picked) z *= 1.1;
+      ud[ui] = x; ud[ui + 1] = y; ud[ui + 2] = vx / L; ud[ui + 3] = vy / L; ud[ui + 4] = q.r; ud[ui + 5] = q.g; ud[ui + 6] = q.b; ud[ui + 7] = ph[i]; ud[ui + 8] = z; ud[ui + 9] = q.wing; ud[ui + 10] = (tough ? 1 : 0) + (picked ? 2 : 0); ud[ui + 11] = !fly ? 0 : fast[i] || q.gust ? 1.7 : .75; ui += 12;
+      if (dusty && (half < 0 || (i & 1) === half) && pi < room) { pd[pi] = x; pd[pi + 1] = y; pd[pi + 2] = fly ? 11 : 8; pd[pi + 3] = 0; pd[pi + 4] = q.r; pd[pi + 5] = q.g; pd[pi + 6] = q.b; pd[pi + 7] = fly ? going : still; pi += 8; }
+    }
+    B.points.n = pi / 8; B.birds.n = ui / 12;
+  }
+  /** Sparks and embers: move them, and draw each as a dot or, when fast, as a streak. There can be a thousand,
+   * so they are written straight into the buffer, in the order shape() uses. */
+  function drawSparks(dt, step) {
+    const b = B.high.thin, d = b.d, pd = B.points.d, dr = Math.exp(-dt * 2.6); let o = b.n * 16, pi = B.points.n * 8;
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const q = parts[i], c = q.col; q.t -= dt; if (q.t <= 0) { parts[i] = parts[parts.length - 1]; parts.pop(); continue; }
+      q.vx *= dr; q.vy *= dr;
+      if (q.home) { const h = q.home, hx = h.x - q.x, hy = h.y - q.y, hd = Math.sqrt(hx * hx + hy * hy) || 1, g = 420 * (1 - q.t / q.life) * dt; q.vx += (hx / hd - hy / hd * .8) * g; q.vy += (hy / hd + hx / hd * .8) * g; if (hd < h.r && q.t < q.life * .8) { grow.set(h.i, Math.min(.6, (grow.get(h.i) || 0) + .06)); q.t = 0; } }
+      q.x += q.vx * dt; q.y += q.vy * dt; const u = q.t / q.life, v = Math.sqrt(q.vx * q.vx + q.vy * q.vy), slow = v < 8;
+      if (o < d.length) {
+        d[o] = q.x; d[o + 1] = q.y; d[o + 2] = slow ? q.size * (1.6 - u * .6) : q.size * (.5 + v * .012); d[o + 3] = slow ? d[o + 2] : q.size * .34 * u + .8; d[o + 4] = slow ? 1 : q.vx / v; d[o + 5] = slow ? 0 : q.vy / v; d[o + 6] = slow ? T.GLOW : T.SPARK; d[o + 7] = 0;
+        d[o + 8] = c[0]; d[o + 9] = c[1]; d[o + 10] = c[2]; d[o + 11] = u; d[o + 12] = d[o + 13] = d[o + 14] = d[o + 15] = 0; o += 16;
+      }
+      if (softTurn && i % 3 === 0 && pi < pd.length) { pd[pi] = q.x; pd[pi + 1] = q.y; pd[pi + 2] = 9; pd[pi + 3] = 0; pd[pi + 4] = c[0]; pd[pi + 5] = c[1]; pd[pi + 6] = c[2]; pd[pi + 7] = .06 * step * u; pi += 8; }
+    }
+    b.n = o / 16; B.points.n = pi / 8;
+  }
+  /* Dust, haze and glow are blurs, and nobody can tell whether a blur moved 60 or 120 times a second. On a
+   * fast screen they take turns: dust and haze in one frame, glow in the next. When the view itself moves they
+   * must keep up with it, and after a change of map or size (fresh) every one of them has to be made anew. */
+  let frameNo = 0, softDt = 0, fresh = true, softTurn = true, glowTurn = true; const seenFrom = { x: 0, y: 0, s: 1 };
+  function takeTurns(dt) {
+    const n = Math.max(1, Math.floor(hz / every / 58)), k = ++frameNo % n, q = seenFrom, moving = Math.abs(cam.s / q.s - 1) * W > .2 || (Math.abs(cam.x - q.x) + Math.abs(cam.y - q.y)) * cam.s > .2;
+    softDt += dt; softTurn = fresh || moving || k === 0; glowTurn = fresh || moving || k === n >> 1; fresh = false; if (softTurn) { q.x = cam.x; q.y = cam.y; q.s = cam.s; }
+  }
   function draw(sim, view, dt) {
     if (!ok || !map || !sky) return;
     if (stale) { stale = false; resize(); }     // here, not after drawing, or the picture would blink
-    time += dt; introT += dt; const k = 1 - Math.exp(-dt * 12); cam.zoom += (cam.tzoom - cam.zoom) * k; cam.s = cam.fit * cam.zoom; cam.x += (cam.tx - cam.x) * k; cam.y += (cam.ty - cam.y) * k;
-    const { colorOf } = view, al = view.alpha, beat = view.beat || 0, S = sim.suns, low = B.low, high = B.high; for (const q of [low, high]) q.thin.n = q.ring.n = q.heavy.n = 0; B.suns.n = B.birds.n = 0; B.points.n = 0;
+    const post = glowOn && !view.covered; targets(post); if (post !== hadGlow) fresh = true; hadGlow = post;
+    time += dt; introT += dt; const k = 1 - Math.exp(-dt * 12); cam.zoom += (cam.tzoom - cam.zoom) * k; cam.s = cam.fit * cam.zoom; cam.x += (cam.tx - cam.x) * k; cam.y += (cam.ty - cam.y) * k; takeTurns(dt);
+    const { colorOf } = view, al = view.alpha, beat = view.beat || 0, S = sim.suns, low = B.low, high = B.high; for (const q of [low, high]) q.thin.n = q.ring.n = q.heavy.n = 0; B.suns.n = B.birds.n = 0; B.points.n = 0; B.haze.soft.n = 0;
     const ip = s => ({ x: s.x - s.dx * (1 - al), y: s.y - s.dy * (1 - al) });
-    const pt = (x, y, size, c, a) => { const q = B.points; if (q.n >= POINTS) return; const d = q.d; let i = q.n++ * 8; d[i++] = x; d[i++] = y; d[i++] = size; d[i++] = 0; d[i++] = c[0]; d[i++] = c[1]; d[i++] = c[2]; d[i] = a; };
-    const step = Math.min(3, dt * 60);
+    const pt = (x, y, size, c, a) => { const q = B.points; if (!softTurn || q.n >= POINTS) return; const d = q.d; let i = q.n++ * 8; d[i++] = x; d[i++] = y; d[i++] = size; d[i++] = 0; d[i++] = c[0]; d[i++] = c[1]; d[i++] = c[2]; d[i] = a; };
+    const step = Math.min(3, softDt * 60);      // points only go into the dust, so they count for all the time since its last turn
 
     // map furniture
     for (const c of map.currents || []) { const L = Math.hypot(c.x2 - c.x1, c.y2 - c.y1); shape(low, (c.x1 + c.x2) / 2, (c.y1 + c.y2) / 2, L / 2, c.w, (c.x2 - c.x1) / L, (c.y2 - c.y1) / L, T.LANE, c.y1 * .01, [.62, .86, .84], .5); }
@@ -526,14 +568,14 @@ gl.bindFramebuffer(gl.FRAMEBUFFER, sky.f); paint(skyId, { px: sky.w, map: sw }, 
       const lit = s.owner >= 0, want = lit ? colorOf(s.owner) : ASH;
       // nothing on a sun ever jumps: colour, level, damage and fill all glide to their new value
       let z = vis.get(s.i); if (!z) vis.set(s.i, z = { c: want.slice(), lv: s.level, hp: 1, cl: 0, lit: +lit, job: -1, sl: +!!s.sleep });
-      const e4 = 1 - Math.exp(-dt * 4.5), e8 = 1 - Math.exp(-dt * 9); z.c = mix(z.c, want, e8); z.lv += (s.level - z.lv) * e4; z.hp += ((lit ? Math.max(0, s.hp / sim.hpOf(s)) : 1) - z.hp) * e8; z.cl += ((lit ? 0 : s.claim / s.need) - z.cl) * e8; z.lit += (+lit - z.lit) * e8; const jw = s.job ? s.job.got / s.job.need : -1; z.job = jw < 0 || z.job < 0 ? jw : z.job + (jw - z.job) * e8;
+      const e4 = 1 - Math.exp(-dt * 4.5), e8 = 1 - Math.exp(-dt * 9); for (let k = 0; k < 3; k++) z.c[k] += (want[k] - z.c[k]) * e8; z.lv += (s.level - z.lv) * e4; z.hp += ((lit ? Math.max(0, s.hp / sim.hpOf(s)) : 1) - z.hp) * e8; z.cl += ((lit ? 0 : s.claim / s.need) - z.cl) * e8; z.lit += (+lit - z.lit) * e8; const jw = s.job ? s.job.got / s.job.need : -1; z.job = jw < 0 || z.job < 0 ? jw : z.job + (jw - z.job) * e8;
       const c = z.c; let fl = flash.get(s.i) || 0, gr = grow.get(s.i) || 0; flash.set(s.i, Math.max(0, fl - dt * 2.4)); grow.set(s.i, Math.max(0, gr - dt * 3));
       // suns swell into view as a match opens, and spring when they change hands or grow
       const ia = Math.max(0, Math.min(1, (introT - .15 - Math.hypot(p.x - map.w / 2, p.y - map.h / 2) / 1400) / .75)), spring = v => v >= 1 ? 1 : 1 + 2.4 * Math.pow(v - 1, 3) + 1.4 * Math.pow(v - 1, 2); let pp = pop.has(s.i) ? pop.get(s.i) + dt * 1.7 : 1; if (pp >= 1) pop.delete(s.i); else pop.set(s.i, pp);
       const size = Math.max(.001, spring(ia)) * (pp < 1 ? 1 + .34 * Math.sin(pp * 9.4) * (1 - pp) * (1 - pp) : 1) * (s.fall ? caveIn(s, p, c, al, dt) : 1);
       const pulse = Math.min(1.3, (lit ? beat : 0) + gr), cc = s.by >= 0 ? colorOf(s.by) : ASH;
-      const v = [p.x, p.y, s.r * size * (1 + pulse * .04 + fl * .08), pulse, c[0], c[1], c[2], z.lv, s.att, z.hp > .985 ? 1 : z.hp, z.job, s.size + ((lit || s.att) && !s.titan ? .1 * (sim.cfg.attune === false ? s.level : s.tier) : 0), cc[0], cc[1], cc[2], lit ? 0 : z.cl, s.i * .37, (s.fig ? 1 : 0) + (s.tide ? 2 : 0) + (z.sl > .01 ? Math.min(.99, z.sl) * .5 : 0), lit ? 1 : 0, fl]; z.sl += (+!!s.sleep - z.sl) * (1 - Math.exp(-dt * 3));
-      bd.set(v, bi); bi += 20; B.suns.n++;
+      bd[bi++] = p.x; bd[bi++] = p.y; bd[bi++] = s.r * size * (1 + pulse * .04 + fl * .08); bd[bi++] = pulse; bd[bi++] = c[0]; bd[bi++] = c[1]; bd[bi++] = c[2]; bd[bi++] = z.lv; bd[bi++] = s.att; bd[bi++] = z.hp > .985 ? 1 : z.hp; bd[bi++] = z.job; bd[bi++] = s.size + ((lit || s.att) && !s.titan ? .1 * (sim.cfg.attune === false ? s.level : s.tier) : 0); bd[bi++] = cc[0]; bd[bi++] = cc[1]; bd[bi++] = cc[2]; bd[bi++] = lit ? 0 : z.cl; bd[bi++] = s.i * .37; bd[bi++] = (s.fig ? 1 : 0) + (s.tide ? 2 : 0) + (z.sl > .01 ? Math.min(.99, z.sl) * .5 : 0); bd[bi++] = lit ? 1 : 0; bd[bi++] = fl; z.sl += (+!!s.sleep - z.sl) * (1 - Math.exp(-dt * 3));
+      B.suns.n++;
       if (lit) { pt(p.x, p.y, 74 + s.level * 16, c, (.017 + .006 * s.level) * step * (1 + beat * .5)); if (s.att === ATT.WARD) shape(low, p.x, p.y, sim.wardReach(s) + 8, sim.wardReach(s) + 8, 1, 0, T.RING, 0, c, s.sleep ? .06 : .20, sim.wardReach(s), .8, 70, .01); if (s.att === ATT.BROOD && s.tier > 2) shape(low, p.x, p.y, RULES.nearReach + 8, RULES.nearReach + 8, 1, 0, T.RING, 0, c, .13, RULES.nearReach, .8, 90, -.006); if (s.att === ATT.WARD && s.tier > 2) shape(low, p.x, p.y, sim.wardReach(s) + 8, sim.wardReach(s) + 8, 1, 0, T.RING, 0, c, .16, sim.wardReach(s) * .94, .8, 46, -.03); }
       if (view.goal && view.goal.includes(s.i)) shape(low, p.x, p.y, s.r * 2.5 + 42, s.r * 2.5 + 42, 1, 0, T.CROWN, 0, [1, .96, .86], .85, s.r * 2.5 + 18);
       if (s.titan && lit) { const w = s.every ? Math.max(0, ((sim.tick + al) / BEAT - s.off + s.every) % s.every - (s.every - 3)) / 3 : 0; shape(low, p.x, p.y, s.r * 4.2, s.r * 4.2, Math.cos(time * .12), Math.sin(time * .12), T.RING, 0, c, .5 + w * .5, s.r * 2.42, 2.2, 36, .05); shape(low, p.x, p.y, s.r * 4.2, s.r * 4.2, 1, 0, T.RING, 0, c, .35 + w * .6, s.r * 2.62, 1.1, 0, 0); if (s.every) shape(low, p.x, p.y, s.reach + 20, s.reach + 20, 1, 0, T.RING, 0, c, .10 + w * .3, s.reach, .9, 60, .02); }
@@ -541,22 +583,12 @@ gl.bindFramebuffer(gl.FRAMEBUFFER, sky.f); paint(skyId, { px: sky.w, map: sw }, 
       if (view.sel.has(s.i)) shape(high, p.x, p.y, s.r * 2.6 + 20, s.r * 2.6 + 20, 1, 0, T.RING, 0, [1, 1, 1], .9, s.r * 2.05 + 8, 1.5, 18, .35);
     }
     lift = Math.max(0, lift - dt * .5);
-    for (let i = beams.length - 1; i >= 0; i--) { const q = beams[i]; q.t += dt / q.life; if (q.t < 0) continue; if (q.t >= 1) { beams.splice(i, 1); continue; } const R = q.s.r * 9, e = 1 - Math.pow(1 - q.t, 2); shape(high, q.s.x, q.s.y, R, R, Math.cos(q.a + q.t * .3), Math.sin(q.a + q.t * .3), T.BEAMS, q.a, q.col, 1, e); }
+    for (let i = beams.length - 1; i >= 0; i--) { const q = beams[i]; q.t += dt / q.life; if (q.t < 0) continue; if (q.t >= 1) { beams.splice(i, 1); continue; } const R = q.s.r * 9, e = 1 - Math.pow(1 - q.t, 2); shape(B.haze, q.s.x, q.s.y, R, R, Math.cos(q.a + q.t * .3), Math.sin(q.a + q.t * .3), T.BEAMS, q.a, q.col, 1.3, e); }
     for (let i = halo.length - 1; i >= 0; i--) { const q = halo[i]; q.t += dt * 1.6; if (q.t >= 1 || q.s.owner < 0) { halo.splice(i, 1); continue; } const r = q.s.r * (1.25 + 1.5 * (1 - Math.pow(1 - q.t, 2))); shape(low, q.s.x, q.s.y, r + 14, r + 14, 1, 0, T.SHOCK, 0, colorOf(q.s.owner), .24 * (1 - q.t) * (1 - q.t), r, 5); }
     for (let i = shapesNow.length - 1; i >= 0; i--) { const q = shapesNow[i]; q.t -= dt; if (q.t <= 0) { shapesNow.splice(i, 1); continue; } shape(high, q.x, q.y, q.r, q.r, 1, 0, T.GLOW, 0, mix(q.col, [1.3, 1.3, 1.3], q.t * 1.4), q.t * 1.9); }
     // birds
-    const flock = view.flock && view.flock.size ? view.flock : null; const calm = Math.min(1, Math.sqrt(1800 / Math.max(1, sim.n))), thin = sim.n > 4000 ? 2 : 1, turn = (odd ^= 1); const ud = B.birds.d, arc = al * (1 - al) / TPS / 2; let ui = 0; const seen = map.fog && view.me >= 0 ? sight(sim, view.me) : null; const size = Math.max(9.5, Math.min(14, 7.2 / cam.s));
-    const { x: X, y: Y, px: PX, py: PY, vx: VX, vy: VY, pvx: QX, pvy: QY, own, tgt, hp, ph, fast, id } = sim, pd = B.points.d, sure = !seen, still = .020 * step * calm * thin, going = .060 * step * calm * thin; let pi = B.points.n * 8;
-    for (let p = 0; p < sim.np; p++) { const q = look[p] || (look[p] = { c: null, wing: 0, gust: 0, see: true, mine: false }); q.c = colorOf(p); q.wing = view.wingOf(p); q.gust = sim.pl[p].gust; q.see = sure || sim.ally(p, view.me); q.mine = !!flock && p === view.me; }
-    for (let i = 0; i < sim.n; i++) {
-      const wx = VX[i] - QX[i], wy = VY[i] - QY[i], x = PX[i] + (X[i] - PX[i]) * al - wx * arc, y = PY[i] + (Y[i] - PY[i]) * al - wy * arc, q = look[own[i]], c = q.c; let z = size;
-      if (!q.see) { const see = seen(x, y); if (see <= 0) continue; z *= see; }
-      const vx = QX[i] + wx * al, vy = QY[i] + wy * al, L = Math.sqrt(vx * vx + vy * vy) || 1, fly = tgt[i] >= 0, tough = hp[i] > 1, picked = q.mine && flock.has(id[i]); if (tough) z *= 1.15; if (picked) z *= 1.1;
-      ud[ui] = x; ud[ui + 1] = y; ud[ui + 2] = vx / L; ud[ui + 3] = vy / L; ud[ui + 4] = c[0]; ud[ui + 5] = c[1]; ud[ui + 6] = c[2]; ud[ui + 7] = ph[i]; ud[ui + 8] = z; ud[ui + 9] = q.wing; ud[ui + 10] = (tough ? 1 : 0) + (picked ? 2 : 0); ud[ui + 11] = !fly ? 0 : fast[i] || q.gust ? 1.7 : .75; ui += 12;
-      if ((thin === 1 || (i & 1) === turn) && pi < pd.length) { pd[pi] = x; pd[pi + 1] = y; pd[pi + 2] = fly ? 11 : 8; pd[pi + 3] = 0; pd[pi + 4] = c[0]; pd[pi + 5] = c[1]; pd[pi + 6] = c[2]; pd[pi + 7] = fly ? going : still; pi += 8; }
-    }
-    B.points.n = pi / 8;
-    B.birds.n = ui / 12;
+    const flock = view.flock && view.flock.size ? view.flock : null; const calm = Math.min(1, Math.sqrt(1800 / Math.max(1, sim.n))), thin = sim.n > 4000 ? 2 : 1, turn = softTurn ? (odd ^= 1) : odd; const seen = map.fog && view.me >= 0 ? sight(sim, view.me) : null; const size = Math.max(9.5, Math.min(14, 7.2 / cam.s));
+    drawBirds(sim, view, al, step * calm * thin, thin === 1 ? -1 : turn, size, flock, seen);
     // orders being given
     if (view.drag) for (const l of view.drag.lines) { line(high, l.x1, l.y1, l.x2, l.y2, 12, T.LINE, view.drag.col, .8, 1.5, 16, 60, 0); }
     if (view.drag && view.drag.tip) { const q = view.drag.tip; shape(high, q.x, q.y, q.r + 30, q.r + 30, 1, 0, T.RING, 0, [1, 1, 1], .95, q.r, 1.8, q.hold > 0 ? 0 : 24, .3); if (q.hold > 0) shape(high, q.x, q.y, q.r + 60, q.r + 60, 1, 0, T.RING, 0, view.drag.col, .9 * q.hold, q.r + 26 * (1 - q.hold) + 8, 2.4, 0, 0); }
@@ -565,45 +597,42 @@ gl.bindFramebuffer(gl.FRAMEBUFFER, sky.f); paint(skyId, { px: sky.w, map: sw }, 
     if (view.aim) shape(high, view.aim.x, view.aim.y, view.aim.r * 1.3, view.aim.r * 1.3, 1, 0, T.AIM, 0, view.aim.col, .95, view.aim.r, .5, 0);
     for (const f of sim.flares) shape(high, f.x, f.y, f.r * 1.3, f.r * 1.3, 1, 0, T.AIM, 0, colorOf(f.p), 1, f.r, 1 - Math.max(0, f.t - al) / RULES.flareDelay, 1);
     // effects
-    for (let i = parts.length - 1; i >= 0; i--) {
-      const q = parts[i]; q.t -= dt; if (q.t <= 0) { parts[i] = parts[parts.length - 1]; parts.pop(); continue; }
-      const dr = Math.exp(-dt * 2.6); q.vx *= dr; q.vy *= dr; if (q.home) { const hx = q.home.x - q.x, hy = q.home.y - q.y, hd = Math.hypot(hx, hy) || 1, g = 420 * (1 - q.t / q.life) * dt; q.vx += (hx / hd - hy / hd * .8) * g; q.vy += (hy / hd + hx / hd * .8) * g; if (hd < q.home.r && q.t < q.life * .8) { grow.set(q.home.i, Math.min(.6, (grow.get(q.home.i) || 0) + .06)); q.t = 0; } } q.x += q.vx * dt; q.y += q.vy * dt; const u = q.t / q.life, v = Math.hypot(q.vx, q.vy);
-      if (v < 8) shape(high, q.x, q.y, q.size * (1.6 - u * .6), q.size * (1.6 - u * .6), 1, 0, T.GLOW, 0, q.col, u); else shape(high, q.x, q.y, q.size * (.5 + v * .012), q.size * .34 * u + .8, q.vx / v, q.vy / v, T.SPARK, 0, q.col, u);
-      if (i % 3 === 0) pt(q.x, q.y, 9, q.col, .06 * step * u);
-    }
+    drawSparks(dt, step);
     for (let i = shocks.length - 1; i >= 0; i--) { const q = shocks[i]; q.t += dt / q.life; if (q.t >= 1) { shocks.splice(i, 1); continue; } const e = 1 - Math.pow(1 - q.t, 3), r = q.now = q.r * e; shape(high, q.x, q.y, r + 30, r + 30, 1, 0, T.SHOCK, q.s, q.col, (1 - q.t) * q.a, r, q.w * (1 - q.t * .6)); }
     for (let i = bolts.length - 1; i >= 0; i--) { const q = bolts[i]; q.t -= dt; if (q.t <= 0) { bolts.splice(i, 1); continue; } line(high, q.x1, q.y1, q.x2, q.y2, 13, T.BOLT, q.col, q.t / .24 * 1.2); }
 
     // --- dust feedback ---
-    const src = dust[dustSrc], dst = dust[dustSrc ^= 1], sw = map.w + MX * 2, sh = map.h + MY * 2; gl.disable(gl.BLEND);
-    onto(dst); gl.useProgram(P.dust.p); let u = P.dust.u; bindTex(0, src.t, u.D); bindTex(1, noise, u.N); gl.uniform1f(u.t, time); gl.uniform1f(u.dt, Math.min(.05, dt)); gl.uniform2f(u.px, 1 / dustW, 1 / dustH); gl.uniform1f(u.sub, half ? 0 : .002); full();
+    if (softTurn) dustSrc ^= 1; const src = dust[dustSrc ^ 1], dst = dust[dustSrc], sw = map.w + MX * 2, sh = map.h + MY * 2; let u; gl.disable(gl.BLEND);
+    if (softTurn) {
+    onto(dst); gl.useProgram(P.dust.p); u = P.dust.u; bindTex(0, src.t, u.D); bindTex(1, noise, u.N); gl.uniform1f(u.t, time); gl.uniform1f(u.dt, Math.min(.05, softDt)); softDt = 0; gl.uniform2f(u.px, 1 / dustW, 1 / dustH); gl.uniform1f(u.sub, half ? 0 : .002); full();
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(P.point.p); u = P.point.u; gl.uniform2f(u.lo, -MX, -MY); gl.uniform2f(u.sz, sw, sh); gl.uniform1f(u.k, dustW / sw * 2.2);
     gl.bindVertexArray(B.points.vao); gl.bindBuffer(gl.ARRAY_BUFFER, B.points.vb); gl.bufferData(gl.ARRAY_BUFFER, B.points.d, gl.STREAM_DRAW, 0, B.points.n * 8); gl.drawArrays(gl.POINTS, 0, B.points.n);
+    }
 
     // --- to the screen ---
-    const post = glowOn; targets(post);
     gl.disable(gl.BLEND);
     const ax = 2 * cam.s / W, ay = 2 * cam.s / H, M = cam.rot ? [0, ay, ax, 0] : [ax, 0, 0, -ay], I = cam.rot ? [0, 1 / ax, 1 / ay, 0] : [1 / ax, 0, 0, -1 / ay];
     const use = p => { gl.useProgram(p.p); gl.uniformMatrix2fv(p.u.uM, false, M); gl.uniform2f(p.u.uC, cam.x, cam.y); gl.uniform1f(p.u.t, time); if (p.u.N) bindTex(0, noise, p.u.N); };
-    onto(haze); gl.useProgram(P.veil.p); u = P.veil.u; bindTex(0, dst.t, u.D); bindTex(1, noise, u.N); gl.uniformMatrix2fv(u.uI, false, I); gl.uniform2f(u.uC, cam.x, cam.y); gl.uniform2f(u.lo, -MX, -MY); gl.uniform2f(u.sz, sw, sh); gl.uniform1f(u.t, time); gl.uniform1f(u.beat, beat); full();
-    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); use(P.corona); B.suns.draw(); gl.disable(gl.BLEND);
+    if (softTurn) { onto(haze); gl.useProgram(P.veil.p); u = P.veil.u; bindTex(0, dst.t, u.D); bindTex(1, noise, u.N); gl.uniformMatrix2fv(u.uI, false, I); gl.uniform2f(u.uC, cam.x, cam.y); gl.uniform2f(u.lo, -MX, -MY); gl.uniform2f(u.sz, sw, sh); gl.uniform1f(u.t, time); gl.uniform1f(u.beat, beat); full();
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); use(P.corona); B.suns.draw(); if (B.haze.soft.n) { use(P.soft); B.haze.soft.draw(); } gl.disable(gl.BLEND); }
     if (post) onto(scene); else { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); }
     gl.useProgram(P.comp.p); u = P.comp.u; bindTex(0, sky.t, u.S); bindTex(1, haze.t, u.V); gl.uniformMatrix2fv(u.uI, false, I); gl.uniform2f(u.uC, cam.x, cam.y); gl.uniform2f(u.lo, -MX, -MY); gl.uniform2f(u.sz, sw, sh); gl.uniform1f(u.t, time); gl.bindVertexArray(B.grid); gl.drawElements(gl.TRIANGLES, GX * GY * 6, gl.UNSIGNED_SHORT, 0);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    use(P.star); gl.uniform1f(P.star.u.k, cam.s * dpr); bindTex(1, sky.t, P.star.u.S); gl.uniform2f(P.star.u.lo, -MX, -MY); gl.uniform2f(P.star.u.sz, sw, sh); gl.bindVertexArray(B.stars.vao); gl.drawArrays(gl.POINTS, 0, B.stars.n); const layer = q => { if (q.heavy.n) { use(P.heavy); q.heavy.draw(); } if (q.ring.n) { use(P.ring); q.ring.draw(); } if (q.thin.n) { use(P.thin); q.thin.draw(); } }; layer(low); use(P.sun); gl.uniform2f(P.sun.u.dn, cam.rot ? -1 : 0, cam.rot ? 0 : 1); B.suns.draw(true); use(P.bird); gl.uniform1f(P.bird.u.calm, calm); B.birds.draw(); layer(high); gl.bindVertexArray(null);
-    if (post) finish();
+    use(P.star); gl.uniform1f(P.star.u.k, cam.s * dpr); bindTex(1, sky.t, P.star.u.S); gl.uniform2f(P.star.u.lo, -MX, -MY); gl.uniform2f(P.star.u.sz, sw, sh); gl.bindVertexArray(B.stars.vao); gl.drawArrays(gl.POINTS, 0, B.stars.n); const layer = q => { if (q.heavy.n) { use(P.heavy); q.heavy.draw(); } if (q.ring.n) { use(P.ring); q.ring.draw(); } if (q.thin.n) { use(P.thin); q.thin.draw(); } }; layer(low); use(P.sun); gl.uniform2f(P.sun.u.dn, cam.rot ? -1 : 0, cam.rot ? 0 : 1); B.suns.draw(softTurn); use(P.bird); gl.uniform1f(P.bird.u.calm, calm); B.birds.draw(); layer(high); gl.bindVertexArray(null);
+    if (post) finish(glowTurn);
     { // numbers and emblems stay out of the glow, so they are always crisp
       B.text.n = 0; if (view.emblems !== false) for (const s of S) if ((s.att || s.job && s.job.k) && !s.gone && s.kind === KIND.SUN) badge(s, ip(s), s.owner >= 0 ? mix(colorOf(s.owner), [1, 1, 1], .45) : [.90, .95, .98]); if (view.tally) text(view.tally.x, view.tally.y, 0, view.tally.up, String(view.tally.n), 24, [1, 1, 1]); if (view.labels) for (const s of S) { const l = view.labels[s.i]; if (!l || !l.t) continue; const p = ip(s); text(p.x, p.y, 0, 0, l.t, 17, [1, 1, 1]); if (l.up.length) { let x = -(l.up.length - 1) * 15; for (const v of l.up) { text(p.x, p.y, x, -s.r * cam.s * 1.9 - 12, v[0], 15, colorOf(v[1])); x += 30; } } }
       if (B.text.n) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(P.text.p); u = P.text.u; gl.uniformMatrix2fv(u.uM, false, M); gl.uniform2f(u.uC, cam.x, cam.y); gl.uniform2f(u.scr, W, H); bindTex(0, digits, u.S); B.text.draw(); gl.bindVertexArray(null); }
     }
-    pace(view.raw);
+    pace(view.raw, view.covered);
   }
   /** Glow, light bent by shock waves and wells, and the final tone curve. */
-  function finish() {
-    gl.disable(gl.BLEND); gl.useProgram(P.down.p); let u = P.down.u, from = scene;
+  function finish(anew) {
+    gl.disable(gl.BLEND); let u, from = scene; if (anew) {
+    gl.useProgram(P.down.p); u = P.down.u;
     glow.forEach((g, i) => { onto(g); bindTex(0, from.t, u.S); gl.uniform2f(u.px, (i ? .5 : .25) / g.w, (i ? .5 : .25) / g.h); gl.uniform1f(u.first, i ? 0 : 1); full(); from = g; });
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(P.up.p); u = P.up.u;
-    for (let i = glow.length - 2; i >= 0; i--) { const g = glow[i], q = glow[i + 1]; gl.bindFramebuffer(gl.FRAMEBUFFER, g.f); gl.viewport(0, 0, g.w, g.h); bindTex(0, q.t, u.S); gl.uniform2f(u.px, .5 / q.w, .5 / q.h); gl.uniform1f(u.g, .78); full(); }
+    for (let i = glow.length - 2; i >= 0; i--) { const g = glow[i], q = glow[i + 1]; gl.bindFramebuffer(gl.FRAMEBUFFER, g.f); gl.viewport(0, 0, g.w, g.h); bindTex(0, q.t, u.S); gl.uniform2f(u.px, .5 / q.w, .5 / q.h); gl.uniform1f(u.g, .78); full(); } }
     gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); 
     const k = cv.width / W, bend = !!(map.wells && map.wells.length) || shocks.some(q => q.bend), pp = bend ? P.post : P.postLite; gl.useProgram(pp.p); u = pp.u; bindTex(0, scene.t, u.S); bindTex(1, glow[0].t, u.G); gl.uniform2f(u.res, cv.width, cv.height); gl.uniform1f(u.t, time % 10); gl.uniform1f(u.lift, lift);
     if (!bend) return full(); const rp = new Float32Array(32), wl = new Float32Array(9); let n = 0;
@@ -623,7 +652,7 @@ gl.bindFramebuffer(gl.FRAMEBUFFER, sky.f); paint(skyId, { px: sky.w, map: sw }, 
   function restart(n = 10) { seen = 0; rest = n; }
   function setRung(r) { rung = Math.max(0, Math.min(RUNGS.length - 1, r)); quality = RUNGS[rung][0]; glowOn = !!RUNGS[rung][1]; stale = true; restart(); onRung(rung); }
   function setRate(v) { if (v) hz = Math.max(30, Math.min(240, v)); every = (halved || only60) && hz > 100 ? 2 : 1; }
-  function pace(raw) {
+  function pace(raw, easy) {
     if (raw > .25 || raw <= 0) return restart(); if (rest > 0) { rest--; return; } took[seen] = raw; if (++seen < SPAN) return; seen = 0;
     // The few longest frames are left out: one hitch says nothing about what the device can keep up.
     took.sort(); let sum = 0, sq = 0; const n = SPAN - SPIKES; for (let i = 0; i < n; i++) { sum += took[i]; sq += took[i] * took[i]; }
@@ -632,7 +661,7 @@ gl.bindFramebuffer(gl.FRAMEBUFFER, sky.f); paint(skyId, { px: sky.w, map: sw }, 
     load = avg * hz / every;
     // Slow, but not our doing: the device runs its screen slower for now, to save power for example. Drawing less would not help.
     if (load > 1.3) { const now = ask(); if (now && now < hz * .9) { setRate(now); load = avg * hz / every; bad = 0; return; } }
-    if (fixed) return;
+    if (fixed || easy) return;      // easy: behind a menu there is less to draw, which says nothing about a match
     if (load > 1.1) {
       good = 0; if (++bad < 2 && !tried) return; bad = 0; if (tried) { fails++; tried = false; }
       if (rung < RUNGS.length - 1) setRung(rung + (load > 1.7 ? 2 : 1)); else if (load > 1.3 && !halved) giveUp(avg, even);

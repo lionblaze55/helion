@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.9.3
+
+- **Lighter to draw, most of all in big fights.** The rays when a sun changes hands took the most work, right when a lot was going on. They now cost very little.
+- On fast screens, the soft parts of the picture (dust, haze and glow) update 60 times a second. Birds, suns and lines still move at the full rate.
+- Fewer short hitches: a match leaves about half as much memory for the browser to clean up.
+- Menus need less drawing.
+- Works online with 3.9.0 and later.
+
 ## 3.9.2
 
 - **Menus run at your screen's full frame rate**, and so does the sky behind them. They were held at about 30.
