@@ -18,7 +18,7 @@ for (const id of Maps.VERSUS.map(v => v.id)) {
       if (f % 97 === 0) { const s = c.sim.suns, mine = s.filter(x => x.owner === c.me); if (mine.length) c.order('go', [mine[f % mine.length].i], f % s.length, .7); }
       if (f % 61 === 0) { const s = c.sim, ids = []; for (let i = 0; i < s.n; i++) if (s.own[i] === c.me && s.tgt[i] >= 0 && i % 3) ids.push(s.id[i]); if (ids.length) c.order('move', Sim.pack(ids), f % s.suns.length); }
     }
-    if (f === 3000) { clients.a.sim.x[0] += 5; broke = true; }          // knock one copy out of step on purpose
+    if (f === 3000) { const c = clients.a.sim; for (let i = 0; i < c.n; i++) c.x[i] += 5; broke = true; }          // knock one copy out of step on purpose. All birds: a single one may die before the next checksum
   }
   for (const k in clients) { for (let i = 0; i < 400; i++) { now += 50; while (wire[k].length && wire[k][0][0] <= now) clients[k].hear(JSON.parse(wire[k].shift()[1])); clients[k].update(1 / 30); } }
   const h = host.sim, same = k => clients[k].turn === host.turn || clients[k].sim.tick >= h.tick - 3;
