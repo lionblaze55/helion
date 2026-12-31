@@ -170,7 +170,7 @@ const Editor = (() => {
   }
   function repaint() { E.sim.map = E.map; Gfx.setMap({ ...E.map, name: '' }, E.map.sky || 0); show(); }
   function pad() { const p = innerHeight > innerWidth; Gfx.setPad(p ? { t: 138, b: innerHeight * .42, l: 8, r: 8 } : { t: 58, b: 30, l: 112, r: 262 }); }
-  function draw(dt, raw) { E.view.raw = raw; Gfx.draw(E.sim, E.view, dt); const c = Gfx.cam, k = [c.x, c.y, c.s, innerWidth, innerHeight].map(v => v.toFixed(2)).join(); if (E.dirty || k !== E.cam) { E.cam = k; E.dirty = false; overlay(); } }
+  function draw(dt, raw) { E.view.raw = raw; E.view.emblems = Save.d.emblems; Gfx.draw(E.sim, E.view, dt); const c = Gfx.cam, k = [c.x, c.y, c.s, innerWidth, innerHeight].map(v => v.toFixed(2)).join(); if (E.dirty || k !== E.cam) { E.cam = k; E.dirty = false; overlay(); } }
   const comet = c => Array.from({ length: 25 }, (_, k) => [c.x1 + (c.x2 - c.x1) * k / 24, c.y1 + (c.y2 - c.y1) * k / 24 + dsin(k / 48) * (c.bow || 0)]);
   /** Thin guides over the picture: borders, axes, handles, and where copies will go. */
   function overlay() {
@@ -188,6 +188,10 @@ const Editor = (() => {
     el.innerHTML = o;
   }
 
+  /** How far along its path a sun starts. An upgraded sun is a level bigger for every step, as it would be in a match. */
+  const steps = s => Math.max(1, Math.min(s.z, s.u || (s.l || 1) - 1));
+  function climb(s, n) { s.u = Math.max(1, Math.min(s.z, n)); const l = Math.min(s.z, s.u + 1); if (s.o != null && l > 1) s.l = l; else delete s.l; }
+
   // ---- the panel --------------------------------------------------------------------------
   const seg = (k, opts, v) => `<div class="seg fit">${opts.map(o => `<button data-e="${k}" data-v="${o[0]}" aria-pressed="${String(o[0]) === String(v)}" ${o[2] ? `aria-label="${o[2]}" title="${o[2]}"` : ''}>${o[1]}</button>`).join('')}</div>`;
   const say = (v, f) => f === 'crowd' ? v * CROWD : f === 'time' ? clock(v) : f === 'pct' ? Math.round(v * 100) + '%' : f === 'beats' ? (v * BEAT / TPS).toFixed(v < 13 ? 1 : 0) + ' s' : f === 'spin' ? (+v ? (v < 0 ? 'left ' : 'right ') + Math.abs(v) : 'still') : v;
@@ -202,7 +206,7 @@ const Editor = (() => {
     const att = () => lb('Path') + seg('a', [[0, 'None'], ...ATTS.slice(1).map((a, i) => [i + 1, icon(a.i), a.n + ', ' + a.d])], o.a || 0), tide = () => tick('tide', 'Sleeps half the time', o.tide) + (o.tide ? range('tp', 'Awake and asleep for', 4, 60, 1, o.tide.p / 2, 'beats') + tick('to', 'Asleep first', o.tide.o >= o.tide.p / 2) : '');
     if (o.titan) return head + who(o.o) + (o.o != null ? range('titan', 'Health', 50, 800, 10, o.titan, 'crowd') + range('n', 'Guards at the start', 0, RULES.titanGuard / CROWD, 5, o.n, 'crowd') : range('titan', 'Birds to light it', 50, 800, 10, o.titan, 'crowd')) + att()
       + tick('pulse', 'Throws out rings', o.pulse) + (o.pulse ? range('every', 'Time between rings', 6, 60, 1, o.pulse, 'beats') + range('reach', 'Reach of the rings', 80, 700, 10, o.reach) : '') + tide() + (o.o != null ? '<p class="note">Its birds never leave it.</p>' : '');
-    if (q.t === 'sun') return head + who(o.o) + lb('Size') + seg('z', [[1, 'Small'], [2, 'Medium'], [3, 'Large']], o.z) + (o.o != null ? range('n', 'Birds at the start', 0, 200, 2, o.n, 'crowd') + (o.z > 1 ? lb('Level') + seg('l', [1, 2, 3].slice(0, o.z).map(v => [v, v]), o.l || 1) : '') : '') + att() + tide() + tick('orb', 'Circles a point', o.orb) + (o.orb ? range('ow', 'Speed', -40, 40, 1, Math.round(o.orb.w * 1000), 'spin') + '<p class="note">Drag the yellow dot to move the point.</p>' : '');
+    if (q.t === 'sun') return head + who(o.o) + lb('Size') + seg('z', [[1, 'Small'], [2, 'Medium'], [3, 'Large']], o.z) + (o.o != null ? range('n', 'Birds at the start', 0, 200, 2, o.n, 'crowd') + (o.z > 1 && !o.a ? lb('Level') + seg('l', [1, 2, 3].slice(0, o.z).map(v => [v, v]), o.l || 1) : '') : '') + att() + (o.a ? lb('Already upgraded to') + seg('u', [1, 2, 3].slice(0, o.z).map(v => [v, ROMAN[v], ATTS[o.a].n + ' ' + ROMAN[v] + ': ' + ATTS[o.a].up[v - 1]]), steps(o)) + `<p class="note">${ATTS[o.a].up[steps(o) - 1]}</p>` : '') + tide() + tick('orb', 'Circles a point', o.orb) + (o.orb ? range('ow', 'Speed', -40, 40, 1, Math.round(o.orb.w * 1000), 'spin') + '<p class="note">Drag the yellow dot to move the point.</p>' : '');
     switch (q.t) {
       case 'cur': return head + range('w', 'Width', 12, 90, 2, o.w) + '<button class="btn" data-e="flip">Turn around</button>';
       case 'reef': return head + (isGap(q.h) ? range('gap', 'Width', 24, 160, 4, o.gaps[+q.h.slice(1)][2]) + '<p class="note">Drag it along the reef.</p>' : range('loss', 'Birds lost', .05, 1, .05, o.loss, 'pct') + `<button class="btn" data-e="gap+" ${o.gaps.length >= Files.LIMIT.gaps ? 'disabled' : ''}>Add a gap</button>`);
@@ -238,9 +242,9 @@ const Editor = (() => {
     const m = E.map, n = +v, q = E.sel; if (k === 'snap') { E.snap = !!v; return; } if (k === 'size') { if (v !== 'x') resize(SIZES[n][0], SIZES[n][1]); return; } if (!q) return;
     const s = arr(q.t)[q.i]; if (k === 'fn') { s.n = v || 'The Constellation'; return; } const C = copies(q.t, q.i);
     // a titan that nobody touched yet: 80 birds light it, or it has 200 health once somebody holds it. More than bots can gather otherwise
-    if (k === 'o') { if (v === '') disown(s); else { s.o = n; if (s.n == null) s.n = s.titan ? 60 : 24; } if (s.titan === (v === '' ? 200 : 80)) s.titan = s.need = v === '' ? 80 : 200; return; }      // this one alone, whatever is mirrored
+    if (k === 'o') { if (v === '') disown(s); else { s.o = n; if (s.n == null) s.n = s.titan ? 60 : 24; if (s.a && !s.titan) climb(s, steps(s)); } if (s.titan === (v === '' ? 200 : 80)) s.titan = s.need = v === '' ? 80 : 200; return; }      // this one alone, whatever is mirrored
     switch (k) {
-      case 'z': s.z = E.z = n; if (s.l > n) s.l = n; break; case 'l': if (n > 1) s.l = n; else delete s.l; break; case 'a': if (n) s.a = n; else delete s.a; break;
+      case 'z': s.z = E.z = n; if (s.l > n) s.l = n; if (s.a && !s.titan) climb(s, steps(s)); break; case 'u': climb(s, n); break; case 'l': if (n > 1) s.l = n; else delete s.l; break; case 'a': if (n) { s.a = n; if (!s.titan) climb(s, steps(s)); } else { delete s.a; delete s.u; } break;
       case 'tide': if (v) s.tide = { p: 32, o: 0 }; else delete s.tide; break; case 'tp': s.tide = { p: n * 2, o: s.tide.o ? n : 0 }; break; case 'to': s.tide.o = v ? s.tide.p / 2 : 0; break;
       case 'orb': if (v) { const c = [m.w / 2, m.h / 2], r = len([s.x, s.y], c), fits = r > 60 && r < Math.min(m.w, m.h) / 2 - 20; s.orb = fits ? { x: c[0], y: c[1], r: Math.round(r), a: turnTo(s.x - c[0], s.y - c[1]), w: .01 } : { x: s.x + (s.x > c[0] ? -100 : 100), y: s.y, r: 100, a: s.x > c[0] ? 0 : .5, w: .01 }; } else { [s.x, s.y] = R(sunPos(s)); delete s.orb; } break;
       case 'titan': s.titan = s.need = n; break; case 'pulse': if (v) { s.pulse = 16; s.reach = 380; } else { delete s.pulse; delete s.reach; } break;

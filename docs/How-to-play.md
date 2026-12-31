@@ -65,7 +65,8 @@ start, a circle fills around the sun, and every bird it hatches goes in until th
 
 A Brood costs the most and has only 70% of the usual health, so it is the easiest to lose. A Ward is cheap and has 35% more.
 
-The dots under a sun show its size and level. An emblem beside it shows its path, for rivals' suns too. After the third upgrade, a spark sits on the tip of
+The dots under a sun show its size and level. An emblem beside it shows its path, for rivals' suns too. Once you know the paths by their
+shapes, you can turn the emblems off in **Settings**. After the third upgrade, a spark sits on the tip of
 every ray.
 
 ### Collapse

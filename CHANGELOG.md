@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.9.0
+
+- **Upgraded suns in the map editor.** Give a sun a path and choose how far along it already is: step I, II or III, as far as its size allows. It works for suns that belong to someone and for unlit ones, which keep their upgrades for whoever lights them first.
+- An unlit sun shows its upgrades: the dots under it fill in, next to the emblem of its path.
+- **Path emblems can be turned off** in Settings, under Match. A sun's shape still shows its path.
+- **Regular matches start plain.** Rivers, random skies and Migration no longer have unlit suns with a path already chosen, so the choice is always yours. Some campaign levels still have them, and now say so before you start.
+- Online matches need 3.9.0 on every device.
+
 ## 3.8.0
 
 - **One look everywhere.** Every menu, the match controls and the map editor now use the same buttons, fields, switches, cards, colours and text sizes. Gold always means on or chosen, red always means it can't be undone.

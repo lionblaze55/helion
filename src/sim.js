@@ -128,7 +128,7 @@ class Sim {
       dx: 0, dy: 0, size, level, owner, hp: owner >= 0 ? titan || Math.ceil(RULES.hp[level] * RULES.pathHp[att]) : 0,
       need: s.need ? s.need * CROWD : RULES.need[Math.min(3, size)], claim: 0, by: -1,
       fall: 0,                          // ticks left while it collapses
-      att, tier: att ? (titan ? 1 : Math.max(1, level - 1)) : 0,   // its path, and how far along: 0 to 3
+      att, tier: att ? (titan ? 1 : Math.max(1, Math.min(size, s.u || level - 1))) : 0,   // its path, and how far along: 0 to 3
       acc: 0, cool: 0, shield: 0, stream: -1, streamBy: -1,
       job: null, start: (s.n == null ? 20 : s.n) * CROWD,
       every: s.storm || s.pulse || 0, off: s.off || 0, reach: s.reach || RULES.stormReach,
@@ -515,7 +515,7 @@ class Sim {
       if (s.by >= 0 && !this.ally(s.by, p) && s.claim > 0) { s.claim -= pow; if (s.claim <= 0) { s.claim = 0; s.by = -1; } }
       else { s.by = p; s.claim += pow; }
       this.ev.push(['claim', s.i, p, s.claim / s.need, this.x[i], this.y[i]]);
-      if (s.claim >= s.need) this._capture(s, p, 1);
+      if (s.claim >= s.need) this._capture(s, p, Math.max(1, Math.min(3, s.size, s.tier)));      // one that comes upgraded is as big as its steps
       return;
     }
     if (s.sleep) pow *= 2;              // a sleeping sun is an easy one

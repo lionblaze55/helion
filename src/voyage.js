@@ -75,7 +75,6 @@ const Voyage = (() => {
     if (o.goal === 'survive') {
       map.suns.forEach(s => { if (s.o === 1) delete s.o, delete s.n; }); seats.push({ wild: true });
       const d = run.stop; map.waves = { first: 12, every: Math.max(9, 14 - Math.floor(d / 4)), n: 10 + d * 1.6, add: 4 + d * .5, max: 260, tough: d > 16, from: [[-40, 120], [map.w + 40, map.h - 120], [map.w + 40, 120], [-40, map.h - 120], [cx, -40], [cx, map.h + 40]] }; goal = { k: 'survive', beats: Math.min(200, 130 + d * 4) };
-      const w = plain().find(s => Math.hypot(s.x - map.suns[0].x, s.y - map.suns[0].y) < 420); if (w) w.a = ATT.WARD;
     }
     if (o.goal === 'take') { const t = map.suns.findIndex(s => s.o === 1); map.suns[t].l = 2; goal = { k: 'take', suns: [t] }; }
     if (o.goal === 'titan') {

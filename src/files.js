@@ -22,7 +22,7 @@ const Files = (() => {
     const o = { x: int(s.x, -100, w + 100, w / 2), y: int(s.y, -100, h + 100, h / 2), z: int(s.z, 1, 3, 1) };
     if (s.storm) { o.z = 1; o.storm = int(s.storm, 4, 60, 14); put(o, 'off', int(s.off, 0, o.storm - 1, 0) || null); put(o, 'reach', s.reach && int(s.reach, 80, 700, 330)); return o; }
     if (s.o != null) { o.o = int(s.o, 0, 3, 0); o.n = int(s.n, 0, 400, 20); put(o, 'l', s.l > 1 && int(s.l, 1, o.z, 1)); }
-    put(o, 'a', s.a && int(s.a, 1, 4, 1));
+    put(o, 'a', s.a && int(s.a, 1, 4, 1)); if (s.a && s.u && !s.titan) o.u = int(s.u, 1, o.z, 1);
     if (s.titan) {      // health while somebody holds it, and the birds it takes to light it while nobody does
       o.z = 3; delete o.l; o.titan = o.need = int(s.titan, 50, 800, 150); if (s.pulse) { o.pulse = int(s.pulse, 6, 60, 16); o.reach = int(s.reach, 80, 700, 380); }
     }
@@ -58,7 +58,7 @@ const Files = (() => {
 
   // ---- settings and backups ----------------------------------------------------
   const one = (...v) => x => v.includes(x) ? x : undefined, yes = x => typeof x === 'boolean' ? x : undefined, unit = x => num(x, 0, 1, undefined);
-  const SET = { name: x => typeof x === 'string' ? text(x, 14) : undefined, color: x => int(x, 0, 5, undefined), wing: x => int(x, 0, 5, undefined), music: unit, sfx: unit, counts: yes, select: one('circle', 'free', 'box'), fps: one('max', '60'), showFps: yes, speed: one(.75, 1, 1.4), quality: one('auto', '1', '.6'), buzz: yes, updates: yes };
+  const SET = { name: x => typeof x === 'string' ? text(x, 14) : undefined, color: x => int(x, 0, 5, undefined), wing: x => int(x, 0, 5, undefined), music: unit, sfx: unit, counts: yes, emblems: yes, select: one('circle', 'free', 'box'), fps: one('max', '60'), showFps: yes, speed: one(.75, 1, 1.4), quality: one('auto', '1', '.6'), buzz: yes, updates: yes };
   function settings(s) { const o = {}; if (s && typeof s === 'object') for (const k in SET) { const v = SET[k](s[k]); if (v !== undefined) o[k] = v; } return o; }
   const id = v => /^[a-z0-9]{4,24}$/.test(v) ? v : newId();
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);

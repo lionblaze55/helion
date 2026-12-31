@@ -37,8 +37,12 @@ Esc lets go.
 
 ## Suns
 
-Tap a sun to choose who it belongs to, its size, level and path, and how many birds it starts with. It can also sleep half the
+Tap a sun to choose who it belongs to, its size and level, and how many birds it starts with. It can also sleep half the
 time, or circle a point.
+
+To make a sun that is already upgraded, choose a **Path** and then how far along it is: I, II or III, as far as its size allows. Each step makes
+it a level bigger, as in a match. An unlit sun can be upgraded too. It keeps its path for whoever lights it first, who can carry on from there
+or collapse it.
 
 ## Titans
 

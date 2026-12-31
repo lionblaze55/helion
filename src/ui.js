@@ -1,5 +1,5 @@
 /* ui.js - menus, touch and mouse controls, the in-match display, saved progress. */
-const VERSION = '3.8.0';   // the app and the release take their version from here
+const VERSION = '3.9.0';   // the app and the release take their version from here
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // Line icons, 24 x 24.
@@ -25,7 +25,7 @@ const MEDAL_NEED = [0, 4, 12, 24, 40, 64];   // medals that unlock each wing sha
 
 // ---- saved things ------------------------------------------------------------------
 const Save = (() => {
-  const base = { name: '', color: 0, wing: 0, music: .7, sfx: .8, counts: true, select: 'box', ctl: 2, fps: 'max', showFps: false, rung: 1, speed: 1, quality: 'auto', buzz: true, updates: true, checked: 0, maps: [], done: {}, bonus: 0, run: null, best: 0, token: Math.random().toString(36).slice(2) + Date.now().toString(36), sky: { map: 'compass', bots: [1, null, null], mode: 'conquest', birds: 2500 } };
+  const base = { name: '', color: 0, wing: 0, music: .7, sfx: .8, counts: true, emblems: true, select: 'box', ctl: 2, fps: 'max', showFps: false, rung: 1, speed: 1, quality: 'auto', buzz: true, updates: true, checked: 0, maps: [], done: {}, bonus: 0, run: null, best: 0, token: Math.random().toString(36).slice(2) + Date.now().toString(36), sky: { map: 'compass', bots: [1, null, null], mode: 'conquest', birds: 2500 } };
   const d = { ...base, n: 0 };                       // n counts saves, so the newest copy can be told apart
   function tidy() { for (const k of Object.keys(d.done)) if (/^\d-\d$/.test(k)) { const id = Campaign.OLD[+k[0] * 4 + +k[2]]; if (id) d.done[id] = (d.done[id] || 0) | d.done[k]; delete d.done[k]; } }
   const take = t => { try { const o = JSON.parse(t || 'null'); if (o && (o.n || 0) >= d.n) { if (!o.ctl && o.select === 'free') delete o.select;      // before 3.1 the loop was what everyone started with; now it is the square
@@ -198,7 +198,7 @@ const SCREENS = {
     }).join('')}</div><section class="stack foot"><h3>Shapes for your birds</h3><p class="note">Medals unlock them. Titans in Migration and online matches earn medals too.</p>${wingRow()}</section></div></div>`, 'campaign');
   },
   brief(k) {
-    const l = LEVELS[lvIndex(k)]; if (!l) return; const hz = [l.map.fog && 'Darkness', l.map.wells && 'Gravity wells', l.map.suns.some(s => s.storm) && 'Storm stars', l.map.reefs && 'Reefs', l.map.waves && 'Wild flocks', l.map.suns.some(s => s.tide) && 'Sleeping suns', l.map.gates && 'Gates', l.map.currents && 'Currents', l.map.comets && 'Comets'].filter(Boolean);
+    const l = LEVELS[lvIndex(k)]; if (!l) return; const hz = [l.map.fog && 'Darkness', l.map.wells && 'Gravity wells', l.map.suns.some(s => s.storm) && 'Storm stars', l.map.reefs && 'Reefs', l.map.waves && 'Wild flocks', l.map.suns.some(s => s.tide) && 'Sleeping suns', l.map.gates && 'Gates', l.map.suns.some(s => s.a && !s.titan) && 'Upgraded suns', l.map.currents && 'Currents', l.map.comets && 'Comets'].filter(Boolean);
     open(`<div class="screen modal"><div class="panel wide">${bar(esc(l.name), 'campaign', `<button class="btn go" data-do="level" data-k="${k}">Start</button>`)}<div class="split"><canvas class="prev" id="prev" style="background-image:url(${Gfx.thumb(l.sky)})"></canvas><div class="stack"><p class="goal">${esc(Campaign.goalText(l))}</p><p>${esc(l.tip)}</p>${medalList(D.done[k] || 0, l.par)}<p class="note">${[l.chap, ...hz].join(', ')}</p></div></div></div></div>`, 'brief');
     const seats = dress(Campaign.seats(l)); preview($('prev'), l.map, seats.map(q => Gfx.HEX[q.color]), l.goal);
   },
@@ -224,7 +224,7 @@ const SCREENS = {
     open(`<div class="screen solid"><div class="wrap">${bar('Settings', back)}<div class="two">
     <section class="list"><h3>You</h3>${field('Your name', `<input type="text" id="name" maxlength="14" value="${esc(D.name)}" placeholder="Player" autocomplete="off">`)}${line('Your colour', swatches('color', D.color))}${line('Your birds', wingRow())}
     <h3>Sound</h3>${sound('music', 'Music')}${sound('sfx', 'Effects')}${onoff('Vibration', 'vibe', D.buzz)}</section>
-    <section class="list"><h3>Match</h3>${line('Select with', choose('select', [['box', 'Square'], ['circle', 'Circle'], ['free', 'Loop']], D.select))}${line('Solo speed', choose('speed', SPEEDS, D.speed))}${onoff('Bird counts', 'counts', D.counts)}
+    <section class="list"><h3>Match</h3>${line('Select with', choose('select', [['box', 'Square'], ['circle', 'Circle'], ['free', 'Loop']], D.select))}${line('Solo speed', choose('speed', SPEEDS, D.speed))}${onoff('Bird counts', 'counts', D.counts)}${onoff('Path emblems', 'emblems', D.emblems)}
     <h3>Picture</h3>${line('Graphics', choose('quality', [['auto', 'Auto'], ['1', 'High'], ['.6', 'Low']], D.quality))}${line('Frame rate', choose('fps', [['max', 'Highest'], ['60', '60']], D.fps === '60' ? '60' : 'max'))}${onoff('Show frame rate', 'showfps', D.showFps)}</section>
     ${from === 'pause' ? '' : `<section class="stack"><h3>Move to another device</h3><p class="note">Settings alone, or everything: settings, medals, journey and maps.</p><div class="row"><button class="btn" data-do="export1">Export settings</button><button class="btn" data-do="export2">Export everything</button><button class="btn" data-do="import" data-from="settings">Import</button></div></section>
     <section class="stack"><h3>Version ${VERSION}</h3>${Updates.available() ? onoff('Look for updates when the game opens', 'updauto', D.updates) : ''}<div class="row">${Updates.available() ? '<button class="btn" data-do="updcheck">Check now</button>' : ''}<button class="btn bad" data-do="wipe" id="wipe">Reset progress</button></div></section>`}</div></div></div>`, 'settings');
@@ -379,7 +379,7 @@ const ACT = {
   vquit() { D.run.lanterns--; D.run.tries++; Save.put(); show('voyage'); }, vend(b, el) { if (el.dataset.sure) { D.run.lanterns = 0; Save.put(); show('voyage'); } else { el.dataset.sure = 1; el.textContent = 'Tap again to end it here'; } },
   color(b) { D.color = +b.v; Save.put(); press2(b); }, wing(b) { D.wing = +b.v; Save.put(); press2(b); }, speed(b) { D.speed = +b.v; Save.put(); press2(b); if (match && match.role === 'solo') { match.speed = D.speed; beatLen = BEAT / TPS / D.speed; } },
   fps(b) { D.fps = b.v; Save.put(); press2(b); applyQuality(); }, showfps(b) { D.showFps = !!b.v; $('fps').hidden = !D.showFps; Save.put(); press2(b); },
-  quality(b) { D.quality = b.v; Save.put(); press2(b); applyQuality(); }, select(b) { D.select = b.v; Save.put(); press2(b); }, counts(b) { D.counts = !!b.v; Save.put(); press2(b); }, vibe(b) { D.buzz = !!b.v; Save.put(); press2(b); }, wipe(b, el) { if (el.dataset.sure) { Save.wipe(); show('settings'); note('Progress reset'); } else { el.dataset.sure = 1; el.textContent = 'Tap again to erase all medals'; } },
+  quality(b) { D.quality = b.v; Save.put(); press2(b); applyQuality(); }, select(b) { D.select = b.v; Save.put(); press2(b); }, counts(b) { D.counts = !!b.v; Save.put(); press2(b); }, emblems(b) { D.emblems = !!b.v; Save.put(); press2(b); }, vibe(b) { D.buzz = !!b.v; Save.put(); press2(b); }, wipe(b, el) { if (el.dataset.sure) { Save.wipe(); show('settings'); note('Progress reset'); } else { el.dataset.sure = 1; el.textContent = 'Tap again to erase all medals'; } },
 };
 Object.assign(SCREENS, Workshop.screens); Object.assign(ACT, Workshop.acts, Updates.acts);
 /** A short message that is not part of a match. */
@@ -633,7 +633,7 @@ function frame(t) {
   if (raw < .1 && Math.abs(raw - n * beat) < beat * .35) { drift += raw - n * beat; const pay = drift * .1; drift -= pay; dt = n * beat + pay; } else drift = 0;
   if (!ticker || !document.hidden) m.update(dt); owed = m.paused ? 0 : Math.min(.25, owed + dt); const rest = restFor(m, t);
   if (t - drawnAt >= rest) {
-    view.alpha = m.paused ? 1 : m.alpha; view.beat = Math.exp(-(performance.now() - beatAt) / 190); view.raw = rest ? 0 : raw; overlays(); setLabels();
+    view.alpha = m.paused ? 1 : m.alpha; view.beat = Math.exp(-(performance.now() - beatAt) / 190); view.raw = rest ? 0 : raw; view.emblems = D.emblems; overlays(); setLabels();
     Gfx.draw(m.sim, view, owed); owed = 0; drawnAt = t; if (ringSun >= 0) placeRing();
   }
   if (t - hudT > 250) { hudT = t; if (match) hud(); if (D.showFps) $('fps').textContent = Gfx.stats; }

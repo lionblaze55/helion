@@ -4,7 +4,7 @@
  *   { name, w, h, suns:[...], figs:[{n,s:[sun numbers]}],
  *     gates:[[x1,y1,x2,y2]], wells:[{x,y}], currents:[{x1,y1,x2,y2,w}],
  *     comets:[{x1,y1,x2,y2,first,every,last,bow}] }   (times in beats)
- * A sun: { x, y, z:size 1-3, o:owner, n:starting birds, l:level, a:path it starts on,
+ * A sun: { x, y, z:size 1-3, o:owner, n:starting birds, l:level, a:path it starts on, u:how many steps of it,
  *          orb:{x,y,r,a,w} to circle a point (a in turns, w in turns/second),
  *          storm:beats between rings, off:beat it starts on, reach:how far they go,
  *          tide:{p,o} awake for half of every p beats, starting o beats in,
@@ -70,7 +70,7 @@ const Maps = (() => {
         m.figs.push({ n: 'The Wheel', s });
       }) },
     { id: 'rivers', sky: 2, name: 'Rivers', note: 'Currents hurry flocks to the middle', make: n => build(n, 'Rivers',
-      [[0, 1, 3, 'h', home], [-.5, .98, 1, 'h'], [.52, .95, 2, 'h'], [-.5, .5, 1, 'm'], [.5, .5, 1, 'm']], [{ z: 3, a: 1 }], (m, S) => {
+      [[0, 1, 3, 'h', home], [-.5, .98, 1, 'h'], [.52, .95, 2, 'h'], [-.5, .5, 1, 'm'], [.5, .5, 1, 'm']], [{ z: 3 }], (m, S) => {
         m.currents = []; for (let k = 0; k < n; k++) { const a = S.place(k, 0, .84), b = S.place(k, 0, .22); m.currents.push({ x1: a[0], y1: a[1], x2: b[0], y2: b[1], w: 34 }); }
       }) },
     { id: 'storm', sky: 4, name: 'Storm crown', note: 'Cross between the rings, race for the comet', make: n => build(n, 'Storm crown',
@@ -103,7 +103,7 @@ const Maps = (() => {
     for (let tries = 0; tries < 400 && list.length <= want; tries++) {
       const t = R() * 2 - 1, r = .32 + R() * .75; if (!clear(t, r, 150)) continue;
       add(t, r); const near = r > .72 && Math.abs(t) < .75 && mine < 2; if (near) mine++;
-      list.push([t, r, near ? 1 + (R() < .4 ? 1 : 0) : 1 + Math.floor(R() * 2.3), near ? 'h' : r < .7 ? 'm' : '', R() < .12 ? { a: 1 + Math.floor(R() * 4) } : null]);
+      list.push([t, r, near ? 1 + (R() < .4 ? 1 : 0) : 1 + Math.floor(R() * 2.3), near ? 'h' : r < .7 ? 'm' : '', null]); if (R() < .12) R();      // keeps the skies of seeds people already know
     }
     const kind = bare ? 3 : Math.floor(R() * 4);
     return build(n, 'Random sky', list, kind === 0 ? [] : kind === 1 ? [{ storm: 13 + Math.floor(R() * 5) }] : [{ z: 3, tag: 1 }], (m, S2) => {
