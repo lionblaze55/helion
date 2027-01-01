@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Troubleshooting - Helion wiki</title>
+<meta name="description" content="A free, open-source real-time strategy game for Android and the browser. Send flocks of light-birds from sun to sun, alone or with up to four people.">
+<meta name="theme-color" content="#070d17">
+<meta name="color-scheme" content="dark">
+<meta property="og:title" content="Troubleshooting - Helion wiki">
+<meta property="og:description" content="A free, open-source real-time strategy game for Android and the browser. Send flocks of light-birds from sun to sun, alone or with up to four people.">
+<meta property="og:image" content="https://joshfaber.com/helion/assets/shots/card.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../assets/icon.png" type="image/png">
+<link rel="stylesheet" href="../assets/style.css">
+
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="../index.html"><img src="../assets/icon.png" alt="" width="32" height="32"><span>Helion</span></a>
+    <nav class="top-nav" aria-label="Main">
+      <a href="../play/index.html">Play</a>
+      <a href="../wiki/index.html" aria-current="page">Wiki</a>
+      <a href="../changelog.html">Changelog</a>
+      <a href="../download.html">Download</a>
+      <a class="gh" href="https://github.com/lionblaze55/helion" aria-label="Source code on GitHub"><svg viewBox="0 0 16 16" width="19" height="19" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    </nav>
+  </div>
+</header>
+<main>
+
+<div class="wrap wiki">
+  <nav class="wiki-nav" aria-label="Wiki pages">
+    <p class="nav-head">Playing</p>
+    <a href="index.html">Overview</a>
+<a href="Getting-started.html">Getting started</a>
+<a href="How-to-play.html">How to play</a>
+<a href="Single-player.html">Campaign and Migration</a>
+<a href="Multiplayer.html">Multiplayer</a>
+<a href="Map-editor.html">Map editor</a>
+<a href="Files.html">Files and backups</a>
+<a href="Troubleshooting.html" aria-current="page">Troubleshooting</a>
+<p class="nav-head">For developers</p><a href="Architecture.html">Architecture</a>
+<a href="Modding.html">Changing the game</a>
+<a href="File-format.html">File format</a>
+<a href="Music.html">Music</a>
+<a href="Building-and-testing.html">Building and testing</a>
+<a href="Releasing.html">Releasing</a>
+  </nav>
+  <article class="prose">
+    <h1 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">#</a></h1>
+<h2 id="the-game-stutters">The game stutters<a class="headerlink" href="#the-game-stutters" title="Permanent link">#</a></h2>
+<p>It lowers its own resolution until it keeps up, which can take a few seconds the first time. If it is still not smooth, set <strong>Graphics</strong> to
+Low in Settings. <strong>Show frame rate</strong> tells you what it is doing.</p>
+<p>If the phone gets warm, set <strong>Frame rate</strong> to 60.</p>
+<h2 id="no-sound-in-a-browser">No sound in a browser<a class="headerlink" href="#no-sound-in-a-browser" title="Permanent link">#</a></h2>
+<p>Browsers only allow sound after the first tap or key press. On an iPhone, also check the silent switch.</p>
+<h2 id="i-cant-join-a-room">I can't join a room<a class="headerlink" href="#i-cant-join-a-room" title="Permanent link">#</a></h2>
+<ul>
+<li>Codes are five letters, with no vowels.</li>
+<li>Both players need the same version.</li>
+<li>Some work, school and mobile networks block direct connections. Try another network, or play on the same Wi-Fi with
+  <a href="Multiplayer.html#lan">LAN</a>.</li>
+</ul>
+<h2 id="the-phone-hosting-a-lan-game-isnt-in-the-list">The phone hosting a LAN game isn't in the list<a class="headerlink" href="#the-phone-hosting-a-lan-game-isnt-in-the-list" title="Permanent link">#</a></h2>
+<ul>
+<li>Both have to be on the same Wi-Fi. Guest networks often keep devices apart, and a hotspot on one of the phones gets around that.</li>
+<li>Type the address shown on the host's screen instead.</li>
+</ul>
+<h2 id="the-update-doesnt-install">The update doesn't install<a class="headerlink" href="#the-update-doesnt-install" title="Permanent link">#</a></h2>
+<p>Android has to allow Helion to install apps. It asks the first time. If you said no, look for <strong>Install unknown apps</strong> in Android's
+settings. You can always download the APK from the <a href="https://joshfaber.com/helion/download.html">download page</a> and install it by hand. It keeps
+your progress.</p>
+<p>If Android says the app conflicts with an existing one, the installed copy was signed with another key, for example one you built
+yourself. Export a backup, uninstall it and install the release.</p>
+<h2 id="an-imported-file-is-refused">An imported file is refused<a class="headerlink" href="#an-imported-file-is-refused" title="Permanent link">#</a></h2>
+<p>It is not a Helion file, or it was made by a newer version. If you copied it as text, make sure the whole text came along, from the first <code>{</code> to
+the last <code>}</code>.</p>
+<h2 id="something-else">Something else<a class="headerlink" href="#something-else" title="Permanent link">#</a></h2>
+<p><a href="https://github.com/lionblaze55/helion/issues">Open an issue</a> and say which version you have. It is at the bottom of Settings.</p>
+    <p class="edit"><a href="https://github.com/lionblaze55/helion/edit/main/docs/Troubleshooting.md">Edit this page on GitHub</a></p>
+  </article>
+</div>
+</main>
+<footer class="foot">
+  <div class="wrap foot-row">
+    <p>Helion is free software under the <a href="https://github.com/lionblaze55/helion/blob/main/LICENSE">GPL-3.0</a>. By <a href="https://joshfaber.com/">Joshua Faber</a>.</p>
+    <p><a href="https://github.com/lionblaze55/helion">Source</a> · <a href="https://github.com/lionblaze55/helion/issues">Report a bug</a> · <a href="../privacy.html">Privacy</a> · <a href="../licenses.html">Licenses</a> · <a href="https://ko-fi.com/lionblaze55">Support on Ko-fi</a></p>
+  </div>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

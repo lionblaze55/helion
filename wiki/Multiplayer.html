@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multiplayer - Helion wiki</title>
+<meta name="description" content="A free, open-source real-time strategy game for Android and the browser. Send flocks of light-birds from sun to sun, alone or with up to four people.">
+<meta name="theme-color" content="#070d17">
+<meta name="color-scheme" content="dark">
+<meta property="og:title" content="Multiplayer - Helion wiki">
+<meta property="og:description" content="A free, open-source real-time strategy game for Android and the browser. Send flocks of light-birds from sun to sun, alone or with up to four people.">
+<meta property="og:image" content="https://joshfaber.com/helion/assets/shots/card.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../assets/icon.png" type="image/png">
+<link rel="stylesheet" href="../assets/style.css">
+
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="../index.html"><img src="../assets/icon.png" alt="" width="32" height="32"><span>Helion</span></a>
+    <nav class="top-nav" aria-label="Main">
+      <a href="../play/index.html">Play</a>
+      <a href="../wiki/index.html" aria-current="page">Wiki</a>
+      <a href="../changelog.html">Changelog</a>
+      <a href="../download.html">Download</a>
+      <a class="gh" href="https://github.com/lionblaze55/helion" aria-label="Source code on GitHub"><svg viewBox="0 0 16 16" width="19" height="19" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    </nav>
+  </div>
+</header>
+<main>
+
+<div class="wrap wiki">
+  <nav class="wiki-nav" aria-label="Wiki pages">
+    <p class="nav-head">Playing</p>
+    <a href="index.html">Overview</a>
+<a href="Getting-started.html">Getting started</a>
+<a href="How-to-play.html">How to play</a>
+<a href="Single-player.html">Campaign and Migration</a>
+<a href="Multiplayer.html" aria-current="page">Multiplayer</a>
+<a href="Map-editor.html">Map editor</a>
+<a href="Files.html">Files and backups</a>
+<a href="Troubleshooting.html">Troubleshooting</a>
+<p class="nav-head">For developers</p><a href="Architecture.html">Architecture</a>
+<a href="Modding.html">Changing the game</a>
+<a href="File-format.html">File format</a>
+<a href="Music.html">Music</a>
+<a href="Building-and-testing.html">Building and testing</a>
+<a href="Releasing.html">Releasing</a>
+  </nav>
+  <article class="prose">
+    <h1 id="multiplayer">Multiplayer<a class="headerlink" href="#multiplayer" title="Permanent link">#</a></h1>
+<p>Up to four people can play together, and bots can fill any free seat. Phones and browsers can be in the same match.</p>
+<h2 id="room-codes">Room codes<a class="headerlink" href="#room-codes" title="Permanent link">#</a></h2>
+<ol>
+<li>One person taps <strong>Multiplayer</strong>, then <strong>Open a room</strong>, and shares the five letters.</li>
+<li>Everyone else types the code and taps <strong>Join</strong>.</li>
+<li>When everyone is ready, the host starts the match.</li>
+</ol>
+<p>In a browser the host can also copy an invite link. Opening it goes straight into the room.</p>
+<p>A public PeerJS server introduces the players to each other. The match itself goes directly between the devices.</p>
+<h2 id="lan">LAN<a class="headerlink" href="#lan" title="Permanent link">#</a></h2>
+<p>One phone hosts, in the Android app, over Wi-Fi or its own hotspot. No internet is needed.</p>
+<ul>
+<li>Other phones with the app see the game in their list.</li>
+<li>Anything with a browser can open the address on the host's screen, such as <code>http://192.168.1.20:8787</code>.</li>
+</ul>
+<h2 id="match-options">Match options<a class="headerlink" href="#match-options" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Map</td>
+<td>ten built-in maps, one of them random, and any of <a href="Map-editor.html">your own</a></td>
+</tr>
+<tr>
+<td>To win</td>
+<td>Conquest: be the last with suns. Dominion: hold the most suns for longest</td>
+</tr>
+<tr>
+<td>Birds per player</td>
+<td>up to 1000, 2500 or 5000</td>
+</tr>
+<tr>
+<td>Teams</td>
+<td>free for all, or two sides</td>
+</tr>
+<tr>
+<td>Speed</td>
+<td>Calm, Normal or Fast</td>
+</tr>
+<tr>
+<td>Constellations</td>
+<td>off: no dotted lines and no bonus</td>
+</tr>
+<tr>
+<td>Paths</td>
+<td>off: suns just grow, and there is no Brood, Ward, Gale or Anvil</td>
+</tr>
+<tr>
+<td>Gust, Veil, Flare</td>
+<td>each can be off by itself. The bar shows only the ones you play with</td>
+</tr>
+</tbody>
+</table>
+<p>Turn all of the last five off for a plain match of flocks and suns.</p>
+<p>When the host picks one of their own maps it is sent to everyone. Guests can tap <strong>Keep this map</strong> to save a copy.</p>
+<h2 id="losing-the-connection">Losing the connection<a class="headerlink" href="#losing-the-connection" title="Permanent link">#</a></h2>
+<p>If someone drops out, a bot plays for them until they are back. Their game tries to reconnect by itself. If the host leaves, everyone
+else can finish the match against bots.</p>
+<h2 id="same-version">Same version<a class="headerlink" href="#same-version" title="Permanent link">#</a></h2>
+<p>Everyone needs the same version of the game. If a guest is turned away for that reason, update both sides.</p>
+    <p class="edit"><a href="https://github.com/lionblaze55/helion/edit/main/docs/Multiplayer.md">Edit this page on GitHub</a></p>
+  </article>
+</div>
+</main>
+<footer class="foot">
+  <div class="wrap foot-row">
+    <p>Helion is free software under the <a href="https://github.com/lionblaze55/helion/blob/main/LICENSE">GPL-3.0</a>. By <a href="https://joshfaber.com/">Joshua Faber</a>.</p>
+    <p><a href="https://github.com/lionblaze55/helion">Source</a> · <a href="https://github.com/lionblaze55/helion/issues">Report a bug</a> · <a href="../privacy.html">Privacy</a> · <a href="../licenses.html">Licenses</a> · <a href="https://ko-fi.com/lionblaze55">Support on Ko-fi</a></p>
+  </div>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

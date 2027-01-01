@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture - Helion wiki</title>
+<meta name="description" content="A free, open-source real-time strategy game for Android and the browser. Send flocks of light-birds from sun to sun, alone or with up to four people.">
+<meta name="theme-color" content="#070d17">
+<meta name="color-scheme" content="dark">
+<meta property="og:title" content="Architecture - Helion wiki">
+<meta property="og:description" content="A free, open-source real-time strategy game for Android and the browser. Send flocks of light-birds from sun to sun, alone or with up to four people.">
+<meta property="og:image" content="https://joshfaber.com/helion/assets/shots/card.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../assets/icon.png" type="image/png">
+<link rel="stylesheet" href="../assets/style.css">
+
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="../index.html"><img src="../assets/icon.png" alt="" width="32" height="32"><span>Helion</span></a>
+    <nav class="top-nav" aria-label="Main">
+      <a href="../play/index.html">Play</a>
+      <a href="../wiki/index.html" aria-current="page">Wiki</a>
+      <a href="../changelog.html">Changelog</a>
+      <a href="../download.html">Download</a>
+      <a class="gh" href="https://github.com/lionblaze55/helion" aria-label="Source code on GitHub"><svg viewBox="0 0 16 16" width="19" height="19" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    </nav>
+  </div>
+</header>
+<main>
+
+<div class="wrap wiki">
+  <nav class="wiki-nav" aria-label="Wiki pages">
+    <p class="nav-head">Playing</p>
+    <a href="index.html">Overview</a>
+<a href="Getting-started.html">Getting started</a>
+<a href="How-to-play.html">How to play</a>
+<a href="Single-player.html">Campaign and Migration</a>
+<a href="Multiplayer.html">Multiplayer</a>
+<a href="Map-editor.html">Map editor</a>
+<a href="Files.html">Files and backups</a>
+<a href="Troubleshooting.html">Troubleshooting</a>
+<p class="nav-head">For developers</p><a href="Architecture.html" aria-current="page">Architecture</a>
+<a href="Modding.html">Changing the game</a>
+<a href="File-format.html">File format</a>
+<a href="Music.html">Music</a>
+<a href="Building-and-testing.html">Building and testing</a>
+<a href="Releasing.html">Releasing</a>
+  </nav>
+  <article class="prose">
+    <h1 id="architecture">Architecture<a class="headerlink" href="#architecture" title="Permanent link">#</a></h1>
+<p>Helion is one web page. <code>build.py</code> packs the JavaScript, styles, fonts and music into a single <code>index.html</code>, and the Android app is
+a full-screen WebView around that same file. There is no framework and no bundler: the files in <code>src/</code> are joined in order and share
+one scope.</p>
+<h2 id="the-files">The files<a class="headerlink" href="#the-files" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>src/sim.js</code></td>
+<td>The rules. All balance numbers are in <code>RULES</code> at the top</td>
+</tr>
+<tr>
+<td><code>src/maps.js</code></td>
+<td>Built-in versus maps, random maps, and the map format</td>
+</tr>
+<tr>
+<td><code>src/campaign.js</code></td>
+<td>The 48 campaign levels</td>
+</tr>
+<tr>
+<td><code>src/voyage.js</code></td>
+<td>Migration: stops, rivals and boons</td>
+</tr>
+<tr>
+<td><code>src/bots.js</code></td>
+<td>Computer players</td>
+</tr>
+<tr>
+<td><code>src/files.js</code></td>
+<td>Reads, checks and writes exported files</td>
+</tr>
+<tr>
+<td><code>src/net.js</code></td>
+<td>Room codes and LAN connections</td>
+</tr>
+<tr>
+<td><code>src/match.js</code></td>
+<td>Runs a match, keeps devices in step, and the lobby</td>
+</tr>
+<tr>
+<td><code>src/snd.js</code></td>
+<td>Plays the music and makes the sound effects</td>
+</tr>
+<tr>
+<td><code>src/skies.js</code></td>
+<td>The nine backdrops</td>
+</tr>
+<tr>
+<td><code>src/gfx.js</code></td>
+<td>Drawing, in WebGL 2</td>
+</tr>
+<tr>
+<td><code>src/workshop.js</code></td>
+<td>Your own maps: library, import and export</td>
+</tr>
+<tr>
+<td><code>src/editor.js</code></td>
+<td>The map editor</td>
+</tr>
+<tr>
+<td><code>src/updates.js</code></td>
+<td>The update popup (Android only)</td>
+</tr>
+<tr>
+<td><code>src/tutorial.js</code></td>
+<td>The five lessons: their maps, steps, and the hand that shows each move</td>
+</tr>
+<tr>
+<td><code>src/ui.js</code></td>
+<td>Menus, controls, the in-match display and saving</td>
+</tr>
+<tr>
+<td><code>tools/music.py</code></td>
+<td>Composes the soundtrack into <code>audio/</code></td>
+</tr>
+<tr>
+<td><code>android/</code></td>
+<td>The app</td>
+</tr>
+</tbody>
+</table>
+<p><code>FILES</code> in <code>build.py</code> is the order they are joined in. A file can use what is defined before it straight away, and what comes later once
+the game is running.</p>
+<h2 id="a-match">A match<a class="headerlink" href="#a-match" title="Permanent link">#</a></h2>
+<p><code>Sim</code> holds the whole state of a match and moves it forward one tick at a time, 30 ticks a second. It knows nothing about drawing, sound or
+the network. It takes orders such as <code>[0, 'go', [2, 5], 7, 0.5]</code> (player 0 sends half the birds of suns 2 and 5 to sun 7) and leaves a list
+of what happened in <code>sim.ev</code>.</p>
+<p>Every bird has a number, <code>sim.id</code>, that it keeps for life. The controls send <code>[0, 'move', birds, 7]</code>, where <code>birds</code> is a list of those numbers
+packed into a short string by <code>Sim.pack</code>. Bots use <code>'go'</code>, which works on whole suns.</p>
+<p><code>Match</code> feeds it. <code>ui.js</code> turns touches into orders and events into sounds and messages. <code>gfx.js</code> reads the sim every frame and draws it,
+smoothing between ticks. It never changes it.</p>
+<h2 id="multiplayer">Multiplayer<a class="headerlink" href="#multiplayer" title="Permanent link">#</a></h2>
+<p>Every device runs its own copy of the same sim, and only orders are sent around. The host collects everyone's orders into turns of three
+ticks and sends each turn out.</p>
+<p>That only works if every copy gets exactly the same result, so <code>sim.js</code> has rules of its own:</p>
+<ul>
+<li>only <code>+ - * /</code>, <code>Math.sqrt</code>, <code>floor</code>, <code>abs</code>, <code>min</code>, <code>max</code> and <code>imul</code>. <code>Math.sin</code> and friends differ slightly between browsers, so use <code>dsin</code> and <code>dcos</code></li>
+<li>randomness only through <code>this.rnd()</code></li>
+<li>no dates, no <code>Math.random</code>, nothing read from outside</li>
+</ul>
+<p>Every 20 turns the host adds a checksum. A device that disagrees asks for a full copy and carries on from there. <code>test/sync.js</code> plays four copies
+over a bad network and checks that they stay identical.</p>
+<p>If you change the rules or a message, raise <code>VERSION</code> in <code>net.js</code>, so different versions refuse each other instead of drifting apart.</p>
+<p><strong>Rooms</strong> use WebRTC through PeerJS. The public server at 0.peerjs.com introduces the players. To use your own, set
+<code>window.HELION_PEER = { host, port, path, secure }</code> before the game script.</p>
+<p><strong>LAN</strong> uses <code>LanServer.kt</code> in the app: a small web server on port 8787 that serves the game itself and a WebSocket. <code>Beacon.kt</code> announces it on
+UDP port 8788.</p>
+<h2 id="drawing">Drawing<a class="headerlink" href="#drawing" title="Permanent link">#</a></h2>
+<p>Each frame goes from back to front: the painted sky (once per match, into a texture), glowing dust that birds leave behind, map
+furniture, suns, birds, effects, then bloom. Birds and shapes are drawn as instances, one draw call per kind.</p>
+<p>Dust, haze and glow are blurs, so on a fast screen they are only made 60 times a second, taking turns (<code>takeTurns</code>). Suns' light and the rays
+of a capture are drawn into the haze, at a quarter of the size. The loops over birds and sparks write straight into the buffers and make no objects.</p>
+<p><code>RUNGS</code> and <code>pace</code> keep it smooth. If a device cannot keep up, the resolution drops step by step, and climbs again when there is room. The few longest frames of every measurement are ignored, so one hitch changes nothing. If even the lightest picture is too slow, every second refresh is drawn, and the full rate is tried again later. In the app, <code>Native.rate()</code> tells whether Android has slowed the screen itself; then the picture is left alone.</p>
+<p>Drawing takes nearly all the power, so <code>restFor</code> in <code>src/ui.js</code> decides how often it is worth it. Out of sight the sound sleeps, the search for LAN
+games stops, and the app stops the whole page (<code>onStop</code> in <code>MainActivity.kt</code>) unless <code>Native.inRoom</code> says others need it. A forgotten room closes after
+five minutes.</p>
+<p>The app must not declare <code>appCategory="game"</code>: from Android 15 on, that can hold it at 60 frames a second.</p>
+<h2 id="saving">Saving<a class="headerlink" href="#saving" title="Permanent link">#</a></h2>
+<p>Everything is one JSON object, <code>Save.d</code>. Browsers can hold back writes to <code>localStorage</code> for a while, so each save also goes to IndexedDB, or in the
+app to its own preferences, which write at once. A counter tells which copy is newest.</p>
+<h2 id="the-android-app">The Android app<a class="headerlink" href="#the-android-app" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MainActivity.kt</code></td>
+<td>Shows the page, and everything it can call as <code>window.Native</code>: LAN, files, clipboard, updates</td>
+</tr>
+<tr>
+<td><code>LanServer.kt</code>, <code>Beacon.kt</code></td>
+<td>Hosting and finding LAN games</td>
+</tr>
+<tr>
+<td><code>AppUpdater.kt</code></td>
+<td>Finds, downloads and installs releases</td>
+</tr>
+</tbody>
+</table>
+<p>Kotlin answers through one function in the page, <code>HELION_native(what, id, data)</code>. Other files listen with <code>Net.on(what, fn)</code>.
+The app uses no libraries, not even AndroidX.</p>
+    <p class="edit"><a href="https://github.com/lionblaze55/helion/edit/main/docs/Architecture.md">Edit this page on GitHub</a></p>
+  </article>
+</div>
+</main>
+<footer class="foot">
+  <div class="wrap foot-row">
+    <p>Helion is free software under the <a href="https://github.com/lionblaze55/helion/blob/main/LICENSE">GPL-3.0</a>. By <a href="https://joshfaber.com/">Joshua Faber</a>.</p>
+    <p><a href="https://github.com/lionblaze55/helion">Source</a> · <a href="https://github.com/lionblaze55/helion/issues">Report a bug</a> · <a href="../privacy.html">Privacy</a> · <a href="../licenses.html">Licenses</a> · <a href="https://ko-fi.com/lionblaze55">Support on Ko-fi</a></p>
+  </div>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

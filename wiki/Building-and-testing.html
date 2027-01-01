@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Building and testing - Helion wiki</title>
+<meta name="description" content="A free, open-source real-time strategy game for Android and the browser. Send flocks of light-birds from sun to sun, alone or with up to four people.">
+<meta name="theme-color" content="#070d17">
+<meta name="color-scheme" content="dark">
+<meta property="og:title" content="Building and testing - Helion wiki">
+<meta property="og:description" content="A free, open-source real-time strategy game for Android and the browser. Send flocks of light-birds from sun to sun, alone or with up to four people.">
+<meta property="og:image" content="https://joshfaber.com/helion/assets/shots/card.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../assets/icon.png" type="image/png">
+<link rel="stylesheet" href="../assets/style.css">
+
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="../index.html"><img src="../assets/icon.png" alt="" width="32" height="32"><span>Helion</span></a>
+    <nav class="top-nav" aria-label="Main">
+      <a href="../play/index.html">Play</a>
+      <a href="../wiki/index.html" aria-current="page">Wiki</a>
+      <a href="../changelog.html">Changelog</a>
+      <a href="../download.html">Download</a>
+      <a class="gh" href="https://github.com/lionblaze55/helion" aria-label="Source code on GitHub"><svg viewBox="0 0 16 16" width="19" height="19" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    </nav>
+  </div>
+</header>
+<main>
+
+<div class="wrap wiki">
+  <nav class="wiki-nav" aria-label="Wiki pages">
+    <p class="nav-head">Playing</p>
+    <a href="index.html">Overview</a>
+<a href="Getting-started.html">Getting started</a>
+<a href="How-to-play.html">How to play</a>
+<a href="Single-player.html">Campaign and Migration</a>
+<a href="Multiplayer.html">Multiplayer</a>
+<a href="Map-editor.html">Map editor</a>
+<a href="Files.html">Files and backups</a>
+<a href="Troubleshooting.html">Troubleshooting</a>
+<p class="nav-head">For developers</p><a href="Architecture.html">Architecture</a>
+<a href="Modding.html">Changing the game</a>
+<a href="File-format.html">File format</a>
+<a href="Music.html">Music</a>
+<a href="Building-and-testing.html" aria-current="page">Building and testing</a>
+<a href="Releasing.html">Releasing</a>
+  </nav>
+  <article class="prose">
+    <h1 id="building-and-testing">Building and testing<a class="headerlink" href="#building-and-testing" title="Permanent link">#</a></h1>
+<h2 id="the-game">The game<a class="headerlink" href="#the-game" title="Permanent link">#</a></h2>
+<p>Python 3 is all you need.</p>
+<pre><code>python3 build.py             # writes dist/index.html
+</code></pre>
+<p>Open <code>dist/index.html</code> in a browser. Rooms and LAN games work from the file too.</p>
+<h2 id="the-android-app">The Android app<a class="headerlink" href="#the-android-app" title="Permanent link">#</a></h2>
+<p>Needs JDK 17 and the Android SDK (platform 35).</p>
+<pre><code>python3 build.py
+cd android
+./gradlew assembleDebug      # app/build/outputs/apk/debug/
+</code></pre>
+<p>The version comes from <code>VERSION</code> in <code>src/ui.js</code>. For signed builds see <a href="Releasing.html">Releasing</a>.</p>
+<h2 id="tests">Tests<a class="headerlink" href="#tests" title="Permanent link">#</a></h2>
+<p>These need only Node:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>node test/sync.js</code></td>
+<td>four copies on a bad network stay identical</td>
+</tr>
+<tr>
+<td><code>node test/files.js</code></td>
+<td>imported files are checked</td>
+</tr>
+<tr>
+<td><code>node test/parts.js</code></td>
+<td>matches without constellations, paths or single powers, and what each power does</td>
+</tr>
+<tr>
+<td><code>node test/paths.js</code></td>
+<td>upgrades: every step of the four paths, and collapsing</td>
+</tr>
+<tr>
+<td><code>node test/fuzz.js [seed] [seconds]</code></td>
+<td>random and broken orders in every kind of match</td>
+</tr>
+<tr>
+<td><code>node test/balance.js</code></td>
+<td>bots play every versus map</td>
+</tr>
+<tr>
+<td><code>node test/skill.js</code></td>
+<td>better bots win more often</td>
+</tr>
+<tr>
+<td><code>node test/campaign.js [matches] [skill] [id]</code></td>
+<td>bots play every campaign level</td>
+</tr>
+<tr>
+<td><code>node test/voyage.js</code></td>
+<td>bots go on whole journeys</td>
+</tr>
+<tr>
+<td><code>node test/flock.js</code></td>
+<td>sending and turning around chosen birds</td>
+</tr>
+<tr>
+<td><code>node test/crowd.js</code></td>
+<td>20,000 birds: speed, and copying the state</td>
+</tr>
+</tbody>
+</table>
+<p>These drive the built page in Chrome. They need <code>pip install playwright numpy pillow</code>:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>python3 test/controls.py</code></td>
+<td>selecting, sending, turning birds around, menus, a whole level and part of a journey</td>
+</tr>
+<tr>
+<td><code>python3 test/touch.py</code></td>
+<td>the controls with real touches, powers and commands mixed</td>
+</tr>
+<tr>
+<td><code>python3 test/monkey.py [seed] [seconds]</code></td>
+<td>taps and drags all over the game at random, and says what broke</td>
+</tr>
+<tr>
+<td><code>python3 test/workshop.py</code></td>
+<td>the map editor, and files between the browser and the app</td>
+</tr>
+<tr>
+<td><code>python3 test/mirror.py</code></td>
+<td>random touches in the editor: mirrored pieces must stay alike</td>
+</tr>
+<tr>
+<td><code>python3 test/contrast.py</code></td>
+<td>flock colours against every backdrop</td>
+</tr>
+<tr>
+<td><code>python3 test/saves.py</code></td>
+<td>progress survives the browser being killed</td>
+</tr>
+<tr>
+<td><code>python3 test/pace.py</code></td>
+<td>frame pacing</td>
+</tr>
+<tr>
+<td><code>python3 test/idle.py</code></td>
+<td>nothing is drawn where nobody would see it, and a match is drawn in every frame</td>
+</tr>
+<tr>
+<td><code>python3 test/background.py</code></td>
+<td>out of sight, the game lets the phone sleep</td>
+</tr>
+<tr>
+<td><code>python3 test/flicker.py</code></td>
+<td>the picture stays steady while zooming, resizing and around menus</td>
+</tr>
+<tr>
+<td><code>python3 test/sunbuttons.py</code></td>
+<td>the round buttons at a sun keep off other suns, fit the screen and let drags through</td>
+</tr>
+<tr>
+<td><code>python3 test/powers.py</code></td>
+<td>each power switched off in a custom match, and the bar that is left</td>
+</tr>
+<tr>
+<td><code>python3 test/tutorial.py</code></td>
+<td>plays the whole tutorial by copying what its hand shows. Takes about five minutes</td>
+</tr>
+<tr>
+<td><code>python3 test/lan.py</code></td>
+<td>LAN play, against the app's server</td>
+</tr>
+<tr>
+<td><code>python3 test/online.py</code></td>
+<td>four browsers in a room. Also needs <code>npm i peer</code>, with <code>PEER_DIR</code> pointing at that folder</td>
+</tr>
+</tbody>
+</table>
+<p>The app's own tests are run by <code>./gradlew testDebugUnitTest</code>.</p>
+<p>GitHub runs the Node tests and builds the app on every push.</p>
+    <p class="edit"><a href="https://github.com/lionblaze55/helion/edit/main/docs/Building-and-testing.md">Edit this page on GitHub</a></p>
+  </article>
+</div>
+</main>
+<footer class="foot">
+  <div class="wrap foot-row">
+    <p>Helion is free software under the <a href="https://github.com/lionblaze55/helion/blob/main/LICENSE">GPL-3.0</a>. By <a href="https://joshfaber.com/">Joshua Faber</a>.</p>
+    <p><a href="https://github.com/lionblaze55/helion">Source</a> · <a href="https://github.com/lionblaze55/helion/issues">Report a bug</a> · <a href="../privacy.html">Privacy</a> · <a href="../licenses.html">Licenses</a> · <a href="https://ko-fi.com/lionblaze55">Support on Ko-fi</a></p>
+  </div>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

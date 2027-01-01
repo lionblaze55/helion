@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Releasing - Helion wiki</title>
+<meta name="description" content="A free, open-source real-time strategy game for Android and the browser. Send flocks of light-birds from sun to sun, alone or with up to four people.">
+<meta name="theme-color" content="#070d17">
+<meta name="color-scheme" content="dark">
+<meta property="og:title" content="Releasing - Helion wiki">
+<meta property="og:description" content="A free, open-source real-time strategy game for Android and the browser. Send flocks of light-birds from sun to sun, alone or with up to four people.">
+<meta property="og:image" content="https://joshfaber.com/helion/assets/shots/card.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../assets/icon.png" type="image/png">
+<link rel="stylesheet" href="../assets/style.css">
+
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="../index.html"><img src="../assets/icon.png" alt="" width="32" height="32"><span>Helion</span></a>
+    <nav class="top-nav" aria-label="Main">
+      <a href="../play/index.html">Play</a>
+      <a href="../wiki/index.html" aria-current="page">Wiki</a>
+      <a href="../changelog.html">Changelog</a>
+      <a href="../download.html">Download</a>
+      <a class="gh" href="https://github.com/lionblaze55/helion" aria-label="Source code on GitHub"><svg viewBox="0 0 16 16" width="19" height="19" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    </nav>
+  </div>
+</header>
+<main>
+
+<div class="wrap wiki">
+  <nav class="wiki-nav" aria-label="Wiki pages">
+    <p class="nav-head">Playing</p>
+    <a href="index.html">Overview</a>
+<a href="Getting-started.html">Getting started</a>
+<a href="How-to-play.html">How to play</a>
+<a href="Single-player.html">Campaign and Migration</a>
+<a href="Multiplayer.html">Multiplayer</a>
+<a href="Map-editor.html">Map editor</a>
+<a href="Files.html">Files and backups</a>
+<a href="Troubleshooting.html">Troubleshooting</a>
+<p class="nav-head">For developers</p><a href="Architecture.html">Architecture</a>
+<a href="Modding.html">Changing the game</a>
+<a href="File-format.html">File format</a>
+<a href="Music.html">Music</a>
+<a href="Building-and-testing.html">Building and testing</a>
+<a href="Releasing.html" aria-current="page">Releasing</a>
+  </nav>
+  <article class="prose">
+    <h1 id="releasing">Releasing<a class="headerlink" href="#releasing" title="Permanent link">#</a></h1>
+<ol>
+<li>Add a section for the new version at the top of <code>CHANGELOG.md</code> (<code>## 3.1.0</code>, then the notes).</li>
+<li>Change <code>VERSION</code> in <code>src/ui.js</code>. The app takes its version from it.</li>
+<li>If the rules or network messages changed, raise <code>VERSION</code> in <code>src/net.js</code>.</li>
+<li>Commit and push to <code>main</code>.</li>
+<li>Run <code>tools/drop-release.sh</code>.</li>
+</ol>
+<p>The script builds the game and the signed APK and pushes them to the <code>apk-drop</code> branch. The <strong>Publish APK</strong> workflow on that branch creates the tag and
+the GitHub release, with that version's part of the changelog, the APK, its checksum and the one-file browser version. Then it rebuilds the website.</p>
+<p>A version that already has a release is never published twice.</p>
+<h2 id="the-built-in-updater">The built-in updater<a class="headerlink" href="#the-built-in-updater" title="Permanent link">#</a></h2>
+<p>The app asks <code>api.github.com/repos/lionblaze55/helion/releases/latest</code> and offers the <code>.apk</code> attached to it. For that to keep working:</p>
+<ul>
+<li>tag releases <code>v&lt;version&gt;</code></li>
+<li>attach one APK, signed with the same key as before</li>
+</ul>
+<p>The release text becomes the popup's notes, up to the line that starts with <code>**Install:**</code>.</p>
+<h2 id="signing">Signing<a class="headerlink" href="#signing" title="Permanent link">#</a></h2>
+<p>Every release has to be signed with the same key, or Android refuses it as an update. Keep a backup of the keystore somewhere safe, and never commit it.
+<code>.gitignore</code> leaves out keystores, but check anyway.</p>
+<p><code>tools/drop-release.sh</code> reads these variables:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>HELION_KEYSTORE</code></td>
+<td>path to the keystore</td>
+</tr>
+<tr>
+<td><code>HELION_KEYSTORE_PASSWORD</code></td>
+<td>its password</td>
+</tr>
+<tr>
+<td><code>HELION_KEY_ALIAS</code></td>
+<td><code>helion</code></td>
+</tr>
+<tr>
+<td><code>HELION_KEY_PASSWORD</code></td>
+<td>only if it differs from the keystore's</td>
+</tr>
+</tbody>
+</table>
+<p>Without them, builds are signed with the debug key and the script refuses to publish.</p>
+<h2 id="the-website">The website<a class="headerlink" href="#the-website" title="Permanent link">#</a></h2>
+<p><code>site/build.py</code> builds it, and the <strong>Website</strong> workflow publishes it to the <code>gh-pages</code> branch whenever the site, this wiki, the changelog or the game
+changes, and after each release.</p>
+<ul>
+<li>The front page is <code>site/pages/index.html</code>. The header and footer are in <code>site/template.html</code>.</li>
+<li>Wiki pages are the files in <code>docs/</code>. Add new ones to <code>WIKI</code> in <code>site/build.py</code>.</li>
+<li>The game at <code>/play/</code> is built at the same time.</li>
+</ul>
+<p>To see it on your computer:</p>
+<pre><code>pip install markdown
+python3 site/build.py
+python3 -m http.server -d _site
+</code></pre>
+<p><code>python3 tools/screenshots.py</code> takes the screenshots again.</p>
+    <p class="edit"><a href="https://github.com/lionblaze55/helion/edit/main/docs/Releasing.md">Edit this page on GitHub</a></p>
+  </article>
+</div>
+</main>
+<footer class="foot">
+  <div class="wrap foot-row">
+    <p>Helion is free software under the <a href="https://github.com/lionblaze55/helion/blob/main/LICENSE">GPL-3.0</a>. By <a href="https://joshfaber.com/">Joshua Faber</a>.</p>
+    <p><a href="https://github.com/lionblaze55/helion">Source</a> · <a href="https://github.com/lionblaze55/helion/issues">Report a bug</a> · <a href="../privacy.html">Privacy</a> · <a href="../licenses.html">Licenses</a> · <a href="https://ko-fi.com/lionblaze55">Support on Ko-fi</a></p>
+  </div>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

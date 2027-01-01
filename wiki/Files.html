@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Files and backups - Helion wiki</title>
+<meta name="description" content="A free, open-source real-time strategy game for Android and the browser. Send flocks of light-birds from sun to sun, alone or with up to four people.">
+<meta name="theme-color" content="#070d17">
+<meta name="color-scheme" content="dark">
+<meta property="og:title" content="Files and backups - Helion wiki">
+<meta property="og:description" content="A free, open-source real-time strategy game for Android and the browser. Send flocks of light-birds from sun to sun, alone or with up to four people.">
+<meta property="og:image" content="https://joshfaber.com/helion/assets/shots/card.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../assets/icon.png" type="image/png">
+<link rel="stylesheet" href="../assets/style.css">
+
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="../index.html"><img src="../assets/icon.png" alt="" width="32" height="32"><span>Helion</span></a>
+    <nav class="top-nav" aria-label="Main">
+      <a href="../play/index.html">Play</a>
+      <a href="../wiki/index.html" aria-current="page">Wiki</a>
+      <a href="../changelog.html">Changelog</a>
+      <a href="../download.html">Download</a>
+      <a class="gh" href="https://github.com/lionblaze55/helion" aria-label="Source code on GitHub"><svg viewBox="0 0 16 16" width="19" height="19" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    </nav>
+  </div>
+</header>
+<main>
+
+<div class="wrap wiki">
+  <nav class="wiki-nav" aria-label="Wiki pages">
+    <p class="nav-head">Playing</p>
+    <a href="index.html">Overview</a>
+<a href="Getting-started.html">Getting started</a>
+<a href="How-to-play.html">How to play</a>
+<a href="Single-player.html">Campaign and Migration</a>
+<a href="Multiplayer.html">Multiplayer</a>
+<a href="Map-editor.html">Map editor</a>
+<a href="Files.html" aria-current="page">Files and backups</a>
+<a href="Troubleshooting.html">Troubleshooting</a>
+<p class="nav-head">For developers</p><a href="Architecture.html">Architecture</a>
+<a href="Modding.html">Changing the game</a>
+<a href="File-format.html">File format</a>
+<a href="Music.html">Music</a>
+<a href="Building-and-testing.html">Building and testing</a>
+<a href="Releasing.html">Releasing</a>
+  </nav>
+  <article class="prose">
+    <h1 id="files-and-backups">Files and backups<a class="headerlink" href="#files-and-backups" title="Permanent link">#</a></h1>
+<p>Maps, settings and whole backups can be exported and imported. The files are the same everywhere, so something made on a
+phone opens in a browser and the other way round.</p>
+<h2 id="sharing-a-map">Sharing a map<a class="headerlink" href="#sharing-a-map" title="Permanent link">#</a></h2>
+<p>Open it in the Map editor and tap <strong>Export</strong>.</p>
+<ul>
+<li><strong>Save a file</strong> puts it in your downloads, or asks where to keep it on a phone.</li>
+<li><strong>Copy as text</strong> lets you paste it into a message.</li>
+<li><strong>Share</strong>, on Android, sends that text through another app.</li>
+</ul>
+<p>To open one, tap <strong>Import</strong> in the Map editor, then choose the file or paste the text. You see what it is before it is added.</p>
+<p>Versions 3.0 and 3.1 also had scenarios. Their files still open, as ordinary maps without the goals and events.</p>
+<h2 id="settings-and-backups">Settings and backups<a class="headerlink" href="#settings-and-backups" title="Permanent link">#</a></h2>
+<p>At the bottom of <strong>Settings</strong>:</p>
+<ul>
+<li><strong>Export settings</strong>: name, colour, sound, graphics and controls.</li>
+<li><strong>Export everything</strong>: settings, medals, the current journey and maps.</li>
+<li><strong>Import</strong> opens either.</li>
+</ul>
+<p>Importing a backup adds to what is there. Medals are combined, maps you already have are not added twice, and nothing is deleted. Settings
+are replaced.</p>
+<h2 id="where-things-are-kept">Where things are kept<a class="headerlink" href="#where-things-are-kept" title="Permanent link">#</a></h2>
+<p>In the app's own storage, or the browser's. Clearing a browser's site data erases it, so export a backup first.</p>
+    <p class="edit"><a href="https://github.com/lionblaze55/helion/edit/main/docs/Files.md">Edit this page on GitHub</a></p>
+  </article>
+</div>
+</main>
+<footer class="foot">
+  <div class="wrap foot-row">
+    <p>Helion is free software under the <a href="https://github.com/lionblaze55/helion/blob/main/LICENSE">GPL-3.0</a>. By <a href="https://joshfaber.com/">Joshua Faber</a>.</p>
+    <p><a href="https://github.com/lionblaze55/helion">Source</a> · <a href="https://github.com/lionblaze55/helion/issues">Report a bug</a> · <a href="../privacy.html">Privacy</a> · <a href="../licenses.html">Licenses</a> · <a href="https://ko-fi.com/lionblaze55">Support on Ko-fi</a></p>
+  </div>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

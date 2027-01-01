@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Map editor - Helion wiki</title>
+<meta name="description" content="A free, open-source real-time strategy game for Android and the browser. Send flocks of light-birds from sun to sun, alone or with up to four people.">
+<meta name="theme-color" content="#070d17">
+<meta name="color-scheme" content="dark">
+<meta property="og:title" content="Map editor - Helion wiki">
+<meta property="og:description" content="A free, open-source real-time strategy game for Android and the browser. Send flocks of light-birds from sun to sun, alone or with up to four people.">
+<meta property="og:image" content="https://joshfaber.com/helion/assets/shots/card.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../assets/icon.png" type="image/png">
+<link rel="stylesheet" href="../assets/style.css">
+
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="../index.html"><img src="../assets/icon.png" alt="" width="32" height="32"><span>Helion</span></a>
+    <nav class="top-nav" aria-label="Main">
+      <a href="../play/index.html">Play</a>
+      <a href="../wiki/index.html" aria-current="page">Wiki</a>
+      <a href="../changelog.html">Changelog</a>
+      <a href="../download.html">Download</a>
+      <a class="gh" href="https://github.com/lionblaze55/helion" aria-label="Source code on GitHub"><svg viewBox="0 0 16 16" width="19" height="19" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    </nav>
+  </div>
+</header>
+<main>
+
+<div class="wrap wiki">
+  <nav class="wiki-nav" aria-label="Wiki pages">
+    <p class="nav-head">Playing</p>
+    <a href="index.html">Overview</a>
+<a href="Getting-started.html">Getting started</a>
+<a href="How-to-play.html">How to play</a>
+<a href="Single-player.html">Campaign and Migration</a>
+<a href="Multiplayer.html">Multiplayer</a>
+<a href="Map-editor.html" aria-current="page">Map editor</a>
+<a href="Files.html">Files and backups</a>
+<a href="Troubleshooting.html">Troubleshooting</a>
+<p class="nav-head">For developers</p><a href="Architecture.html">Architecture</a>
+<a href="Modding.html">Changing the game</a>
+<a href="File-format.html">File format</a>
+<a href="Music.html">Music</a>
+<a href="Building-and-testing.html">Building and testing</a>
+<a href="Releasing.html">Releasing</a>
+  </nav>
+  <article class="prose">
+    <h1 id="map-editor">Map editor<a class="headerlink" href="#map-editor" title="Permanent link">#</a></h1>
+<p><strong>Map editor</strong>, then <strong>New map</strong>. Start with an empty sky, or with a copy of a built-in map for two, three or four players. Changes save
+by themselves.</p>
+<h2 id="your-first-map">Your first map<a class="headerlink" href="#your-first-map" title="Permanent link">#</a></h2>
+<ol>
+<li>Tap the sky. With mirroring on, that makes a home for player 1 and one for player 2 on the other side. With it off, your first two suns
+   are the homes.</li>
+<li>Tap a few more times for suns that nobody owns yet.</li>
+<li>Tap <strong>Try it</strong> to play against bots. The pencil brings you back to the editor.</li>
+</ol>
+<h2 id="mirror">Mirror<a class="headerlink" href="#mirror" title="Permanent link">#</a></h2>
+<p>The <strong>Mirror</strong> button at the top turns mirroring on and off. While it is on, everything you place is placed on the other side as well. What
+is already on the map stays as it is. The arrow beside it chooses the kind: left and right, top and bottom, half turn, four corners or three
+ways.</p>
+<ul>
+<li>While mirroring is on, moving, changing or deleting a piece does the same to its copies. They are outlined when you select one.</li>
+<li>Who a sun belongs to is always set for that sun alone.</li>
+<li>Turn mirroring off to change one piece by itself. It stays on or off as you left it, also for the next map.</li>
+</ul>
+<h2 id="tools">Tools<a class="headerlink" href="#tools" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Select</td>
+<td>tap something to change it, drag it to move it, drag the sky to look around</td>
+</tr>
+<tr>
+<td>Sun, Titan, Storm, Well</td>
+<td>tap where it should go</td>
+</tr>
+<tr>
+<td>Join</td>
+<td>tap suns one after another to make a constellation, then <strong>Done</strong></td>
+</tr>
+<tr>
+<td>Gate, Current, Reef, Comet</td>
+<td>drag from one end to the other</td>
+</tr>
+<tr>
+<td>Reef ring</td>
+<td>drag outwards from the middle</td>
+</tr>
+</tbody>
+</table>
+<p>The panel shows what is selected. With nothing selected it has the map's size and backdrop.</p>
+<p>Pinch or scroll to zoom. On a keyboard, Delete removes what is selected, the arrow keys nudge it, Ctrl+Z and Ctrl+Y undo and redo, and
+Esc lets go.</p>
+<h2 id="suns">Suns<a class="headerlink" href="#suns" title="Permanent link">#</a></h2>
+<p>Tap a sun to choose who it belongs to, its size and level, and how many birds it starts with. It can also sleep half the
+time, or circle a point.</p>
+<p>To make a sun that is already upgraded, choose a <strong>Path</strong> and then how far along it is: I, II or III, as far as its size allows. Each step makes
+it a level bigger, as in a match. An unlit sun can be upgraded too. It keeps its path for whoever lights it first, who can carry on from there
+or collapse it.</p>
+<h2 id="titans">Titans<a class="headerlink" href="#titans" title="Permanent link">#</a></h2>
+<p>A titan is a huge sun whose birds guard it and never leave. Whoever beats it gets a large sun. You can set who holds it, its health, how many
+guards it starts with, which path it is on, and whether it throws out rings that burn birds in flight. One that belongs to no one has to be
+lit first, and you choose how many birds that takes. Because its birds stay with it, whoever holds a titan needs an ordinary sun too.</p>
+<h2 id="playing-it">Playing it<a class="headerlink" href="#playing-it" title="Permanent link">#</a></h2>
+<p>A map needs an ordinary sun for at least two players. Any two, three or four of the colours will do. If something is missing, a line on the
+screen says what.</p>
+<p><strong>Play as</strong>, next to <strong>Try it</strong>, chooses which of them you are when you try the map. In a custom match, <strong>Your place on the map</strong> does the same.</p>
+<p>Tap a map in your list and choose <strong>Play</strong> to set up a custom match on it. Your maps are also at the end of the map list in Custom match
+and Multiplayer.</p>
+<h2 id="limits">Limits<a class="headerlink" href="#limits" title="Permanent link">#</a></h2>
+<p>40 suns, 8 constellations, 6 gates, 3 wells, 8 currents, 4 comets and 10 reefs.</p>
+<p>To send a map to someone, see <a href="Files.html">Files and backups</a>.</p>
+    <p class="edit"><a href="https://github.com/lionblaze55/helion/edit/main/docs/Map-editor.md">Edit this page on GitHub</a></p>
+  </article>
+</div>
+</main>
+<footer class="foot">
+  <div class="wrap foot-row">
+    <p>Helion is free software under the <a href="https://github.com/lionblaze55/helion/blob/main/LICENSE">GPL-3.0</a>. By <a href="https://joshfaber.com/">Joshua Faber</a>.</p>
+    <p><a href="https://github.com/lionblaze55/helion">Source</a> · <a href="https://github.com/lionblaze55/helion/issues">Report a bug</a> · <a href="../privacy.html">Privacy</a> · <a href="../licenses.html">Licenses</a> · <a href="https://ko-fi.com/lionblaze55">Support on Ko-fi</a></p>
+  </div>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

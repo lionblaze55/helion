@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Music - Helion wiki</title>
+<meta name="description" content="A free, open-source real-time strategy game for Android and the browser. Send flocks of light-birds from sun to sun, alone or with up to four people.">
+<meta name="theme-color" content="#070d17">
+<meta name="color-scheme" content="dark">
+<meta property="og:title" content="Music - Helion wiki">
+<meta property="og:description" content="A free, open-source real-time strategy game for Android and the browser. Send flocks of light-birds from sun to sun, alone or with up to four people.">
+<meta property="og:image" content="https://joshfaber.com/helion/assets/shots/card.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../assets/icon.png" type="image/png">
+<link rel="stylesheet" href="../assets/style.css">
+
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="../index.html"><img src="../assets/icon.png" alt="" width="32" height="32"><span>Helion</span></a>
+    <nav class="top-nav" aria-label="Main">
+      <a href="../play/index.html">Play</a>
+      <a href="../wiki/index.html" aria-current="page">Wiki</a>
+      <a href="../changelog.html">Changelog</a>
+      <a href="../download.html">Download</a>
+      <a class="gh" href="https://github.com/lionblaze55/helion" aria-label="Source code on GitHub"><svg viewBox="0 0 16 16" width="19" height="19" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    </nav>
+  </div>
+</header>
+<main>
+
+<div class="wrap wiki">
+  <nav class="wiki-nav" aria-label="Wiki pages">
+    <p class="nav-head">Playing</p>
+    <a href="index.html">Overview</a>
+<a href="Getting-started.html">Getting started</a>
+<a href="How-to-play.html">How to play</a>
+<a href="Single-player.html">Campaign and Migration</a>
+<a href="Multiplayer.html">Multiplayer</a>
+<a href="Map-editor.html">Map editor</a>
+<a href="Files.html">Files and backups</a>
+<a href="Troubleshooting.html">Troubleshooting</a>
+<p class="nav-head">For developers</p><a href="Architecture.html">Architecture</a>
+<a href="Modding.html">Changing the game</a>
+<a href="File-format.html">File format</a>
+<a href="Music.html" aria-current="page">Music</a>
+<a href="Building-and-testing.html">Building and testing</a>
+<a href="Releasing.html">Releasing</a>
+  </nav>
+  <article class="prose">
+    <h1 id="music">Music<a class="headerlink" href="#music" title="Permanent link">#</a></h1>
+<p>The soundtrack is written and rendered by <code>tools/music.py</code>. There are no samples and no recordings: strings, choir, brass, piano and drums are
+all built from basic waves and a long artificial hall.</p>
+<pre><code>pip install numpy scipy      # and ffmpeg
+python3 tools/music.py            # everything, about two minutes
+python3 tools/music.py longdark   # one piece
+python3 build.py
+</code></pre>
+<h2 id="the-pieces">The pieces<a class="headerlink" href="#the-pieces" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Drift</td>
+<td>menus</td>
+</tr>
+<tr>
+<td>The long dark</td>
+<td>Far spiral, Veil</td>
+</tr>
+<tr>
+<td>Ringfall</td>
+<td>Cinder clouds, Ringed giant, Great wheel</td>
+</tr>
+<tr>
+<td>Far shore</td>
+<td>Star river, Pale moons</td>
+</tr>
+<tr>
+<td>Black sun</td>
+<td>Eclipse, Broken moon</td>
+</tr>
+</tbody>
+</table>
+<p>Each match piece is two recordings of the same length. The calm one always plays. The battle one has the pulse, drums and brass, and the game brings it in as the
+fighting gets heavier, from a distant rumble to full. After three rounds the next piece takes over in a quiet moment.</p>
+<p>A loop is 20 bars at 75 beats a minute, 64 seconds, the same tempo as a match at normal speed. Everything that rings past the end wraps around to the start, so the
+loop has no seam.</p>
+<h2 id="changing-one">Changing one<a class="headerlink" href="#changing-one" title="Permanent link">#</a></h2>
+<p>The notes are in <code>PIECES</code>: ten chords of two bars, a melody, piano notes, a 16-step pattern for the pulse, drum hits and brass notes, as MIDI
+numbers. Render it and listen to the files in <code>audio/</code>.</p>
+<p>The script also writes <code>audio/chords.json</code>. Sound effects are made while you play, and take their pitch from the chord the music is on, so
+they always fit.</p>
+<p>To add a piece, add it to <code>PIECES</code> in <code>tools/music.py</code>, and to <code>PIECES</code> and <code>FOR_SKY</code> in <code>src/snd.js</code>.</p>
+    <p class="edit"><a href="https://github.com/lionblaze55/helion/edit/main/docs/Music.md">Edit this page on GitHub</a></p>
+  </article>
+</div>
+</main>
+<footer class="foot">
+  <div class="wrap foot-row">
+    <p>Helion is free software under the <a href="https://github.com/lionblaze55/helion/blob/main/LICENSE">GPL-3.0</a>. By <a href="https://joshfaber.com/">Joshua Faber</a>.</p>
+    <p><a href="https://github.com/lionblaze55/helion">Source</a> · <a href="https://github.com/lionblaze55/helion/issues">Report a bug</a> · <a href="../privacy.html">Privacy</a> · <a href="../licenses.html">Licenses</a> · <a href="https://ko-fi.com/lionblaze55">Support on Ko-fi</a></p>
+  </div>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>
