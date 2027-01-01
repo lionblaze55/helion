@@ -30,7 +30,7 @@ These need only Node:
 |---|---|
 | `node test/sync.js` | four copies on a bad network stay identical |
 | `node test/files.js` | imported files are checked |
-| `node test/parts.js` | matches without constellations, powers or paths |
+| `node test/parts.js` | matches without constellations, paths or single powers, and what each power does |
 | `node test/paths.js` | upgrades: every step of the four paths, and collapsing |
 | `node test/fuzz.js [seed] [seconds]` | random and broken orders in every kind of match |
 | `node test/balance.js` | bots play every versus map |
@@ -56,6 +56,7 @@ These drive the built page in Chrome. They need `pip install playwright numpy pi
 | `python3 test/background.py` | out of sight, the game lets the phone sleep |
 | `python3 test/flicker.py` | the picture stays steady while zooming, resizing and around menus |
 | `python3 test/sunbuttons.py` | the round buttons at a sun keep off other suns, fit the screen and let drags through |
+| `python3 test/powers.py` | each power switched off in a custom match, and the bar that is left |
 | `python3 test/tutorial.py` | plays the whole tutorial by copying what its hand shows. Takes about five minutes |
 | `python3 test/lan.py` | LAN play, against the app's server |
 | `python3 test/online.py` | four browsers in a room. Also needs `npm i peer`, with `PEER_DIR` pointing at that folder |

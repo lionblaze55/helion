@@ -29,10 +29,10 @@ One phone hosts, in the Android app, over Wi-Fi or its own hotspot. No internet 
 | Teams | free for all, or two sides |
 | Speed | Calm, Normal or Fast |
 | Constellations | off: no dotted lines and no bonus |
-| Powers | off: no Gust, Veil or Flare |
 | Paths | off: suns just grow, and there is no Brood, Ward, Gale or Anvil |
+| Gust, Veil, Flare | each can be off by itself. The bar shows only the ones you play with |
 
-Turn the last three off for a plain match of flocks and suns.
+Turn all of the last five off for a plain match of flocks and suns.
 
 When the host picks one of their own maps it is sent to everyone. Guests can tap **Keep this map** to save a copy.
 

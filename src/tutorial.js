@@ -82,9 +82,9 @@ const Tutorial = (() => {
         { say: 'There they go', start: () => slow(1), done: () => secs() > 2.5 },
         { say: 'Rivals are heading for your small sun! Tap Veil, then tap that sun', mark: [1], start: s => { s.pl[0].charge = RULES.veilCost; give(1, 0); birds(2, 60, 1); order(1, 'go', [2], 1, .7); slow(.2); }, hand: () => aiming === 'veil' ? tap(1) : tap('#powers [data-p=veil]'),
           keep: s => { s.pl[0].charge = Math.max(s.pl[0].charge, RULES.veilCost); if (sun(1).owner !== 0) give(1, 0); if (secs() > 2 && !flying(1)) { birds(2, 60, 1); order(1, 'go', [2], 1, .7); } }, done: (s, T) => T.veil, no: 'Tap Veil on the bar, then the marked sun' },
-        { say: 'Nothing gets through a Veil while it lasts', start: () => slow(1), done: () => secs() > 3 && !flying(1) || secs() > 9 },
+        { say: 'Nothing gets through a Veil, and rivals who wait at its edge slowly burn', start: () => slow(1), done: () => secs() > 3 && !flying(1) || secs() > 9 },
         { say: 'A full bar buys a Flare. Drag it from the bar onto the rival birds', mark: [2], start: s => { s.pl[0].charge = RULES.flareCost; birds(2, 70, 1); }, hand: () => aiming === 'flare' ? tap(2) : drag('#powers [data-p=flare]', 2), keep: s => { s.pl[0].charge = RULES.flareCost; birds(2, 50, 1); }, done: (s, T) => T.aim && Math.hypot(T.aim[0] - sun(2).x, T.aim[1] - sun(2).y) < 170, no: 'Put your finger on Flare, pull it onto the rival sun and let go' },
-        { say: 'It lands a second later and burns every rival bird in the circle', done: (s, T) => T.flare && secs() > 3.5 || secs() > 7 },
+        { say: 'It lands a second later and burns most of the rival birds in the circle', done: (s, T) => T.flare && secs() > 3.5 || secs() > 7 },
         { say: 'Flare takes the whole bar, Veil two thirds and Gust one. Spending early or saving up is your choice', next: 'Got it' }
       ] },
     { n: 'Win a match', i: 'check', about: 'Hold a constellation and beat a real rival', rival: 1, powers: 1,

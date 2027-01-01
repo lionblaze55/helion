@@ -40,10 +40,10 @@ const RULES = {
   wardRange: [0, 190, 235, 235], wardWait: [0, 34, 28, 26], wardKills: [0, 6, 13, 15], wardSlow: 0.5,   // III: rivals in reach fly this fast
   // Charge fills three equal steps. Gust takes one, veil two, flare all three. It comes with time alone, about 20 seconds
   // a step, so it can be planned with; a constellation adds a third and a comet is worth one step.
-  step: 30, chargeMax: 90, chargePerBeat: 1.2, chargePerFigure: 0.4,
-  gustCost: 30, gustBeats: 8,
-  veilCost: 60, veilBeats: 12, veilRadius: 46,
-  flareCost: 90, flareRadius: 110, flareDelay: BEAT,
+  step: 30, chargePerBeat: 1.2, chargePerFigure: 0.4,
+  gustCost: 30, gustBeats: 6,
+  veilCost: 60, veilBeats: 10, veilRadius: 46, veilBurn: 400,      // a rival bird waiting at the edge loses a life every so many ticks
+  flareCost: 90, flareRadius: 130, flareDelay: 36, flareSpare: 4, flareScorch: 0.25,      // one bird in four gets away, so no single flare ends a match; suns lose this part of their health
   cometNeed: 48, cometGift: 60, cometCharge: 30,
   stormReach: 330, stormSpeed: 5.2,   // px per tick
   wellReach: 200, wellMouth: 24,
@@ -67,7 +67,8 @@ function dcos(t) { return dsin(t + 0.25); }
 class Sim {
   /**
    * map: see maps.js.   players: [{ team, wild, mod }]   cfg: { seed, cap, mode: 'conquest' | 'dominion', goal }
-   * cfg can also switch parts of the game off: { figures: false }, { powers: false }, { attune: false }
+   * cfg can also switch parts of the game off: { figures: false }, { attune: false }, { powers: false },
+   * or single powers: { gust: false }, { veil: false }, { flare: false }
    * wild: a flock without suns, sent in waves by the map. It puts suns out instead of taking them.
    * goal (single player, always about player 0's team):
    *   { k:'take', suns }          own all of these                { k:'hold', suns, beats }  keep them until time is up
@@ -87,7 +88,7 @@ class Sim {
     this.rings = [];                // storm rings in flight
     this.flares = [];               // flares about to land
     this.pl = players.map(() => ({ charge: 0, gust: 0, out: false, kills: 0, lost: 0, score: 0, units: 0, suns: 0, comets: 0, joined: 0 }));
-    if (this.cfg.powers === false) for (const p of this.pl) p.charge = 0;
+    this.full = Math.max(0, ...['gust', 'veil', 'flare'].filter(k => this.can(k)).map(k => RULES[k + 'Cost']));   // the glass is as big as the dearest power there is
     this.wild = players.map(p => !!p.wild); this.mod = players.map(p => ({ ...PLAIN, ...(p.mod || {}) })); this.goal = this.cfg.goal || null;
 
     const f = n => new Float64Array(n);
@@ -223,6 +224,9 @@ class Sim {
   /** Birds setting out from a friendly Gale. 1: fast, 2: fast and strikes hard. */
   _wind(s, p) { return s.att === ATT.GALE && this.ally(s.owner, p) ? (s.tier > 1 ? 2 : 1) : 0; }
 
+  /** Whether a power can be used in this match. */
+  can(k) { return this.cfg.powers !== false && this.cfg[k] !== false; }
+
   // ---- orders --------------------------------------------------------------
   /** Orders are small arrays: [player, kind, ...]. Bad or stale ones are ignored. */
   order(c) {
@@ -273,18 +277,18 @@ class Sim {
         this._unfeed(s); s.fall = RULES.fallTime; this.ev.push(['fall', s.i, p]); return;
       }
       case 'flare': {                    // [p,'flare',x,y]
-        if (me.charge < RULES.flareCost || !isFinite(c[2]) || !isFinite(c[3])) return;
+        if (!this.can('flare') || me.charge < RULES.flareCost || !isFinite(c[2]) || !isFinite(c[3])) return;
         me.charge -= RULES.flareCost;
         this.flares.push({ p, x: +c[2], y: +c[3], t: RULES.flareDelay, r: RULES.flareRadius * me2.flare });
         this.ev.push(['aim', p, +c[2], +c[3]]); return;
       }
       case 'veil': {                     // [p,'veil',sun]
-        const s = sun(c[2]); if (!s || !this.ally(s.owner, p) || me.charge < RULES.veilCost) return;
+        const s = sun(c[2]); if (!s || !this.ally(s.owner, p) || !this.can('veil') || me.charge < RULES.veilCost) return;
         me.charge -= RULES.veilCost; s.shield = Math.round(RULES.veilBeats * me2.veil) * BEAT;
         this.ev.push(['veil', p, s.i]); return;
       }
       case 'gust': {                     // [p,'gust']
-        if (me.charge < RULES.gustCost) return;
+        if (!this.can('gust') || me.charge < RULES.gustCost) return;
         me.charge -= RULES.gustCost; me.gust = RULES.gustBeats * BEAT;
         this.ev.push(['gust', p]); return;
       }
@@ -328,7 +332,6 @@ class Sim {
     this._sweep();
     this._recount();
     if (beat) { this._figures(); this._verdict(); }
-    if (this.cfg.powers === false) for (const p of this.pl) p.charge = 0;      // nothing charges, so nothing can be cast
   }
 
   _beat() {
@@ -376,7 +379,7 @@ class Sim {
         if (extra >= 2) this._send(p, s.i, s.stream, extra, false);
       }
     }
-    this.pl.forEach((p, i) => { if (!p.out) p.charge = Math.min(RULES.chargeMax, p.charge + RULES.chargePerBeat * this.mod[i].charge); });
+    this.pl.forEach((p, i) => { if (!p.out) p.charge = Math.min(this.full, p.charge + RULES.chargePerBeat * this.mod[i].charge); });
   }
 
   /** An Anvil III gives armour to birds resting there, a few each beat. */
@@ -453,7 +456,8 @@ class Sim {
           else if (friendly && t.kind === KIND.SUN) {
             if (d < t.r + 34) { home[i] = ti; tgt[i] = -1; fast[i] = 0; }
           } else if (t.shield && d < t.r + RULES.veilRadius) {
-            // A veil cannot be crossed: slide around its edge.
+            // A veil cannot be crossed: slide around its edge, which slowly burns whoever waits there.
+            if ((this.tick + i) % RULES.veilBurn === 0 && --hp[i] === 0) { this.ev.push(['clash', x[i], y[i], own[i], t.owner]); this._killed(i, t.owner); continue; }
             const out = t.r + RULES.veilRadius;
             x[i] = t.x - dx / d * out; y[i] = t.y - dy / d * out;
             vx[i] = -dy / d * 60; vy[i] = dx / d * 60; continue;
@@ -526,7 +530,7 @@ class Sim {
     const was = s.owner;
     if (s.kind === KIND.COMET) {
       // Comets are a prize, not a home: birds and charge, then it burns out.
-      s.gone = true; this.pl[p].comets++; this.pl[p].charge = Math.min(RULES.chargeMax, this.pl[p].charge + RULES.cometCharge);
+      s.gone = true; this.pl[p].comets++; this.pl[p].charge = Math.min(this.full, this.pl[p].charge + RULES.cometCharge);
       for (let k = 0; k < RULES.cometGift; k++) { const j = this._spawn(s.i, p); if (j >= 0) this._goHome(j); }
       this.ev.push(['comet', s.i, p]); return;
     }
@@ -557,7 +561,8 @@ class Sim {
     const { x, y, vx, vy, own, hp, tgt, feed } = this;
     const near = this._near, team = this.team; head.fill(-1); mask.fill(0); near.fill(-1);
     for (let i = 0; i < this.n; i++) {
-      if (!hp[i]) { cell[i] = -1; continue; }
+      // Birds circling a veiled sun are out of reach, and reach nobody.
+      if (!hp[i] || tgt[i] < 0 && this.home[i] >= 0 && this.suns[this.home[i]].shield && this.ally(this.suns[this.home[i]].owner, own[i])) { cell[i] = -1; continue; }
       const cx = Math.max(0, Math.min(gw - 1, Math.floor((x[i] + 200) / C))), cy = Math.max(0, Math.min(gh - 1, Math.floor((y[i] + 200) / C)));
       const c = cy * gw + cx; cell[i] = c; next[i] = head[c]; head[c] = i; mask[c] |= 1 << this.team[own[i]];
     }
@@ -620,14 +625,15 @@ class Sim {
   }
 
   _hazards() {
-    // Flares land after a beat's warning and burn only rivals.
+    // Flares land after a short warning and burn only rivals.
     for (let k = this.flares.length - 1; k >= 0; k--) {
       const f = this.flares[k]; if (--f.t > 0) continue;
       this.flares.splice(k, 1); this.ev.push(['flare', f.p, f.x, f.y, f.r]);
-      const R = f.r * f.r;
+      const R = f.r * f.r; let hit = 0;
+      for (const q of this.suns) if (q.owner >= 0 && !this.ally(q.owner, f.p) && !q.titan && (q.x - f.x) * (q.x - f.x) + (q.y - f.y) * (q.y - f.y) < R) q.hp = Math.ceil(q.hp * (1 - RULES.flareScorch));
       for (let i = 0; i < this.n; i++) if (this.hp[i] && !this.ally(this.own[i], f.p)) {
         const dx = this.x[i] - f.x, dy = this.y[i] - f.y;
-        if (dx * dx + dy * dy < R) { this.hp[i] = 0; this._killed(i, f.p); }
+        if (dx * dx + dy * dy < R && ++hit % RULES.flareSpare) { this.hp[i] = 0; this._killed(i, f.p); }
       }
     }
     // Storm rings burn every flock in the open; birds circling a sun are sheltered.
@@ -667,7 +673,7 @@ class Sim {
       const own = ok ? t : -1;
       if (own !== g.own) { this.ev.push([ok ? 'figure' : 'unfigure', f, ok ? who : g.own]); g.own = own; }
       for (const i of g.s) this.suns[i].fig = ok;
-      if (ok) for (let p = 0; p < this.np; p++) if (this.team[p] === t) this.pl[p].charge = Math.min(RULES.chargeMax, this.pl[p].charge + RULES.chargePerFigure);
+      if (ok) for (let p = 0; p < this.np; p++) if (this.team[p] === t) this.pl[p].charge = Math.min(this.full, this.pl[p].charge + RULES.chargePerFigure);
     }
   }
   _verdict() {

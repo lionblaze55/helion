@@ -10,7 +10,7 @@
  * A client link: { onmsg(obj), onclose(), send(obj), close() }
  */
 const Net = (() => {
-  const VERSION = 9, PREFIX = 'helion-1-', LAN_PORT = 8787, LETTERS = 'BCDFGHJKLMNPQRSTVWXZ', CODE_LEN = 5;
+  const VERSION = 10, PREFIX = 'helion-1-', LAN_PORT = 8787, LETTERS = 'BCDFGHJKLMNPQRSTVWXZ', CODE_LEN = 5;
   // Set window.HELION_PEER = {host, port, path, secure} before the game loads to use your own PeerJS server.
   const peerOpts = () => ({ debug: 0, ...(window.HELION_PEER || {}) });
   const native = () => window.Native || null;

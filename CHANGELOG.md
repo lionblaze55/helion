@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.11.0
+
+- **Fairer powers.** Each one is now worth its price when you use it at the right moment, and little when you waste it. None of them decides a match alone.
+- **Veil burns rivals who wait at its edge**, and your birds inside are safe. Before, attackers gathered around it and hit all at once when it ended, which often made a Veil worse than nothing. It lasts ten beats.
+- **Flare no longer wipes out an army.** One bird in four gets away, and you have a little more time to fly clear before it lands. It reaches a little further and takes a quarter of a rival sun's health, so follow it with an attack.
+- **Gust is shorter**, six beats instead of eight. It was too good for its price.
+- **Custom and online matches can switch off Gust, Veil and Flare one by one.** The bar only shows the powers you play with.
+- Hard and Master bots use their powers better: they veil a sun only when it would fall, use Flare on crowds, and pull back from your Veil.
+- Everyone in a room needs this version.
+
 ## 3.10.0
 
 - **A new tutorial where you learn by doing.** Five short lessons on small live maps: sending birds, choosing them, upgrading a sun, the three powers, and a first real match with a constellation.

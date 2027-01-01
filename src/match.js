@@ -77,7 +77,7 @@ class Match {
 /* Lobby - who sits where, kept by the host and copied to everyone.
  * Four seats; each is empty, a person or a bot with its own skill. */
 class Lobby {
-  constructor(me) { this.seats = [null, null, null, null]; this.set = { map: 'compass', seed: Math.floor(Math.random() * 1e6), mode: 'conquest', teams: false, speed: 1, cap: 5000, figures: true, powers: true, attune: true }; this.playing = false; this.seats[0] = { ...me, host: true, ready: true, team: 0 }; }
+  constructor(me) { this.seats = [null, null, null, null]; this.set = { map: 'compass', seed: Math.floor(Math.random() * 1e6), mode: 'conquest', teams: false, speed: 1, cap: 5000, figures: true, attune: true, gust: true, veil: true, flare: true }; this.playing = false; this.seats[0] = { ...me, host: true, ready: true, team: 0 }; }
   free() { return this.seats.findIndex(s => !s); }
   color(want, but) { const used = new Set(this.seats.filter((s, i) => s && i !== but).map(s => s.color)); if (want >= 0 && want < 6 && !used.has(want)) return want; for (let i = 0; i < 6; i++) if (!used.has(i)) return i; return 0; }
   addBot(level) { const i = this.free(); if (i < 0) return -1; const names = ['Vega', 'Rigel', 'Altair', 'Deneb', 'Mira', 'Castor', 'Spica', 'Electra'].filter(n => !this.seats.some(s => s && s.name === n)); this.seats[i] = { bot: true, name: names[Math.floor(Math.random() * names.length)], level, color: this.color(-1, i), wing: Math.floor(Math.random() * 6), team: i % 2, ready: true }; return i; }
@@ -103,6 +103,6 @@ class Lobby {
   /** Everything a device needs to start the same match. */
   start() {
     const seats = this.seats.filter(Boolean), slots = seats.map((s, i) => ({ name: s.name, bot: !!s.bot, level: s.level, color: s.color, wing: s.wing, team: this.set.teams ? s.team : i, id: s.id, token: s.token, host: !!s.host }));
-    return { slots, map: Lobby.mapOf(this.set, slots.length), cfg: { seed: Math.floor(Math.random() * 2e9) + 1, mode: this.set.mode, cap: this.set.cap, figures: this.set.figures, powers: this.set.powers, attune: this.set.attune }, speed: this.set.speed, sky: Lobby.skyOf(this.set) };
+    return { slots, map: Lobby.mapOf(this.set, slots.length), cfg: { seed: Math.floor(Math.random() * 2e9) + 1, mode: this.set.mode, cap: this.set.cap, figures: this.set.figures, attune: this.set.attune, gust: this.set.gust, veil: this.set.veil, flare: this.set.flare }, speed: this.set.speed, sky: Lobby.skyOf(this.set) };
   }
 }

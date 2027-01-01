@@ -26,12 +26,13 @@ const Bots = (() => {
       const L = this.L, p = this.p, out = [], full = PLENTY.map(n => Math.min(n, sim.cap * .12 / CROWD));
       if (sim.tick < this.next || sim.pl[p].out || sim.over >= 0) return out;
       this.next = sim.tick + L.wait * (.75 + Math.random() * .5);
+      if (this.plans.some(k => !sim.can(k))) { this.plans = this.plans.filter(k => sim.can(k)); this.choose(); }
 
       // --- look around --- (counting in flocks of CROWD birds, as maps do)
-      const S = sim.suns, n = S.length, inFoe = new Float64Array(n), inMine = new Float64Array(n), foeAt = new Float64Array(n), own = new Float64Array(n);
+      const S = sim.suns, n = S.length, inFoe = new Float64Array(n), inMine = new Float64Array(n), foeAt = new Float64Array(n), own = new Float64Array(n), close = new Float64Array(n);
       for (let i = 0; i < sim.n; i++) {
         const o = sim.own[i], t = sim.tgt[i], hp = sim.hp[i], friend = sim.ally(o, p);
-        if (t >= 0 && !sim.feed[i]) (friend ? inMine : inFoe)[t] += hp / CROWD;
+        if (t >= 0 && !sim.feed[i]) { (friend ? inMine : inFoe)[t] += hp / CROWD; if (!friend && Math.hypot(sim.x[i] - S[t].x, sim.y[i] - S[t].y) < 210) close[t] += hp / CROWD; }
         else if (t < 0) { if (friend) { if (o === p) own[sim.home[i]] += hp / CROWD; } else foeAt[sim.home[i]] += hp / CROWD; }
       }
       const mine = S.filter(s => s.owner === p), bases = S.filter(s => own[s.i] > 0 && !s.gone && !s.titan);
@@ -52,13 +53,20 @@ const Bots = (() => {
       for (const s of S) if (sim.ally(s.owner, p) && inFoe[s.i] > 0) {
         let lack = inFoe[s.i] * 1.1 - (sim.count(s.i, s.owner) / CROWD + inMine[s.i] + s.hp / CROWD * .6);
         if (lack <= 0) continue;
-        if (L.powers && !s.shield && lack > 14 && sim.pl[p].charge >= RULES.veilCost && this.plans.includes('veil') && (this.plan === 'veil' || lack > 40 || sim.pl[p].charge >= RULES.chargeMax) && Math.random() < .5) { out.push([p, 'veil', s.i]); this.choose(); return out; }
+        // A veil is worth it when a sun would fall, and only once they are almost there: seen early, they just turn back. Still call for help.
+        const held = sim.count(s.i, s.owner) / CROWD + inMine[s.i] + s.hp / CROWD;
+        if (L.powers && !s.shield && inFoe[s.i] > 12 && inFoe[s.i] > held * 1.25 && close[s.i] > inFoe[s.i] * .4 && sim.pl[p].charge >= RULES.veilCost && this.plans.includes('veil')) { out.push([p, 'veil', s.i]); this.choose(); }
         for (const b of bases.filter(b => b !== s && spare[b.i] > 4).sort((a, b) => D(a, s) - D(b, s))) {
           if (lack <= 0 || D(b, s) > 620) break;
           const k = Math.min(spare[b.i], lack * 1.2); out.push([p, 'go', [b.i], s.i, k / own[b.i]]); spare[b.i] -= k; lack -= k;
         }
       }
       if (L.powers) this.flare(sim, out);
+      // --- a rival raised a veil: waiting at its edge costs birds, so pull back and come again ---
+      if (L.dodge) for (const s of S) if (s.shield > 3 * BEAT && inMine[s.i] > 5 && !sim.ally(s.owner, p)) {
+        const ids = []; for (let i = 0; i < sim.n; i++) if (sim.own[i] === p && sim.tgt[i] === s.i && Math.hypot(sim.x[i] - s.x, sim.y[i] - s.y) < s.r + RULES.veilRadius + 60) ids.push(sim.id[i]);
+        const back = mine.slice().sort((a, b) => D(a, s) - D(b, s))[0]; if (back && ids.length > 5 * CROWD) out.push([p, 'move', Sim.pack(ids), back.i]);
+      }
 
       // --- pick the best target ---
       let best = null;
@@ -117,7 +125,7 @@ const Bots = (() => {
         if (got >= need || (ripe && got > all * .55 && Math.random() < L.push * .6)) {
           this.last = sim.tick;
           for (const [b, k] of use) out.push([p, 'go', [b.i], best.t.i, Math.min(1, k / own[b.i])]);
-          if (L.powers && (this.plan === 'gust' || (sim.pl[p].charge >= RULES.chargeMax && this.plans.includes('gust'))) && got > 40 && best.t.owner >= 0 && sim.pl[p].charge >= RULES.gustCost) { out.push([p, 'gust']); this.choose(); }
+          if (L.powers && (this.plan === 'gust' || (sim.pl[p].charge >= sim.full && this.plans.includes('gust'))) && got > 40 && best.t.owner >= 0 && sim.pl[p].charge >= RULES.gustCost) { out.push([p, 'gust']); this.choose(); }
           return out;
         }
       }
@@ -152,17 +160,20 @@ const Bots = (() => {
       const b = sim.tick / BEAT;
       return sim.suns.some(s => s.kind === KIND.STORM && s.reach > 300 && s.every - ((b - s.off + s.every) % s.every) < 3) || sim.rings.some(r => r.max > 300 && r.r < 250 && !sim.ally(r.own, this.p));
     }
-    /** Drop a flare where rival birds are thickest, if there are enough of them to be worth the whole glass. */
+    /** Drop a flare where the most rival birds will be when it lands, if that is a fair part of all they have. */
     flare(sim, out) {
-      if (sim.pl[this.p].charge < RULES.flareCost || !this.plans.includes('flare')) return;
-      const bins = new Map();
-      for (let i = 0; i < sim.n; i++) if (!sim.ally(sim.own[i], this.p)) {
-        const x = sim.x[i] + sim.vx[i] * .8, y = sim.y[i] + sim.vy[i] * .8, k = Math.floor(x / 110) * 1000 + Math.floor(y / 110);
-        const b = bins.get(k) || { n: 0, x: 0, y: 0 }; b.n++; b.x += x; b.y += y; bins.set(k, b);
-      }
-      let m = null; for (const b of bins.values()) if (!m || b.n > m.n) m = b;
-      if (m && m.n >= 40 * CROWD) { out.push([this.p, 'flare', Math.round(m.x / m.n), Math.round(m.y / m.n)]); this.choose(); }
+      const p = this.p, lead = RULES.flareDelay / TPS, R = RULES.flareRadius * sim.mod[p].flare;
+      if (sim.pl[p].charge < RULES.flareCost || !this.plans.includes('flare') || this.plan !== 'flare' && Math.random() < .8) return;
+      const A = [], at = [];
+      for (let i = 0; i < sim.n; i++) if (!sim.ally(sim.own[i], p)) { const fly = sim.tgt[i] >= 0 ? lead : 0; A.push([sim.x[i] + sim.vx[i] * fly, sim.y[i] + sim.vy[i] * fly]); }
+      if (!A.length) return;
+      for (const s of sim.suns) if (s.owner >= 0) at.push([s.x, s.y]);
+      for (let k = 0; k < 24; k++) at.push(A[Math.floor(Math.random() * A.length)]);
+      let best = null, most = 0;
+      for (const c of at) { let n = 0; for (const a of A) { const x = a[0] - c[0], y = a[1] - c[1]; if (x * x + y * y < R * R) n++; } if (n > most) { most = n; best = c; } }
+      if (best && most >= Math.max(25 * CROWD, A.length * .2)) { out.push([p, 'flare', Math.round(best[0]), Math.round(best[1])]); this.choose(); }
     }
+
   }
   return { Bot, LEVELS };
 })();
