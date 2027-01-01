@@ -89,7 +89,7 @@ Your powers share one glass of charge at the side of the screen. It fills in thr
 |---|---|---|
 | **Gust** | one step | everything you have in flight goes twice as fast for six beats |
 | **Veil** | two steps | for ten beats no rival bird can reach the chosen sun, the birds circling it are safe, and rivals who wait at its edge slowly burn |
-| **Flare** | the whole glass | after a beat and a half of warning, burns three in four rival birds in a circle and takes a quarter of the health of rival suns there |
+| **Flare** | the whole glass | after a beat and a half of warning, burns three in four birds in a circle and takes a quarter of the health of every owned sun there, **yours too** |
 
 A step takes about 20 seconds at normal speed. Each constellation you hold makes it a third faster, and catching a comet gives you a whole step at once. Beating
 birds gives no charge, so you can always tell when the next power comes. The choice is yours: a quick Gust now, or wait and save up for a Flare.
@@ -98,7 +98,7 @@ Each power is worth its price at the right moment and wasted at the wrong one:
 
 - **Gust** when an attack sets out, so that it lands before help arrives.
 - **Veil** when a sun is about to fall and the rivals are nearly there. Too early, and they simply turn back.
-- **Flare** when rivals crowd together, just before you attack that sun. Birds that see it coming can fly clear. It burns birds inside a Veil too.
+- **Flare** when rivals crowd together, just before you attack that sun. Keep your own birds out of the circle until it has landed: it burns them and your allies' just the same. Birds that see it coming can fly clear. It burns birds inside a Veil too.
 
 While you aim a Veil or a Flare, stripes show what it will take. Tap a power that is not lit yet and Helion tells you how many seconds it still needs. After
 you use Gust, a bar across its part shows how long it still blows.

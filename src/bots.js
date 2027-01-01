@@ -160,19 +160,22 @@ const Bots = (() => {
       const b = sim.tick / BEAT;
       return sim.suns.some(s => s.kind === KIND.STORM && s.reach > 300 && s.every - ((b - s.off + s.every) % s.every) < 3) || sim.rings.some(r => r.max > 300 && r.r < 250 && !sim.ally(r.own, this.p));
     }
-    /** Drop a flare where the most rival birds will be when it lands, if that is a fair part of all they have. */
+    /** Drop a flare where it will burn far more rival birds than friends, if that is a fair part of all the rivals have. */
     flare(sim, out) {
       const p = this.p, lead = RULES.flareDelay / TPS, R = RULES.flareRadius * sim.mod[p].flare;
       if (sim.pl[p].charge < RULES.flareCost || !this.plans.includes('flare') || this.plan !== 'flare' && Math.random() < .8) return;
-      const A = [], at = [];
-      for (let i = 0; i < sim.n; i++) if (!sim.ally(sim.own[i], p)) { const fly = sim.tgt[i] >= 0 ? lead : 0; A.push([sim.x[i] + sim.vx[i] * fly, sim.y[i] + sim.vy[i] * fly]); }
+      const A = [], F = [], at = [];
+      for (let i = 0; i < sim.n; i++) { const fly = sim.tgt[i] >= 0 ? lead : 0; (sim.ally(sim.own[i], p) ? F : A).push([sim.x[i] + sim.vx[i] * fly, sim.y[i] + sim.vy[i] * fly]); }
       if (!A.length) return;
       for (const s of sim.suns) if (s.owner >= 0) at.push([s.x, s.y]);
-      for (let k = 0; k < 24; k++) at.push(A[Math.floor(Math.random() * A.length)]);
-      let best = null, most = 0;
-      for (const c of at) { let n = 0; for (const a of A) { const x = a[0] - c[0], y = a[1] - c[1]; if (x * x + y * y < R * R) n++; } if (n > most) { most = n; best = c; } }
-      if (best && most >= Math.max(25 * CROWD, A.length * .2)) { out.push([p, 'flare', Math.round(best[0]), Math.round(best[1])]); this.choose(); }
+      // Also a little to the side of a rival bird, to leave friends out of it.
+      for (let k = 0; k < 36; k++) { const a = A[Math.floor(Math.random() * A.length)], t = Math.random() * 6.283, d = k % 2 * R * .7; at.push([a[0] + Math.cos(t) * d, a[1] + Math.sin(t) * d]); }
+      const near = (L, c) => { let n = 0; for (const a of L) { const x = a[0] - c[0], y = a[1] - c[1]; if (x * x + y * y < R * R) n++; } return n; };
+      let best = null, most = Math.max(25 * CROWD, A.length * .2);
+      for (const c of at) { let n = near(A, c); if (n < most) continue; n -= near(F, c) * 1.2; for (const s of sim.suns) if (s.owner >= 0 && sim.ally(s.owner, p) && Math.hypot(s.x - c[0], s.y - c[1]) < R) n -= s.hp * RULES.flareScorch; if (n >= most) { most = n; best = c; } }
+      if (best) { out.push([p, 'flare', Math.round(best[0]), Math.round(best[1])]); this.choose(); }
     }
+
 
   }
   return { Bot, LEVELS };

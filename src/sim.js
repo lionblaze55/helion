@@ -625,15 +625,15 @@ class Sim {
   }
 
   _hazards() {
-    // Flares land after a short warning and burn only rivals.
+    // Flares land after a short warning and burn whoever is there, the caster's own birds and suns too.
     for (let k = this.flares.length - 1; k >= 0; k--) {
       const f = this.flares[k]; if (--f.t > 0) continue;
       this.flares.splice(k, 1); this.ev.push(['flare', f.p, f.x, f.y, f.r]);
-      const R = f.r * f.r; let hit = 0;
-      for (const q of this.suns) if (q.owner >= 0 && !this.ally(q.owner, f.p) && !q.titan && (q.x - f.x) * (q.x - f.x) + (q.y - f.y) * (q.y - f.y) < R) q.hp = Math.ceil(q.hp * (1 - RULES.flareScorch));
-      for (let i = 0; i < this.n; i++) if (this.hp[i] && !this.ally(this.own[i], f.p)) {
-        const dx = this.x[i] - f.x, dy = this.y[i] - f.y;
-        if (dx * dx + dy * dy < R && ++hit % RULES.flareSpare) { this.hp[i] = 0; this._killed(i, f.p); }
+      const R = f.r * f.r, hit = this.pl.map(() => 0);
+      for (const q of this.suns) if (q.owner >= 0 && !q.titan && (q.x - f.x) * (q.x - f.x) + (q.y - f.y) * (q.y - f.y) < R) q.hp = Math.ceil(q.hp * (1 - RULES.flareScorch));
+      for (let i = 0; i < this.n; i++) if (this.hp[i]) {
+        const o = this.own[i], dx = this.x[i] - f.x, dy = this.y[i] - f.y;
+        if (dx * dx + dy * dy < R && ++hit[o] % RULES.flareSpare) { this.hp[i] = 0; if (this.ally(o, f.p)) this.pl[o].lost++; else this._killed(i, f.p); }
       }
     }
     // Storm rings burn every flock in the open; birds circling a sun are sheltered.
