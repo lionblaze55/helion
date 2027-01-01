@@ -7,7 +7,7 @@
 import base64, json, pathlib, sys
 R = pathlib.Path(__file__).resolve().parent; S = R / 'src'; V = R / 'vendor'; A = R / 'audio'
 # In this order: each file may use the ones before it.
-FILES = 'sim maps campaign voyage bots files net match snd skies gfx workshop editor updates ui'.split()
+FILES = 'sim maps campaign voyage bots files net match snd skies gfx workshop editor updates tutorial ui'.split()
 
 b64 = lambda f: base64.b64encode(f.read_bytes()).decode()
 face = lambda fam, w, f: f"@font-face{{font-family:'{fam}';font-weight:{w};src:url(data:font/woff2;base64,{b64(V / f)}) format('woff2');font-display:swap}}"

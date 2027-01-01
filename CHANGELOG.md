@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.10.0
+
+- **A new tutorial where you learn by doing.** Five short lessons on small live maps: sending birds, choosing them, upgrading a sun, the three powers, and a first real match with a constellation.
+- A hand shows every move until you have done it yourself. If you do something else, the game says what to try instead.
+- Time slows down where things would go too fast, such as turning a flock around in the air or veiling a sun just before an attack.
+- New players find it at the top of the home screen. Everyone can play any lesson again under Tutorial, or skip it.
+- Works online with 3.9.0 and later.
+
 ## 3.9.5
 
 **Much lighter on the battery.**

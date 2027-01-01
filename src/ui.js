@@ -1,5 +1,5 @@
 /* ui.js - menus, touch and mouse controls, the in-match display, saved progress. */
-const VERSION = '3.9.5';   // the app and the release take their version from here
+const VERSION = '3.10.0';   // the app and the release take their version from here
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // Line icons, 24 x 24.
@@ -48,7 +48,7 @@ const Save = (() => {
     try { localStorage.setItem('helion', t); } catch (e) { }
     if (N && N.save) try { N.save(t); } catch (e) { } else if (db) try { db.transaction('save', 'readwrite', { durability: 'strict' }).objectStore('save').put(t, 'all'); } catch (e) { }
   }
-  return { d, put, ready, medals() { return Object.values(d.done).reduce((a, m) => a + [1, 2, 4].filter(b => m & b).length, 0) + d.bonus; }, wipe() { d.done = {}; d.bonus = 0; d.wing = 0; this.put(); } };
+  return { d, put, ready, medals() { return Object.values(d.done).reduce((a, m) => a + [1, 2, 4].filter(b => m & b).length, 0) + d.bonus; }, wipe() { d.done = {}; d.bonus = 0; d.taught = 0; d.untaught = false; d.wing = 0; this.put(); } };
 })();
 const D = Save.d;
 const buzz = ms => { if (!D.buzz) return; const N = Net.native(); if (N && N.buzz) N.buzz(ms); else if (navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { } };
@@ -71,12 +71,12 @@ function startDemo() {
 }
 /** o: { role, me, slots, map, cfg, speed, sky, link } */
 function begin(o) {
-  demo = null; Workshop.stop(); colors = o.slots.map(s => s.color); wings = o.slots.map(s => s.wing); dropFlock(); closeRing(); aiming = null; input = null; zoned = false; press.clear(); $('toasts').textContent = '';
+  demo = null; Workshop.stop(); Tutorial.stop(); colors = o.slots.map(s => s.color); wings = o.slots.map(s => s.wing); dropFlock(); closeRing(); aiming = null; input = null; zoned = false; press.clear(); $('toasts').textContent = '';
   view.me = o.me; view.goal = o.cfg.goal && o.cfg.goal.suns; waveSeen = false;
   match = new Match({ ...o, hooks: { events: onEvents, over: onOver } }); beatLen = BEAT / TPS / (o.speed || 1); match.speed = o.speed || 1;
   Snd.setSky(o.sky); Gfx.setMap(o.map, o.sky); lostSun = false; hintStep = 0; show(''); $('hud').hidden = false; buildHud(); layout();
 }
-function leaveMatch() { match = null; Workshop.stop(); level = null; voyage = null; view.goal = null; view.me = -1; $('hud').hidden = true; closeRing(); dropFlock(); view.labels = null; }
+function leaveMatch() { match = null; Workshop.stop(); level = null; voyage = null; view.goal = null; view.me = -1; $('hud').hidden = true; Tutorial.stop(); closeRing(); dropFlock(); view.labels = null; }
 /** Keep the screen from turning off, but only while a match runs or others are waiting in a room. Asked four times a second. */
 let lock = null, staysOn = false;
 function stayOn(on) {
@@ -110,14 +110,14 @@ function onEvents(ev, s) {
     case 'titan': Snd.play('flare'); Snd.play('figure'); toast('The titan has fallen', e[2]); buzz(120); break;
     case 'night': Snd.play('night'); toast('The long night: whoever holds the most suns hatches faster'); break;
   }
-  if (clashes) Snd.play('clash', clashes);
+  if (clashes) Snd.play('clash', clashes); if (Tutorial.on) Tutorial.heard(ev);
 }
 const name = p => match && match.slots[p] ? (p === match.me ? 'You' : match.slots[p].name) : 'Rival';
 function toast(t, p) { const d = document.createElement('div'); d.textContent = t; if (p != null && colors[p] != null) d.style.color = Gfx.HEX[colors[p]]; const box = $('toasts'); while (box.children.length > (innerHeight < 480 ? 0 : 1)) box.firstChild.remove(); box.append(d); setTimeout(() => d.remove(), 3500); }
 
 // ---- match over --------------------------------------------------------------------------
 function onOver(team) {
-  const m = match, won = m.me >= 0 && m.sim.team[m.me] === team; Snd.play(won ? 'win' : 'defeat'); closeRing(); aiming = null; dropFlock(); buzz(won ? 80 : 30);
+  const m = match, won = m.me >= 0 && m.sim.team[m.me] === team; Snd.play(won ? 'win' : 'defeat'); closeRing(); aiming = null; dropFlock(); buzz(won ? 80 : 30); if (Tutorial.on) return Tutorial.over(won);
   let got = 0; if (won && level) { const sec = m.sim.tick / TPS; got = 1 | (sec <= level.par ? 2 : 0) | (lostSun ? 0 : 4); const k = level.id; D.done[k] = (D.done[k] || 0) | got; Save.put(); }
   if (voyage) { const r = D.run; if (won) { r.won++; r.at = 'boon'; r.hand = voyage.boons; if (voyage.goal === 'titan' && D.bonus < 40) D.bonus++; } else { r.lanterns--; r.tries++; } D.best = Math.max(D.best, r.won); Save.put(); }
   if (m.role !== 'solo' && D.bonus < 20) { D.bonus++; Save.put(); }
@@ -155,13 +155,13 @@ function playLevel(k) {
   const l = LEVELS[lvIndex(k)]; if (!l) return; dropRoom(); voyage = null;
   begin({ role: 'solo', me: 0, slots: dress(Campaign.seats(l)), map: JSON.parse(JSON.stringify(l.map)), cfg: { seed: newSeed(), mode: 'conquest', goal: l.goal }, speed: D.speed, sky: l.sky }); level = l; tellHint(); hud();
 }
-// The first two levels walk through the controls one step at a time.
+// For those who skip the tutorial: the first two levels walk through the basics one line at a time.
 let hintStep = 0;
 const HINTS = {
   'first-light': [[() => true, 'Press your sun and drag to an unlit one', m => m.sim.n && Array.prototype.some.call(m.sim.tgt.subarray(0, m.sim.n), (t, i) => t >= 0 && m.sim.own[i] === 0)], [() => true, 'When it is full, the sun is yours', m => m.sim.pl[0].suns > 1], [() => true, 'Each sun you light hatches more birds. Light another', m => m.sim.pl[0].suns > 2], [() => true, 'Now drag across the sky over some of your birds, then tap a sun to send just those', () => zoned], [() => true, 'Birds in flight can be selected and sent elsewhere too. Take the rival sun', m => m.sim.suns[4].hp < 30 || m.sim.suns[4].owner !== 1]],
   'taller-flames': [[() => true, 'Tap your sun and pick a path', m => m.sim.suns[0].job || m.sim.suns[0].tier > 0], [() => true, 'Birds dive in until it is paid for', m => m.sim.suns[0].tier > 0], [() => true, 'It grew as well: bigger suns hatch faster. Now spread out', m => m.sim.pl[0].suns > 3]],
 };
-function tellHint() { const h = level && HINTS[level.id]; let t = ''; if (h && match) { while (h[hintStep] && h[hintStep][2](match)) hintStep++; if (h[hintStep]) t = h[hintStep][1]; } if (aiming) t = aiming === 'veil' ? 'Tap the sun to veil' : 'Tap where the flare should land'; else if (lacking && performance.now() - lackAt < 2200) t = lackSay; else if (ringTip || ringSaid) t = ringTip || ringSaid; if (!t) t = firstGlass(); if ($('hint').textContent !== t) $('hint').textContent = t; }
+function tellHint() { const h = level && !Tutorial.all && HINTS[level.id]; let t = ''; if (h && match) { while (h[hintStep] && h[hintStep][2](match)) hintStep++; if (h[hintStep]) t = h[hintStep][1]; } if (aiming) t = aiming === 'veil' ? 'Tap the sun to veil' : 'Tap where the flare should land'; else if (lacking && performance.now() - lackAt < 2200) t = lackSay; else if (ringTip || ringSaid) t = ringTip || ringSaid; if (!t && !Tutorial.on) t = firstGlass(); if ($('hint').textContent !== t) $('hint').textContent = t; }
 /** The first time Gust lights up, on the first few matches, one line explains the glass. */
 let glassAt = 0;
 function firstGlass() {
@@ -192,7 +192,7 @@ const SCREENS = {
   home() {
     if (match) leaveMatch(); if (!demo) startDemo();
     open(`<div class="screen shade home"><div><h1>Helion</h1><p class="sub">Send your birds from sun to sun until the whole sky is yours.</p></div>
-    <nav class="menu"><button data-do="campaign">Campaign</button><button data-do="voyage">Migration</button><button data-do="custom">Custom match</button><button data-do="online">Multiplayer</button><button data-do="workshop">Map editor</button><button data-do="help">How to play</button><button data-do="settings">Settings</button></nav></div>`, 'home'); Updates.offer();
+    <nav class="menu">${Tutorial.due ? '<button class="go" data-do="teach" data-v="0">Tutorial</button>' : ''}<button data-do="campaign">Campaign</button><button data-do="voyage">Migration</button><button data-do="custom">Custom match</button><button data-do="online">Multiplayer</button><button data-do="workshop">Map editor</button>${Tutorial.due ? '' : '<button data-do="lessons">Tutorial</button>'}<button data-do="help">How to play</button><button data-do="settings">Settings</button></nav></div>`, 'home'); Updates.offer();
   },
   campaign() {
     if (match) leaveMatch(); if (!demo) startDemo(); const next = LEVELS.findIndex((l, i) => isOpen(i) && !D.done[l.id]), won = LEVELS.filter(l => D.done[l.id]).length; let at = 0;
@@ -203,7 +203,7 @@ const SCREENS = {
   },
   brief(k) {
     const l = LEVELS[lvIndex(k)]; if (!l) return; const hz = [l.map.fog && 'Darkness', l.map.wells && 'Gravity wells', l.map.suns.some(s => s.storm) && 'Storm stars', l.map.reefs && 'Reefs', l.map.waves && 'Wild flocks', l.map.suns.some(s => s.tide) && 'Sleeping suns', l.map.gates && 'Gates', l.map.suns.some(s => s.a && !s.titan) && 'Upgraded suns', l.map.currents && 'Currents', l.map.comets && 'Comets'].filter(Boolean);
-    open(`<div class="screen modal"><div class="panel wide">${bar(esc(l.name), 'campaign', `<button class="btn go" data-do="level" data-k="${k}">Start</button>`)}<div class="split"><canvas class="prev" id="prev" style="background-image:url(${Gfx.thumb(l.sky)})"></canvas><div class="stack"><p class="goal">${esc(Campaign.goalText(l))}</p><p>${esc(l.tip)}</p>${medalList(D.done[k] || 0, l.par)}<p class="note">${[l.chap, ...hz].join(', ')}</p></div></div></div></div>`, 'brief');
+    open(`<div class="screen modal"><div class="panel wide">${bar(esc(l.name), 'campaign', `<button class="btn go" data-do="level" data-k="${k}">Start</button>`)}<div class="split"><canvas class="prev" id="prev" style="background-image:url(${Gfx.thumb(l.sky)})"></canvas><div class="stack"><p class="goal">${esc(Campaign.goalText(l))}</p><p>${esc(l.tip)}</p>${Tutorial.due ? '<button class="btn" data-do="teach" data-v="0">Learn the controls first</button>' : ''}${medalList(D.done[k] || 0, l.par)}<p class="note">${[l.chap, ...hz].join(', ')}</p></div></div></div></div>`, 'brief');
     const seats = dress(Campaign.seats(l)); preview($('prev'), l.map, seats.map(q => Gfx.HEX[q.color]), l.goal);
   },
   voyage() {
@@ -216,6 +216,14 @@ const SCREENS = {
     if (r.at === 'boon') return page('Choose a boon', at, `${own ? boons : ''}<div class="cards few">${Voyage.hand(r, r.hand || 3).map(b => `<button class="card boon" data-do="vboon" data-v="${b.id}"><b>${b.n}</b><span>${b.d}</span>${r.boons[b.id] ? `<em>You have ${r.boons[b.id]}</em>` : ''}</button>`).join('')}</div>`);
     const O = Voyage.offers(r); page(r.stop % 5 === 0 ? 'A titan bars the way' : 'Choose a sky', at, `${own ? boons : ''}<div class="cards few">${O.map((o, i) => `<button class="card" data-do="vgo" data-v="${i}"><canvas class="prev" id="v${i}" style="background-image:url(${Gfx.thumb(o.sky)})"></canvas><b>${Voyage.SKIES[o.sky]}</b><span class="goal">${Voyage.goalText(o)}</span><span>${Voyage.HAZARDS[o.hazard]}${o.rivals > 1 ? `, ${o.rivals} rivals` : ''}</span>${o.boons > 3 ? '<em>One more boon to choose from</em>' : ''}</button>`).join('')}</div><div class="row foot"><button class="btn bad" data-do="vend" id="vend">End this journey</button></div>`);
     O.forEach((o, i) => { const g = Voyage.sky(r, o); preview($('v' + i), g.map, dress(g.seats).map(q => Gfx.HEX[q.color]), g.cfg.goal); });
+  },
+  lessons() {
+    if (match) leaveMatch(); if (!demo) startDemo();
+    open(`<div class="screen solid"><div class="wrap">${bar('Tutorial')}<p class="note">Five short lessons, a minute or two each. You learn by doing, and nothing can go wrong.</p><div class="list lessons">${Tutorial.LESSONS.map((l, i) => `<button class="set" data-do="teach" data-v="${i}">${icon(l.i)}<span><b>${i + 1}. ${l.n}</b><br><span class="note">${l.about}</span></span>${(D.taught || 0) >> i & 1 ? `<span class="done" aria-label="Done">${icon('check')}</span>` : ''}</button>`).join('')}</div></div></div>`, 'lessons');
+  },
+  taught() {
+    if (!demo) startDemo(); const first = LEVELS.find((l, i) => isOpen(i) && !D.done[l.id]) || LEVELS[0];
+    open(`<div class="screen modal"><div class="panel">${bar('You can play Helion now', '')}<p>That was everything you need. Gates, storms, black holes and titans come up one at a time in the campaign.</p><nav class="menu"><button class="go" data-do="brief" data-k="${first.id}">Start the campaign</button><button data-do="custom">Custom match</button><button data-do="home">Home</button></nav></div></div>`, 'taught');
   },
   help() {
     const H = [['zone', 'Select', 'Drag across the sky to open a square. Every bird of yours inside it is selected, whether it is circling a sun or already flying. Settings can turn the square into a circle or a loop.'], ['send', 'Send', 'Tap any sun and the selected birds go there. Tap one of your own to call them back. A flock can change its mind as often as you like.'], ['drag', 'All at once', 'Drag from your sun to another to send everything that circles it. Drag through several of your suns to send from all of them. Tap a sun twice, or the screen with three fingers, to select every bird you have.'], ['stream', 'Streams', 'Hold the drag over its target for a moment. Birds will keep flying there on their own.'], ['grow', 'Upgrade', 'Tap your sun to upgrade it. The first upgrade picks a path. Each upgrade also makes it bigger, as far as its size allows. The dots under a sun show how many it has room for.'], ...ATTS.slice(1).map((a, k) => [a.i, a.n, a.up.map((u, j) => `${ROMAN[j + 1]}: ${u}`).join('. ') + `. Costs ${RULES.upCost[k + 1].join(', ')} birds.`]), ['x', 'Losing a sun', 'A captured sun shrinks by a level and forgets its path, so its new owner can pick one.'], ['collapse', 'Collapse', 'Changed your mind? Tap an upgraded sun, then its small button, and choose Collapse. It caves in, bursts a second later and is a plain sun of level 1 again. The birds you spent on it are gone.'], ['figure', 'Constellations', 'Dotted lines join suns into constellations. Hold every sun in one and they all hatch 30% faster.'], ['gust', 'Gust', 'One step of charge. Everything you have in flight goes twice as fast for eight beats.'], ['veil', 'Veil', 'Two steps of charge. No rival bird can reach the chosen sun for twelve beats.'], ['flare', 'Flare', 'The whole glass. After a beat of warning, it burns every rival bird in a circle.'], ['titan', 'Titans', 'Huge suns whose guard never leaves them. Wear one down with everything you have, and it becomes yours.'], ['tide', 'Sleeping suns', 'Suns with a small moon sleep half the time. Asleep they hatch nothing and take double damage.'], ['reef', 'Reefs', 'Part of any flock that crosses the rocks is lost. The gaps are safe.']];
@@ -241,8 +249,8 @@ const SCREENS = {
   pause() {
     if (!match) return SCREENS.home(); if (match.sim.over >= 0) return;      // it is over: the result is about to show
     if (match.role === 'solo') match.paused = true;
-    const solo = match.role === 'solo', C = Workshop.playing, say = !solo ? '<p class="note">The match keeps going while this is open.</p>' : level ? `<p class="goal">${esc(Campaign.goalText(level))}</p><p class="note">${esc(level.tip)}</p>` : voyage ? `<p class="goal">${Voyage.goalText(voyage)}</p>` : C ? `<p class="note">Trying out ${esc(C.name)}</p>` : '';
-    open(`<div class="screen modal"><div class="panel">${bar(solo ? 'Paused' : 'Menu', '')}${say}<nav class="menu"><button class="go" data-do="resume">Keep playing</button>${level ? `<button data-do="level" data-k="${level.id}">Restart level</button>` : C ? '<button data-do="cplay">Restart</button>' : ''}${solo ? '<button data-do="settings" data-from="pause">Settings</button>' : ''}${voyage ? '<button data-do="vquit">Give up this sky, for a lantern</button>' : `<button data-do="${level ? 'campaign' : room ? 'leave' : C ? 'edback' : 'home'}">${C ? 'Back to the editor' : 'Leave match'}</button>`}</nav></div></div>`, 'pause');
+    const solo = match.role === 'solo', C = Workshop.playing, N = Tutorial.on && Tutorial.LESSONS[Tutorial.lesson], say = N ? `<p class="goal">Lesson ${Tutorial.lesson + 1}: ${N.n}</p>` : !solo ? '<p class="note">The match keeps going while this is open.</p>' : level ? `<p class="goal">${esc(Campaign.goalText(level))}</p><p class="note">${esc(level.tip)}</p>` : voyage ? `<p class="goal">${Voyage.goalText(voyage)}</p>` : C ? `<p class="note">Trying out ${esc(C.name)}</p>` : '';
+    open(`<div class="screen modal"><div class="panel">${bar(solo ? 'Paused' : 'Menu', '')}${say}<nav class="menu"><button class="go" data-do="resume">Keep playing</button>${level ? `<button data-do="level" data-k="${level.id}">Restart level</button>` : N ? `<button data-do="teach" data-v="${Tutorial.lesson}">Start this lesson again</button><button data-do="skiplesson">Skip this lesson</button>` : C ? '<button data-do="cplay">Restart</button>' : ''}${solo ? '<button data-do="settings" data-from="pause">Settings</button>' : ''}${voyage ? '<button data-do="vquit">Give up this sky, for a lantern</button>' : `<button data-do="${level ? 'campaign' : N ? 'lessons' : room ? 'leave' : C ? 'edback' : 'home'}">${C ? 'Back to the editor' : N ? 'Leave the tutorial' : 'Leave match'}</button>`}</nav></div></div>`, 'pause');
   },
   online(msg) {
     if (match) leaveMatch(); if (!demo) startDemo(); if (stopScan) { stopScan(); stopScan = null; }
@@ -380,7 +388,7 @@ function guestLoses() {
 
 // ---- buttons ----------------------------------------------------------------------------------------------
 const ACT = {
-  home() { dropRoom(); show('home'); }, campaign() { dropRoom(); show('campaign'); }, brief(b) { show('brief', b.k); }, level(b) { playLevel(b.k); }, custom() { customMatch(); }, place(b) { lobby.set.home = +b.v; pushLobby(); }, online() { dropRoom(); show('online'); }, help() { show('help'); }, licenses() { show('licenses'); }, settings(b) { show('settings', b.from); },
+  home() { dropRoom(); show('home'); }, campaign() { dropRoom(); show('campaign'); }, brief(b) { show('brief', b.k); }, level(b) { playLevel(b.k); }, custom() { customMatch(); }, place(b) { lobby.set.home = +b.v; pushLobby(); }, online() { dropRoom(); show('online'); }, help() { show('help'); }, lessons() { dropRoom(); show('lessons'); }, teach(b) { dropRoom(); Tutorial.start(+b.v); }, skiplesson() { Tutorial.skip(); }, licenses() { show('licenses'); }, settings(b) { show('settings', b.from); },
   pause() { show('pause'); }, resume() { if (match) match.paused = false; show(''); }, leave() { dropRoom(); if (match) leaveMatch(); show('online'); }, cancel() { dropRoom(); show('online'); }, tolobby: toLobby, again() { startMatch(); },
   hostroom() { host('room'); }, hostlan() { host('lan'); }, joinlan(b) { join('lan', b.v); },
   addbot() { lobby.addBot(1); pushLobby(); }, unseat(b) { const s = lobby.seats[+b.v]; if (s && s.id && room) { room.send(s.id, { k: 'no', why: 'The host removed you from the game.' }); room.kick(s.id); } lobby.seats[+b.v] = null; pushLobby(); },
@@ -458,7 +466,7 @@ function goalLine(m, s) {
   }
   if (el.dataset.t !== t) { el.dataset.t = t; el.firstChild.textContent = t; } el.hidden = !t; el.lastChild.hidden = u < 0; el.lastChild.firstChild.style.transform = `scaleX(${Math.max(0, Math.min(1, u)).toFixed(3)})`;
 }
-$('hud').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !match) return; if (b.id === 'pause') show('pause'); if (b.id === 'flock') { dropFlock(); Snd.play('tap'); } if (b.dataset.a) ringPick(b.dataset.a, b); });
+$('hud').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !match) return; if (b.dataset.coach) { Snd.play('tap'); return b.dataset.coach === 'skip' ? Tutorial.skip() : Tutorial.next(); } if (b.id === 'pause') show('pause'); if (b.id === 'flock') { dropFlock(); Snd.play('tap'); } if (b.dataset.a) ringPick(b.dataset.a, b); });
 $('toedit').addEventListener('click', () => ACT.edback());
 $('powers').addEventListener('pointerdown', e => { const b = e.target.closest('.pw'); if (b) { e.preventDefault(); usePower(b.dataset.p, e); } });
 /* A power never takes the controls over. Drag it from its button, or tap the button and then tap a place. Any drag
@@ -489,7 +497,7 @@ function setLabels() {
  * for a path while it is held. A drag that begins on one of these buttons is meant for the sky and goes there. */
 let ringTip = '', ringSaid = '', ringHeld = null;
 function openRing(i, full) {
-  closeRing(); const m = match, s = m && m.sim.suns[i]; if (!s || s.owner !== m.me || s.kind !== KIND.SUN || s.fall) return;
+  closeRing(); const m = match, s = m && m.sim.suns[i]; if (!s || s.owner !== m.me || s.kind !== KIND.SUN || s.fall || !Tutorial.rings) return;
   const A = ATTS[s.att], j = s.job, plain = m.cfg.attune === false, up = !j && m.sim.canUp(s), falls = !j && m.sim.canFall(s), cost = k => m.sim.upCost(m.me, s, k), L = []; ringSun = i; sel.clear(); sel.add(i);
   if (!full) {
     if (!s.titan && (j || up || falls)) L.push({ a: up && plain && !falls ? 'up0' : 'open', ic: A ? A.i : j && j.k ? ATTS[j.k].i : 'grow', t: j ? 'Upgrading' : up ? 'Upgrade' : 'Collapse', n: !up ? 0 : A || plain ? cost(s.att) : Math.min(cost(1), cost(2), cost(3), cost(4)), c: up || j ? 'mini' : 'mini idle' });
@@ -562,7 +570,7 @@ function pickBirds(into, test) { const s = match.sim; for (let i = 0; i < s.n; i
 function flockSize(not = -1) { if (!flock.size || !match) return 0; const s = match.sim, live = new Set(); let n = 0; for (let i = 0; i < s.n; i++) if (flock.has(s.id[i]) && pickable(s, i)) { live.add(s.id[i]); if (!(s.tgt[i] < 0 && s.home[i] === not)) n++; } if (live.size !== flock.size) { flock.clear(); for (const id of live) flock.add(id); } return n; }
 function dropFlock() { flock.clear(); flockLine(); }
 function flockLine() { const n = flockSize(), el = $('flock'), t = String(n); if (el.dataset.t !== t) { el.dataset.t = t; el.firstChild.innerHTML = `${n}<b> ${n === 1 ? 'bird' : 'birds'}</b>`; el.setAttribute('aria-label', n + ' selected. Let go'); el.hidden = !n; } }
-function selectAll() { disarm(); flock.clear(); pickBirds(flock, () => true); if (flock.size) Snd.play('select'); flockLine(); }
+function selectAll() { disarm(); flock.clear(); pickBirds(flock, () => true); if (flock.size) Snd.play('select'); flockLine(); if (Tutorial.on) Tutorial.did('all'); }
 /** The birds circling these suns. */
 function selectAt(suns) { flock.clear(); pickBirds(flock, (i, s) => s.tgt[i] < 0 && suns.has(s.home[i])); if (flock.size) Snd.play('select'); flockLine(); }
 /** The circle stretches from where the press began to where the pointer is now: those two are opposite edges. */
@@ -628,7 +636,7 @@ function lift(e) {
     lastTap = { i: I.start, t: now }; if (ringSun === I.start) { closeRing(); return dropFlock(); } selectAt(new Set([I.start])); openRing(I.start); return;
   }
   if (I.mode === 'lasso') {
-    closeRing(); const drawn = I.zone === 'circle' ? I.moved : I.path.length > 3; if (!drawn) return dropFlock(); flock.clear(); if (I.add) for (const id of I.add) flock.add(id); pickBirds(flock, inZone(I)); if (flock.size) { Snd.play('select'); buzz(6); } flockLine();
+    closeRing(); const drawn = I.zone === 'circle' ? I.moved : I.path.length > 3; if (!drawn) return dropFlock(); flock.clear(); if (I.add) for (const id of I.add) flock.add(id); pickBirds(flock, inZone(I)); if (flock.size) { Snd.play('select'); buzz(6); } flockLine(); if (Tutorial.on) Tutorial.did('zone');
   }
 }
 addEventListener('pointerup', lift); addEventListener('pointercancel', lift); cv.addEventListener('contextmenu', e => e.preventDefault());
@@ -645,7 +653,7 @@ function letGo() { Editor.letGo(); press.clear(); input = null; view.drag = view
 document.addEventListener('visibilitychange', () => { keepTicking(); lookForGames(); if (document.hidden) stayOn(false); tellRoom(); if (!document.hidden) { if (Snd._ac()) Snd.wake(); } else { letGo(); Snd.sleep(); if (Editor.on) Editor.store(); if (match && match.role === 'solo' && !screen) show('pause'); } });
 
 // ---- every frame ---------------------------------------------------------------------------------------------------
-function layout() { if (Editor.on) return Editor.layout(); const p = innerHeight > innerWidth, side = innerWidth > innerHeight * 1.2, bare = !!match && match.cfg.powers === false; Gfx.setPad(demo && !match ? { t: 0, b: 0, l: 0, r: 0 } : p ? { t: 78, b: bare ? 12 : 92, l: 6, r: 6 } : { t: 50, b: 8, l: 14, r: bare ? 14 : side ? 80 : 76 }); }
+function layout() { if (Editor.on) return Editor.layout(); if (Tutorial.on) { const tall = innerHeight > innerWidth, bare = match.cfg.powers === false; return Gfx.setPad({ t: tall ? 150 : 74, b: tall && !bare ? 92 : 10, l: 10, r: tall || bare ? 10 : 80 }); } const p = innerHeight > innerWidth, side = innerWidth > innerHeight * 1.2, bare = !!match && match.cfg.powers === false; Gfx.setPad(demo && !match ? { t: 0, b: 0, l: 0, r: 0 } : p ? { t: 78, b: bare ? 12 : 92, l: 6, r: 6 } : { t: 50, b: 8, l: 14, r: bare ? 14 : side ? 80 : 76 }); }
 const peeked = new Set(); let peek = 0;
 /** What is being drawn or dragged right now, for the renderer. */
 function overlays() {
@@ -688,6 +696,7 @@ function frame(t) {
     view.alpha = m.paused ? 1 : m.alpha; view.beat = Math.exp(-(performance.now() - beatAt) / 190); view.raw = rest ? 0 : raw; view.emblems = D.emblems; overlays(); setLabels();
     Gfx.draw(m.sim, view, owed); owed = 0; drawnAt = t; if (ringSun >= 0) placeRing();
   }
+  if (Tutorial.on) Tutorial.frame(t);
   if (t - hudT > 250) { hudT = t; if (match) hud(); tellRoom(); stayOn(!!room || !!match && !match.paused && match.sim.over < 0); if (D.showFps) $('fps').textContent = !rest ? Gfx.stats : rest === STILL ? 'Sky at rest, to save power' : '60 fps, to save power'; }
 }
 /** Time the screen before anything is drawn, then start. The app knows its screen's rate already. */
@@ -712,4 +721,4 @@ else {
   Save.ready.then(() => measure(hz => { Gfx.setPace({ hz, only60: D.fps === '60', rung: D.rung, onRung: r => { D.rung = r; Save.put(); }, ask: () => { const N = Net.native(); try { return N && N.rate ? N.rate() : 0; } catch (e) { return 0; } } }); applyQuality(); requestAnimationFrame(frame); }));
   Save.ready.then(() => { const code = Net.cleanCode(location.hash.slice(1)); if (Net.canRooms() && code.length === Net.CODE_LEN && location.hash.length === Net.CODE_LEN + 1) join('room', code); else if (Net.onLanPage()) join('lan', location.host); });
 }
-window.HELION = { get match() { return match; }, get lobby() { return lobby; }, get room() { return room; }, get demo() { return demo; }, get screen() { return screen; }, set idleAfter(ms) { idleAfter = ms; }, set awayMax(ms) { awayMax = ms; }, get selected() { return [...flock]; }, pack: Sim.pack, get editor() { return Editor; }, Gfx, Snd, Files, Skies, Workshop, show, Maps, Campaign, sunAt, Save, begin };
+window.HELION = { get match() { return match; }, get lobby() { return lobby; }, get room() { return room; }, get demo() { return demo; }, get screen() { return screen; }, set idleAfter(ms) { idleAfter = ms; }, set awayMax(ms) { awayMax = ms; }, get selected() { return [...flock]; }, pack: Sim.pack, get editor() { return Editor; }, Gfx, Snd, Files, Skies, Tutorial, Workshop, show, Maps, Campaign, sunAt, Save, begin };

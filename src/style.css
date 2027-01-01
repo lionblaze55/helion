@@ -163,6 +163,14 @@ button.dot{width:var(--tap);height:var(--tap);margin:0;border:6px solid transpar
 @keyframes ready{0%{background:rgba(255,189,69,.6)}100%{background:transparent}}@keyframes no{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 #hint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(16px + var(--sb));max-width:min(540px,calc(100vw - 190px));text-align:center;font-weight:700;text-shadow:0 1px 3px #000,0 0 14px #000,0 0 14px #000}
 #fps{position:fixed;left:calc(12px + var(--sl));top:calc(8px + var(--st));z-index:5;font:500 13px/1.2 monospace;color:#bfe6d6;text-shadow:0 0 3px #000,0 0 3px #000;pointer-events:none}
+/* the tutorial: what to do next, and a hand that shows it */
+.school #score,.school #goal{display:none}
+#coach{position:absolute;top:calc(8px + var(--st));left:50%;transform:translateX(-50%);width:min(640px,calc(100vw - 210px));min-height:58px;display:flex;align-items:center;gap:13px;padding:7px 8px 7px 15px;border-radius:var(--r);border:1px solid var(--edge);background:var(--glass);transition:border-color .2s}
+#coach>div{flex:1}#coach p{font-weight:700;line-height:1.2}#coach>svg.i{color:var(--sun);width:26px;height:26px}#coach [data-coach=skip]{min-height:var(--tap);padding:0 11px}#coach.won{border-color:var(--sun)}#coach.won>svg{animation:pop .2s ease-out}#coach.no{border-color:var(--bad)}
+#coach ol{display:flex;gap:5px;list-style:none;margin:7px 0 0;padding:0}#coach li{width:16px;height:4px;border-radius:2px;background:var(--edge)}#coach li.on{background:var(--sun)}#coach li.now{background:var(--ink)}
+#hand{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}#hand g path{fill:#fff;stroke:#0b1626;stroke-width:1.1;stroke-linejoin:round}#hand .zone{fill:rgba(255,255,255,.07)}#hand .way:not(.zone){fill:none}#hand .way{stroke:#fff;stroke-width:2.5;stroke-dasharray:7 7;stroke-linecap:round;opacity:.85}#hand circle{fill:none;stroke:#fff;stroke-width:2.5;opacity:.9}
+.lessons .set{width:100%;justify-content:flex-start;text-align:left;gap:16px;line-height:1.25}.lessons .set>svg{color:var(--sun)}.lessons .set>span:nth-child(2){flex:1}.lessons .done{color:var(--ok)}
+@media (orientation:portrait){#toasts.school{top:calc(140px + var(--st))}#coach{left:calc(10px + var(--sl));right:calc(66px + var(--sr));width:auto;transform:none}}
 @media (orientation:landscape){#flock{bottom:auto;top:calc(10px + var(--st))}#flock b{display:none}#fps{top:auto;bottom:calc(8px + var(--sb))}}
 #toasts{position:fixed;top:calc(88px + var(--st));left:0;right:0;display:grid;justify-items:center;gap:6px;pointer-events:none}
 #toasts div{font:400 clamp(var(--f4),4.4vh,28px)/1.15 var(--title);text-align:center;padding:0 20px;text-shadow:0 0 14px #000,0 0 5px #000,0 1px 3px #000;animation:toast 3.4s both}@media (max-height:480px){#toasts div{font-size:var(--f4)}}

@@ -12,6 +12,7 @@ take your rivals' and hold the sky. It grew out of a love for Auralux: Constella
 
 ## Features
 
+- A tutorial you play: five short lessons on live maps, with a hand that shows each move.
 - 48 campaign levels in eight chapters, with goals that vary: hold a sun, outlast wild flocks, race for comets, bring down a titan.
 - Migration, an endless journey. Choose a sky at each stop, pick a boon after each win, and see how far three lanterns take you.
 - Matches for up to four people by room code or on the same Wi-Fi, phones and browsers together. Bots fill any free seat, each with its own skill.

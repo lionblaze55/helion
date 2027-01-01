@@ -1,5 +1,7 @@
 # How to play
 
+The quickest way in is **Tutorial** on the home screen: five short lessons that you play rather than read. This page has the rules and the numbers.
+
 ## Controls
 
 | Do this | To |

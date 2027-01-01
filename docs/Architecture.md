@@ -22,6 +22,7 @@ one scope.
 | `src/workshop.js` | Your own maps: library, import and export |
 | `src/editor.js` | The map editor |
 | `src/updates.js` | The update popup (Android only) |
+| `src/tutorial.js` | The five lessons: their maps, steps, and the hand that shows each move |
 | `src/ui.js` | Menus, controls, the in-match display and saving |
 | `tools/music.py` | Composes the soundtrack into `audio/` |
 | `android/` | The app |
